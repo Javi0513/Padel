@@ -34,6 +34,7 @@ export function App() {
             <Route path="/registro" element={<Registro />} />
             <Route path="/entrar" element={<Entrar />} />
             <Route path="/terminos" element={<Terminos />} />
+            <Route path="/directo/ver/:id" element={<VerDirecto />} />
             <Route path="*" element={<Navigate to="/bienvenida" replace />} />
           </Routes>
         </main>
@@ -55,6 +56,7 @@ export function App() {
           <Route path="/liga/:id" element={<Liga />} />
           <Route path="/directo" element={<Directo />} />
           <Route path="/directo/emitir" element={<EmitirConfig />} />
+          <Route path="/directo/ver/:id" element={<VerDirecto />} />
           <Route path="/directo/:id" element={<VerDirecto />} />
           <Route path="/directo/:id/emitir" element={<EmitirPartido />} />
           <Route path="/perfil" element={<Perfil />} />

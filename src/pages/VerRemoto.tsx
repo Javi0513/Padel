@@ -1,0 +1,104 @@
+import { useEffect, useRef, useState } from 'react'
+import { Cabecera, Vacio } from '../components/Comunes'
+import { Icono } from '../components/Icono'
+import { Marcador } from '../components/Marcador'
+import { Tarjeta } from '../components/Tarjeta'
+import { useEspectador } from '../lib/directoP2P'
+import { registroPuntos, reproducir } from '../lib/puntuacion'
+
+type VideoIOS = HTMLVideoElement & { webkitEnterFullscreen?: () => void }
+
+/** Directo real: vídeo WebRTC + marcador recibido del emisor. */
+export function VerRemoto({ id }: { id: string }) {
+  const { conexion, datos, stream, reintentarAhora, agotado } = useEspectador(id)
+  const caja = useRef<HTMLDivElement>(null)
+  const video = useRef<VideoIOS>(null)
+  const [silenciado, setSilenciado] = useState(true)
+  const [tocar, setTocar] = useState(false)
+
+  useEffect(() => {
+    const v = video.current
+    if (!v) return
+    v.srcObject = stream
+    if (!stream) return
+    setTocar(false)
+    v.play().catch(() => setTocar(true))
+  }, [stream])
+
+  const reproducirAhora = () => { void video.current?.play().then(() => setTocar(false)).catch(() => setTocar(true)) }
+  const alternarSonido = () => {
+    const v = video.current
+    if (!v) return
+    v.muted = !v.muted
+    setSilenciado(v.muted)
+    if (v.paused) reproducirAhora()
+  }
+  const pantallaCompleta = () => {
+    const c = caja.current
+    const v = video.current
+    if (c && typeof c.requestFullscreen === 'function') void c.requestFullscreen().catch(() => v?.webkitEnterFullscreen?.())
+    else v?.webkitEnterFullscreen?.()
+  }
+
+  const terminado = conexion === 'fin'
+  const conVideo = stream !== null && !terminado
+  const estado = datos ? reproducir({ puntoOro: datos.puntoOro }, datos.puntos) : null
+  const registro = datos ? registroPuntos({ puntoOro: datos.puntoOro }, datos.puntos).reverse() : []
+  const nA = datos?.nombreA ?? 'Pareja A'
+  const nB = datos?.nombreB ?? 'Pareja B'
+
+  let mensaje = ''
+  if (conexion === 'conectando') mensaje = 'Conectando…'
+  else if (conexion === 'no-disponible') mensaje = 'El emisor no está disponible o ha terminado'
+  else if (conexion === 'perdida') mensaje = agotado ? 'Conexión perdida' : 'Conexión perdida, reintentando…'
+  else if (terminado) mensaje = 'La emisión ha terminado'
+  else if (conexion === 'conectado' && !stream) mensaje = 'Esperando el vídeo del emisor…'
+
+  return (
+    <>
+      <Cabecera titulo="Directo" atras="/directo" />
+      <div className="pagina">
+        <div className="video-caja ver" ref={caja}>
+          <video ref={video} autoPlay muted playsInline aria-label="Vídeo del partido en directo" style={{ visibility: conVideo ? 'visible' : 'hidden' }} />
+          {!conVideo && (
+            <div className="video-vacio" role="status">
+              <Icono n={terminado || conexion === 'no-disponible' ? 'sincamara' : 'directo'} size={34} />
+              <strong>{mensaje}</strong>
+            </div>
+          )}
+          {estado && <Marcador estado={estado} nombreA={nA} nombreB={nB} overlay />}
+          {conexion === 'conectado' && !terminado && <span className="en-vivo video-badge">EN VIVO</span>}
+          {conVideo && (
+            <div className="video-controles">
+              <button className="icono-btn" onClick={alternarSonido} aria-label={silenciado ? 'Activar sonido' : 'Silenciar'}>
+                <Icono n={silenciado ? 'silencio' : 'volumen'} />
+              </button>
+              <button className="icono-btn" onClick={pantallaCompleta} aria-label="Pantalla completa"><Icono n="expandir" /></button>
+            </div>
+          )}
+          {conVideo && tocar && <button className="btn video-tocar" onClick={reproducirAhora}>Tocar para ver</button>}
+        </div>
+
+        {(conexion === 'no-disponible' || agotado) && (
+          <div className="fila-botones"><button className="btn sec" onClick={reintentarAhora}>Reintentar</button></div>
+        )}
+        {mensaje && conVideo === false && conexion !== 'conectando' && <p role="alert" className={`aviso${terminado ? '' : ' error'}`}>{mensaje}</p>}
+
+        {estado && (
+          <>
+            <Marcador estado={estado} nombreA={nA} nombreB={nB} />
+            <small>{datos?.puntoOro ? 'Punto de oro' : 'Con ventajas'}</small>
+            <Tarjeta titulo="Registro de puntos">
+              {registro.length === 0 && <Vacio>El partido aún no ha empezado.</Vacio>}
+              <div className="registro">
+                {registro.slice(0, 40).map((r, i) => (
+                  <div key={registro.length - i}><span className="lado">{r.lado}</span><span className="reg-texto">Punto para {r.lado === 'A' ? nA : nB}</span><small>{r.marcador}</small></div>
+                ))}
+              </div>
+            </Tarjeta>
+          </>
+        )}
+      </div>
+    </>
+  )
+}

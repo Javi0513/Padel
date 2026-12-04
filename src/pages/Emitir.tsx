@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Cabecera, Vacio } from '../components/Comunes'
+import { CompartirDirecto } from '../components/CompartirDirecto'
 import { Icono } from '../components/Icono'
 import { Marcador } from '../components/Marcador'
 import { Tarjeta } from '../components/Tarjeta'
@@ -9,6 +10,8 @@ import { crearDirecto, deshacerPuntoDirecto, eliminarDirecto, finalizarDirecto, 
 import { CLUBES } from '../data/seed'
 import { useStore } from '../data/store'
 import { nombrePareja, textoSets } from '../lib/formato'
+import { enlaceDirecto } from '../lib/directoMensajes'
+import { useEmision } from '../lib/directoP2P'
 import { reproducir } from '../lib/puntuacion'
 import { useYo } from '../hooks'
 
@@ -55,44 +58,26 @@ export function EmitirPartido() {
   const toast = useToast()
   const m = matches.find((x) => x.id === id)
   const videoRef = useRef<HTMLVideoElement>(null)
-  const streamRef = useRef<MediaStream | null>(null)
-  const [camara, setCamara] = useState(false)
-  const [errorCam, setErrorCam] = useState('')
+  const [sonido, setSonido] = useState(false)
+  const nA = m ? nombrePareja(m.parejaA, players) : ''
+  const nB = m ? nombrePareja(m.parejaB, players) : ''
+  const em = useEmision({ nombreA: nA || '-', nombreB: nB || '-', puntoOro: m?.directo?.puntoOro ?? false, puntos: m?.directo?.puntos ?? [] })
 
-  const detener = () => {
-    streamRef.current?.getTracks().forEach((t) => t.stop())
-    streamRef.current = null
-    setCamara(false)
-  }
-  useEffect(() => () => streamRef.current?.getTracks().forEach((t) => t.stop()), [])
   useEffect(() => {
-    if (camara && videoRef.current && streamRef.current) videoRef.current.srcObject = streamRef.current
-  }, [camara])
-
-  const activar = async () => {
-    setErrorCam('')
-    try {
-      if (!navigator.mediaDevices?.getUserMedia) throw new Error('sin soporte')
-      streamRef.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
-      setCamara(true)
-    } catch {
-      setErrorCam('No se pudo acceder a la cámara. Revisa los permisos del navegador (necesita HTTPS o localhost).')
-    }
-  }
+    if (videoRef.current) videoRef.current.srcObject = em.stream
+  }, [em.stream, em.fase])
 
   if (!m || !m.directo) return <><Cabecera titulo="Emitir" atras="/directo" /><Vacio>No se encuentra el partido.</Vacio></>
   const estado = reproducir({ puntoOro: m.directo.puntoOro }, m.directo.puntos)
-  const nA = nombrePareja(m.parejaA, players)
-  const nB = nombrePareja(m.parejaB, players)
   const activo = m.estado === 'en_directo'
+  const emitiendo = em.fase === 'emitiendo'
+  const conVideo = em.stream !== null
 
   return (
     <>
-      <Cabecera titulo="Marcador" atras="/directo" accion={activo ? <span className="en-vivo">EN VIVO</span> : undefined} />
+      <Cabecera titulo="Marcador" atras="/directo" accion={activo ? <span className="en-vivo">{emitiendo ? 'EMITIENDO' : 'EN VIVO'}</span> : undefined} />
       <div className="pagina">
-        <div className="aviso" role="note">Prototipo: la retransmisión a otros usuarios llegará cuando conectemos el servidor</div>
-
-        {camara ? (
+        {conVideo ? (
           <div className="video-caja">
             <video ref={videoRef} autoPlay playsInline muted aria-label="Vista previa de la cámara" />
             <Marcador estado={estado} nombreA={nA} nombreB={nB} overlay />
@@ -109,17 +94,37 @@ export function EmitirPartido() {
             </div>
             <div className="fila-botones">
               <button className="btn sec" disabled={m.directo.puntos.length === 0} onClick={() => deshacerPuntoDirecto(m.id)}><Icono n="undo" size={18} /> Deshacer</button>
-              <button className="btn sec" onClick={camara ? detener : activar}>{camara ? 'Apagar cámara' : 'Activar cámara'}</button>
             </div>
-            {errorCam && <p role="alert" style={{ color: 'var(--peligro)' }}>{errorCam}</p>}
+
+            {emitiendo ? (
+              <>
+                <CompartirDirecto enlace={enlaceDirecto(location.origin, location.pathname, em.id)} espectadores={em.espectadores} />
+                {em.error && <p role="alert" className="aviso error">{em.error}</p>}
+                <button className="btn sec" onClick={em.parar}><Icono n="sincamara" size={18} /> Dejar de emitir</button>
+              </>
+            ) : (
+              <Tarjeta titulo="Emitir en directo">
+                <small>Tus amigos verán el vídeo de tu cámara trasera y el marcador desde el enlace que te daremos.</small>
+                <label className="fila-sep" style={{ cursor: 'pointer' }}>
+                  <span><strong>Con sonido</strong><br /><small>Envía también el micrófono</small></span>
+                  <input type="checkbox" role="switch" checked={sonido} onChange={(e) => setSonido(e.target.checked)} style={{ width: 22, minHeight: 22 }} />
+                </label>
+                <button className="btn grande" disabled={em.fase === 'pidiendo'} onClick={() => void em.empezar(sonido)}>
+                  {em.fase === 'pidiendo' ? 'Conectando…' : 'Empezar a emitir'}
+                </button>
+                {em.error && <p role="alert" className="aviso error">{em.error}</p>}
+                <small className="nota-directo">Directo entre móviles: funciona mejor con buena conexión y pocos espectadores (hasta ~5)</small>
+              </Tarjeta>
+            )}
+
             {estado.ganador && <p><strong>¡Partido terminado! Ganan {estado.ganador === 'A' ? nA : nB}.</strong></p>}
             <button className="btn" onClick={() => {
-              detener()
+              em.parar()
               finalizarDirecto(m.id)
               toast(estado.ganador ? 'Partido guardado y niveles actualizados' : 'Partido cerrado')
               nav('/directo')
             }}>{estado.ganador ? 'Terminar y guardar' : 'Terminar partido'}</button>
-            {m.directo.puntos.length === 0 && <button className="btn peligro" onClick={() => { detener(); eliminarDirecto(m.id); nav('/directo') }}>Cancelar partido</button>}
+            {m.directo.puntos.length === 0 && <button className="btn peligro" onClick={() => { em.parar(); eliminarDirecto(m.id); nav('/directo') }}>Cancelar partido</button>}
           </>
         ) : (
           <Tarjeta><strong>Partido guardado: {textoSets(m.sets)}</strong></Tarjeta>

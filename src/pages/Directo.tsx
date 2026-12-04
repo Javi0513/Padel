@@ -1,9 +1,11 @@
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { Cabecera, Vacio } from '../components/Comunes'
 import { TituloSeccion } from '../components/TituloSeccion'
 import { Tarjeta } from '../components/Tarjeta'
 import { useStore } from '../data/store'
 import { useSimulacion } from '../hooks'
+import { extraerCodigoDirecto } from '../lib/directoMensajes'
 import { fechaCorta, hora, nombrePareja, textoSets } from '../lib/formato'
 import { reproducir, textoPuntos } from '../lib/puntuacion'
 import type { Match, Player } from '../data/types'
@@ -27,6 +29,26 @@ function TarjetaDirecto({ m, players }: { m: Match; players: Player[] }) {
   )
 }
 
+function TengoEnlace() {
+  const nav = useNavigate()
+  const [texto, setTexto] = useState('')
+  const [error, setError] = useState('')
+  const ver = () => {
+    const c = extraerCodigoDirecto(texto)
+    if (!c) { setError('Pega un enlace de directo o un código tipo palazo-x7k2m9.'); return }
+    nav(`/directo/ver/${c}`)
+  }
+  return (
+    <Tarjeta titulo="¿Tienes un enlace de directo?">
+      <form className="fila-enlace" onSubmit={(e) => { e.preventDefault(); ver() }}>
+        <input value={texto} onChange={(e) => { setTexto(e.target.value); setError('') }} placeholder="Enlace o código palazo-xxxx" aria-label="Enlace o código del directo" aria-invalid={!!error} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+        <button type="submit" className="btn">Ver</button>
+      </form>
+      {error && <small role="alert" style={{ color: 'var(--peligro)' }}>{error}</small>}
+    </Tarjeta>
+  )
+}
+
 export function Directo() {
   const { matches, players } = useStore()
   useSimulacion()
@@ -38,6 +60,7 @@ export function Directo() {
       <Cabecera titulo="Directo" />
       <div className="pagina">
         <Link to="/directo/emitir" className="btn acento">Emitir partido</Link>
+        <TengoEnlace />
         <TituloSeccion className="sec">En directo</TituloSeccion>
         {vivos.length === 0 && <Vacio>No hay partidos en directo ahora mismo.</Vacio>}
         {vivos.map((m) => <TarjetaDirecto key={m.id} m={m} players={players} />)}
