@@ -14,10 +14,9 @@ export default defineConfig({
     },
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['brand/icon-180.png'],
+      includeAssets: ['brand/icon-180.png', 'brand/favicon.svg'],
       workbox: {
-        globPatterns: ['**/*.{js,css,html,woff2,png}'],
-        globIgnores: ['**/brand/logo.png'],
+        globPatterns: ['**/*.{js,css,html,woff2,png,svg}'],
       },
       manifest: {
         name: APP_NAME,
@@ -31,6 +30,7 @@ export default defineConfig({
         icons: [
           { src: 'brand/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: 'brand/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'brand/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
           { src: 'brand/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },

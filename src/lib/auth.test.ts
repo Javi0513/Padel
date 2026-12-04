@@ -5,7 +5,7 @@ import {
 
 describe('validarEmail', () => {
   it('acepta emails válidos', () => {
-    expect(validarEmail('demo@javiai.app')).toBeNull()
+    expect(validarEmail('demo@palazo.app')).toBeNull()
     expect(validarEmail('  Ana.Lopez+x@mail.co.uk ')).toBeNull()
   })
   it('rechaza vacíos y mal formados', () => {
@@ -13,7 +13,7 @@ describe('validarEmail', () => {
     for (const e of ['a', 'a@b', 'a@b.', '@b.com', 'a b@c.com', 'a@@b.com']) expect(validarEmail(e)).not.toBeNull()
   })
   it('normaliza sin mayúsculas ni espacios', () => {
-    expect(normalizarEmail('  Demo@JaviAI.app ')).toBe('demo@javiai.app')
+    expect(normalizarEmail('  Demo@Palazo.app ')).toBe('demo@palazo.app')
   })
 })
 

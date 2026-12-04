@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Sistema de diseño JaviAI — "dark first", paleta extraída del logo
+   Sistema de diseño Palazo — "dark first"
    ========================================================================== */
 :root {
   color-scheme: dark;
@@ -91,10 +91,9 @@ input:focus-visible, select:focus-visible { outline-offset: 0; }
   -webkit-text-fill-color: transparent; color: transparent;
 }
 .marca { font-family: var(--font-display); font-style: italic; font-weight: 800; letter-spacing: 0.02em; font-size: 22px; line-height: 1; display: inline-flex; align-items: baseline; gap: 1px; text-transform: uppercase; }
-.marca-ai { color: var(--accent); text-shadow: 0 0 14px var(--neon-glow); }
-.marca-resto { font-size: 0.55em; letter-spacing: 0.22em; color: var(--text-2); margin-left: 6px; font-weight: 700; }
+.marca-zo { color: var(--accent); text-shadow: 0 0 14px var(--neon-glow); }
 .marca.grande { font-size: 56px; }
-.logo { display: block; object-fit: cover; flex: none; box-shadow: 0 0 18px var(--neon-glow); }
+.logo { display: block; flex: none; filter: drop-shadow(0 0 8px var(--neon-glow)); }
 
 .titulo-seccion {
   font-family: var(--font-display); font-style: italic; font-weight: 800; text-transform: uppercase;
@@ -422,7 +421,7 @@ input[type='range'] { padding: 0; min-height: 44px; background: transparent; bor
 .bienvenida { align-items: center; text-align: center; justify-content: center; gap: 14px; position: relative; overflow: hidden; background-image: var(--court); background-size: 340px auto; background-position: center 18%; background-repeat: no-repeat; }
 .bienvenida-logo { position: relative; margin-bottom: 4px; }
 .bienvenida-logo::before { content: ''; position: absolute; inset: -40px; background: radial-gradient(circle, var(--neon-glow), transparent 65%); z-index: -1; }
-.bienvenida-logo img { display: block; border-radius: 38px; width: 168px; height: 168px; box-shadow: 0 0 40px var(--neon-glow); }
+.bienvenida-logo svg { display: block; width: 168px; height: 168px; filter: drop-shadow(0 0 22px var(--neon-glow)); }
 .bienvenida-titulo { line-height: 1; }
 .bienvenida-slogan { font-size: 17px; color: var(--text-2); font-weight: 500; }
 .bienvenida-lista { display: flex; flex-direction: column; gap: 6px; color: var(--text-2); font-size: 14px; }

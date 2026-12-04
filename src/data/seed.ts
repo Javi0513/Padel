@@ -29,7 +29,7 @@ const CIUDADES = [
   { nombre: 'Fuenlabrada', lat: 40.2842, lng: -3.7942 },
 ]
 
-const NOMBRES = ['Álvaro', 'Carlos', 'Javier', 'Pablo', 'Sergio', 'Daniel', 'Adrián', 'Miguel', 'Hugo', 'Diego', 'Lucía', 'Marta', 'Laura', 'Paula', 'Elena', 'Sara', 'Carmen', 'Irene', 'Nuria', 'Claudia', 'Rubén', 'Iván', 'Jorge', 'Andrés']
+const NOMBRES = ['Álvaro', 'Carlos', 'Gabriel', 'Pablo', 'Sergio', 'Daniel', 'Adrián', 'Miguel', 'Hugo', 'Diego', 'Lucía', 'Marta', 'Laura', 'Paula', 'Elena', 'Sara', 'Carmen', 'Irene', 'Nuria', 'Claudia', 'Rubén', 'Iván', 'Jorge', 'Andrés']
 const APELLIDOS = ['García', 'Martínez', 'López', 'Sánchez', 'Pérez', 'Gómez', 'Ruiz', 'Hernández', 'Díaz', 'Moreno', 'Muñoz', 'Álvarez', 'Romero', 'Navarro', 'Torres', 'Domínguez', 'Gil', 'Vázquez', 'Serrano', 'Ramos']
 const COLORES = ['#e76f51', '#2a9d8f', '#6a4c93', '#e9a100', '#277da1', '#c9184a', '#43aa8b', '#f3722c', '#577590', '#9b5de5']
 const DISPONIBILIDAD = ['Tardes entre semana', 'Fines de semana', 'Mañanas', 'Noches (después de las 20:00)', 'Sábados por la mañana', 'Flexible', 'Mediodías']

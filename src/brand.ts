@@ -1,8 +1,8 @@
 /** Identidad de marca: cambia el nombre aquí y se propaga a toda la app. */
-export const APP_NAME = 'JaviAI Padel'
-export const APP_SHORT = 'JaviAI Padel'
-export const APP_SLOGAN = 'Tu pádel, con inteligencia.'
-export const APP_DESCRIPTION = 'Encuentra jugadores, organiza partidos y torneos de pádel con JaviAI.'
+export const APP_NAME = 'Palazo'
+export const APP_SHORT = 'Palazo'
+export const APP_SLOGAN = 'Encuentra partido. Sube de nivel.'
+export const APP_DESCRIPTION = 'Encuentra jugadores, organiza partidos y torneos de pádel con tu nivel y cerca de ti.'
 
 export const BRAND = {
   bg: '#050605',
@@ -13,5 +13,3 @@ export const BRAND = {
   chrome3: '#7A8086',
 } as const
 
-export const LOGO_ICON = 'brand/icon-192.png'
-export const LOGO_GRANDE = 'brand/icon-512.png'

@@ -6,7 +6,7 @@ import type { Mano, Player, Posicion } from './types'
 import { DEMO_ID } from './types'
 
 export const AUTH_KEY = 'padel-auth-v1'
-export const DEMO_EMAIL = 'demo@javiai.app'
+export const DEMO_EMAIL = 'demo@palazo.app'
 export const DEMO_PASSWORD = 'Padel2026'
 
 export interface Cuenta {
@@ -30,8 +30,8 @@ function authSeed(): AuthState {
       {
         id: 'cuenta-demo',
         email: DEMO_EMAIL,
-        salt: 'SmF2aUFJZGVtb1NhbHQxNg==',
-        hash: 'sOqP6xGXs+pV4aoc2dNWywg1nOdvwVJHxJkI1UHN4zw=',
+        salt: 'n72mGOMyRt2l/DgnmlYI3w==',
+        hash: 'Do+ErIl6TPBMg7/RxNd98dtRBcjN1Sh7TUx+XSQNtDQ=',
         playerId: DEMO_ID,
         creada: '2026-06-01T10:00:00.000Z',
       },
@@ -45,7 +45,12 @@ function cargar(): AuthState {
     const raw = localStorage.getItem(AUTH_KEY)
     if (raw) {
       const s = JSON.parse(raw) as AuthState
-      if (s && Array.isArray(s.cuentas)) return { cuentas: s.cuentas, sesion: s.sesion ?? null }
+      if (s && Array.isArray(s.cuentas)) {
+        // Migración: la cuenta demo guardada con la marca anterior se sustituye por la actual.
+        const demo = authSeed().cuentas[0]
+        const cuentas = s.cuentas.map((c) => (c.id === demo.id ? demo : c))
+        return { cuentas, sesion: s.sesion ?? null }
+      }
     }
   } catch {
     /* corrupto: se regenera */

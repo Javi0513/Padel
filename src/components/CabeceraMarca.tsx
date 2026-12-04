@@ -9,7 +9,7 @@ export function CabeceraMarca({ yo }: { yo: Player }) {
   return (
     <header className="cabecera-marca">
       <div className="cm-marca">
-        <Logo size={36} />
+        <Logo size={44} />
         <Marca />
       </div>
       <Link to="/perfil" className="cm-usuario" aria-label={`Mi perfil, ${yo.nombre}, nivel ${yo.nivel.toFixed(1)}`}>

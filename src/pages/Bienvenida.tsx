@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom'
-import { APP_SLOGAN, LOGO_GRANDE } from '../brand'
-import { Marca } from '../components/Marca'
+import { APP_SLOGAN } from '../brand'
+import { Isotipo, Marca } from '../components/Marca'
 
 export function Bienvenida() {
   return (
     <div className="auth-pagina bienvenida">
       <div className="bienvenida-logo">
-        <img src={LOGO_GRANDE} width={168} height={168} alt="" />
+        <Isotipo size={168} />
       </div>
       <h1 className="bienvenida-titulo"><Marca className="grande" /></h1>
       <p className="bienvenida-slogan">{APP_SLOGAN}</p>

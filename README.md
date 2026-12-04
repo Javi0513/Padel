@@ -1,6 +1,6 @@
-# Padel Match
+# Palazo
 
-Prototipo funcional de una app web instalable (PWA) para jugadores de pádel. Interfaz en español, sin backend: todos los datos viven en `localStorage` y se generan con datos de prueba deterministas la primera vez.
+Palazo es un prototipo funcional de una app web instalable (PWA) para jugadores de pádel. Interfaz en español, sin backend: todos los datos viven en `localStorage` y se generan con datos de prueba deterministas la primera vez.
 
 ## Funcionalidades
 
@@ -35,7 +35,7 @@ src/
   components/   Avatar, NivelBadge, Tarjeta, Tabs, BottomNav, Marcador, GraficoLinea, GraficoBarras, Toast...
   pages/        Inicio, Jugar, Torneos, Liga, Directo, Emitir, VerDirecto, Perfil, Jugador
   styles.css    CSS propio con variables
-public/         Iconos SVG de la PWA
+public/brand/   Isotipo, logo (SVG) e iconos PNG de la PWA
 ```
 
 ## Próximos pasos
