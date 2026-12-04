@@ -1,0 +1,143 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Avatar } from '../components/Avatar'
+import { Cabecera, Estadistica } from '../components/Comunes'
+import { GraficoBarras } from '../components/GraficoBarras'
+import { NivelBadge } from '../components/NivelBadge'
+import { PanelJugador } from '../components/PanelJugador'
+import { Tabs } from '../components/Tabs'
+import { Tarjeta } from '../components/Tarjeta'
+import { useToast } from '../components/Toast'
+import { actualizarPerfil } from '../data/acciones'
+import { restablecerDatos, useStore } from '../data/store'
+import { ME_ID, type Mano, type Posicion } from '../data/types'
+import { useUbicacion, useYo } from '../hooks'
+import { estadisticasGlobales } from '../lib/estadisticas'
+import { clasificacionLiga } from '../lib/liga'
+import { pct } from '../lib/formato'
+import { formatoNivel } from '../lib/nivel'
+
+type Tab = 'perfil' | 'global'
+
+export function Perfil() {
+  const [tab, setTab] = useState<Tab>('perfil')
+  return (
+    <>
+      <Cabecera titulo="Perfil" />
+      <div className="pagina">
+        <Tabs<Tab> tabs={[{ id: 'perfil', label: 'Mi perfil' }, { id: 'global', label: 'Estadísticas globales' }]} value={tab} onChange={setTab} />
+        {tab === 'perfil' ? <MiPerfil /> : <Globales />}
+      </div>
+    </>
+  )
+}
+
+function MiPerfil() {
+  const yo = useYo()
+  const { ligas, torneos } = useStore()
+  const toast = useToast()
+  const { pedir, ubicacion, error } = useUbicacion()
+  const misTorneos = torneos.filter((t) => t.sueltos.includes(ME_ID) || t.parejas.some((p) => p.jugadores.includes(ME_ID)))
+  const [confirmar, setConfirmar] = useState(false)
+
+  const setNombre = (nombre: string) => {
+    const ini = nombre.split(' ').filter(Boolean).map((x) => x[0]).slice(0, 2).join('').toUpperCase() || '?'
+    actualizarPerfil({ nombre, avatar: { ...yo.avatar, iniciales: ini } })
+  }
+  const aplicarUbicacion = () => {
+    actualizarPerfil({ lat: Math.round(ubicacion.lat * 1000) / 1000, lng: Math.round(ubicacion.lng * 1000) / 1000 })
+    toast('Ubicación del perfil actualizada')
+  }
+
+  return (
+    <>
+      <Tarjeta>
+        <div className="fila-sep">
+          <div className="fila-main"><Avatar avatar={yo.avatar} size={56} /><span className="fila-texto"><strong style={{ fontSize: 18 }}>{yo.nombre}</strong><small>{yo.ciudad}</small></span></div>
+          <NivelBadge nivel={yo.nivel} grande />
+        </div>
+        <Link to={`/jugador/${yo.id}`}>Ver mi ficha pública</Link>
+      </Tarjeta>
+
+      <Tarjeta titulo="Mis datos">
+        <label className="campo"><span>Nombre</span><input value={yo.nombre} onChange={(e) => setNombre(e.target.value)} /></label>
+        <div className="dos">
+          <label className="campo"><span>Nivel (1.0–7.0)</span>
+            <input type="number" min={1} max={7} step={0.1} value={yo.nivel} onChange={(e) => { const n = Number(e.target.value); if (n >= 1 && n <= 7) actualizarPerfil({ nivel: Math.round(n * 100) / 100 }) }} /></label>
+          <label className="campo"><span>Ciudad</span><input value={yo.ciudad} onChange={(e) => actualizarPerfil({ ciudad: e.target.value })} /></label>
+        </div>
+        <div className="dos">
+          <label className="campo"><span>Posición preferida</span>
+            <select value={yo.posicion} onChange={(e) => actualizarPerfil({ posicion: e.target.value as Posicion })}>
+              <option value="drive">Drive</option><option value="revés">Revés</option><option value="indiferente">Indiferente</option></select></label>
+          <label className="campo"><span>Mano</span>
+            <select value={yo.mano} onChange={(e) => actualizarPerfil({ mano: e.target.value as Mano })}>
+              <option value="diestro">Diestro</option><option value="zurdo">Zurdo</option></select></label>
+        </div>
+        <label className="campo"><span>Disponibilidad</span><input value={yo.disponibilidad} onChange={(e) => actualizarPerfil({ disponibilidad: e.target.value })} /></label>
+        <div className="fila-sep">
+          <small>Ubicación: {yo.lat.toFixed(3)}, {yo.lng.toFixed(3)}</small>
+          {ubicacion.fuente === 'gps' ? <button className="btn sec peq" onClick={aplicarUbicacion}>Guardar mi posición</button> : <button className="btn sec peq" onClick={pedir}>Detectar</button>}
+        </div>
+        {error && <small role="alert">{error}</small>}
+      </Tarjeta>
+
+      <PanelJugador player={yo} />
+
+      <Tarjeta titulo="Mis competiciones">
+        {ligas.map((l) => {
+          const pos = clasificacionLiga(l).find((f) => f.id === l.miEquipoId)
+          return <Link key={l.id} to={`/liga/${l.id}`} className="fila-sep fila"><span><strong>{l.nombre}</strong><br /><small>Liga {l.temporada}</small></span><span className="etiqueta">{pos?.posicion}º</span></Link>
+        })}
+        {misTorneos.map((t) => <Link key={t.id} to={`/torneos/${t.id}`} className="fila-sep fila"><span><strong>{t.nombre}</strong><br /><small>Torneo · {t.estado === 'inscripcion' ? 'inscrito' : t.estado === 'en_curso' ? 'en curso' : 'finalizado'}</small></span></Link>)}
+      </Tarjeta>
+
+      <Tarjeta titulo="Datos de prueba">
+        <small>Todos los datos se guardan solo en este dispositivo (localStorage).</small>
+        {confirmar ? (
+          <div className="fila-botones">
+            <button className="btn peligro" onClick={() => { restablecerDatos(); setConfirmar(false); toast('Datos de prueba restablecidos') }}>Sí, restablecer</button>
+            <button className="btn sec" onClick={() => setConfirmar(false)}>Cancelar</button>
+          </div>
+        ) : <button className="btn peligro" onClick={() => setConfirmar(true)}>Restablecer datos de prueba</button>}
+      </Tarjeta>
+    </>
+  )
+}
+
+function Globales() {
+  const { players, matches } = useStore()
+  const g = estadisticasGlobales(players, matches)
+  const nom = (id: string) => players.find((p) => p.id === id)?.nombre ?? '—'
+  const yo = useYo()
+  const miRango = g.distribucion.find((d) => yo.nivel >= d.min && yo.nivel < d.max + (d.max === 7 ? 0.01 : 0))?.etiqueta
+  return (
+    <>
+      <Tarjeta titulo="Comunidad">
+        <div className="grid-est">
+          <Estadistica valor={g.totalPartidos} etiqueta="Partidos" />
+          <Estadistica valor={g.totalJugadores} etiqueta="Jugadores" />
+          <Estadistica valor={formatoNivel(g.nivelMedio)} etiqueta="Nivel medio" />
+        </div>
+      </Tarjeta>
+      <Tarjeta titulo="Distribución de niveles">
+        <GraficoBarras datos={g.distribucion.map((d) => ({ etiqueta: d.etiqueta, valor: d.cantidad }))} resaltar={miRango} />
+        <small>En amarillo, tu tramo de nivel.</small>
+      </Tarjeta>
+      <Tarjeta titulo="Ranking por nivel">
+        <div className="lista">{g.topNivel.map((r, i) => (
+          <Link key={r.id} to={`/jugador/${r.id}`} className="fila-sep fila"><span>{i + 1}. {nom(r.id)}</span><NivelBadge nivel={r.valor} /></Link>
+        ))}</div>
+      </Tarjeta>
+      <Tarjeta titulo="Ranking por victorias">
+        <div className="lista">{g.topVictorias.map((r, i) => (
+          <Link key={r.id} to={`/jugador/${r.id}`} className="fila-sep fila"><span>{i + 1}. {nom(r.id)}</span><small>{r.valor} victorias ({pct(r.valor / r.partidos)})</small></Link>
+        ))}</div>
+      </Tarjeta>
+      <Tarjeta titulo="Récords">
+        {g.masActivo && <div className="fila-sep"><small>Jugador más activo</small><strong>{nom(g.masActivo.id)} ({g.masActivo.partidos})</strong></div>}
+        {g.mejorPareja && <div className="fila-sep"><small>Pareja con más victorias</small><strong>{g.mejorPareja.ids.map((i) => nom(i).split(' ')[0]).join(' y ')} ({g.mejorPareja.victorias})</strong></div>}
+      </Tarjeta>
+    </>
+  )
+}

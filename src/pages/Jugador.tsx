@@ -1,0 +1,41 @@
+import { Link, useParams } from 'react-router-dom'
+import { Avatar } from '../components/Avatar'
+import { Cabecera, Vacio } from '../components/Comunes'
+import { NivelBadge } from '../components/NivelBadge'
+import { PanelJugador } from '../components/PanelJugador'
+import { Tarjeta } from '../components/Tarjeta'
+import { useToast } from '../components/Toast'
+import { useStore } from '../data/store'
+import { useUbicacion } from '../hooks'
+import { haversineKm } from '../lib/distancia'
+import { km } from '../lib/formato'
+
+export function JugadorPagina() {
+  const { id } = useParams()
+  const { players } = useStore()
+  const toast = useToast()
+  const { ubicacion } = useUbicacion()
+  const p = players.find((x) => x.id === id)
+  if (!p) return <><Cabecera titulo="Jugador" atras /><Vacio>Jugador no encontrado.</Vacio></>
+  const esYo = p.id === 'me'
+  return (
+    <>
+      <Cabecera titulo={esYo ? 'Mi ficha pública' : 'Jugador'} atras />
+      <div className="pagina">
+        <Tarjeta>
+          <div className="fila-sep">
+            <div className="fila-main"><Avatar avatar={p.avatar} size={56} />
+              <span className="fila-texto"><strong style={{ fontSize: 18 }}>{p.nombre}</strong><small>{p.ciudad}{!esYo && ` · a ${km(haversineKm(ubicacion, p))}`}</small></span></div>
+            <NivelBadge nivel={p.nivel} grande />
+          </div>
+          <small>Posición: {p.posicion} · Mano: {p.mano}</small>
+          <small>Disponibilidad: {p.disponibilidad}</small>
+          {esYo ? <Link className="btn sec" to="/perfil">Editar perfil</Link> : (
+            <button className="btn" onClick={() => toast(`Invitación enviada a ${p.nombre.split(' ')[0]} (simulada)`)}>Invitar a jugar</button>
+          )}
+        </Tarjeta>
+        <PanelJugador player={p} />
+      </div>
+    </>
+  )
+}

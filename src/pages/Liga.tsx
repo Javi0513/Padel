@@ -1,0 +1,124 @@
+import { useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { Cabecera, FilaJugador, Hoja, Racha, Vacio } from '../components/Comunes'
+import { Tarjeta } from '../components/Tarjeta'
+import { useStore } from '../data/store'
+import { usePlayerMap } from '../hooks'
+import { clasificacionLiga, ganoEquipo, partidosDeEquipo, rivalDe } from '../lib/liga'
+import { fechaCorta, hora, textoSets } from '../lib/formato'
+import { nivelPareja } from '../lib/nivel'
+import { NivelBadge } from '../components/NivelBadge'
+import { useNavigate } from 'react-router-dom'
+
+export function Liga() {
+  const { id } = useParams()
+  return <LigaVista key={id} id={id} />
+}
+
+function LigaVista({ id }: { id?: string }) {
+  const { ligas } = useStore()
+  const players = usePlayerMap()
+  const nav = useNavigate()
+  const [equipoSel, setEquipoSel] = useState<string | null>(null)
+  const liga = ligas.find((l) => l.id === id)
+  if (!liga) return <><Cabecera titulo="Competición" atras="/" /><Vacio>No existe esta competición.</Vacio></>
+  const eq = (eid: string) => liga.equipos.find((e) => e.id === eid)!
+  const tabla = clasificacionLiga(liga)
+  const futuros = partidosDeEquipo(liga, liga.miEquipoId).filter((p) => !p.ganador)
+  const pasados = [...partidosDeEquipo(liga, liga.miEquipoId)].filter((p) => p.ganador).reverse()
+  const sel = equipoSel ? eq(equipoSel) : null
+  const rachaSel = sel
+    ? partidosDeEquipo(liga, sel.id).filter((p) => p.ganador).slice(-5).map((p) => (ganoEquipo(p, sel.id) ? ('V' as const) : ('D' as const)))
+    : []
+
+  return (
+    <>
+      <Cabecera titulo={liga.nombre} atras />
+      <div className="pagina">
+        <small className="suave">Temporada {liga.temporada}</small>
+        <Tarjeta titulo="Clasificación">
+          <div className="scroll-x">
+            <table className="tabla">
+              <thead>
+                <tr><th>#</th><th>Equipo</th><th>PJ</th><th>PG</th><th>PP</th><th>Sets</th><th>Juegos</th><th>Pts</th></tr>
+              </thead>
+              <tbody>
+                {tabla.map((f) => (
+                  <tr key={f.id} className={f.id === liga.miEquipoId ? 'yo' : ''}>
+                    <td>{f.posicion}</td>
+                    <td><button onClick={() => setEquipoSel(f.id)} aria-label={`Ver equipo ${eq(f.id).nombre}`}>{eq(f.id).nombre}</button></td>
+                    <td>{f.pj}</td><td>{f.pg}</td><td>{f.pp}</td>
+                    <td>{f.setsF}-{f.setsC}</td><td>{f.juegosF}-{f.juegosC}</td>
+                    <td><strong>{f.puntos}</strong></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <small>Victoria 3 puntos, derrota 1. Desempate: diferencia de sets y de juegos.</small>
+        </Tarjeta>
+
+        <Tarjeta titulo="Próximas jornadas">
+          {futuros.length === 0 && <Vacio>No quedan jornadas por jugar.</Vacio>}
+          <div className="lista">
+            {futuros.map((p) => {
+              const r = eq(rivalDe(p, liga.miEquipoId))
+              return (
+                <div className="fila" key={p.id}>
+                  <button className="fila-main" onClick={() => setEquipoSel(r.id)}>
+                    <span className="etiqueta">J{p.jornada}</span>
+                    <span className="fila-texto">
+                      <strong>vs {r.nombre}</strong>
+                      <small>{fechaCorta(p.fecha)} · {hora(p.fecha)} · {p.club} · {p.pista}</small>
+                    </span>
+                  </button>
+                </div>
+              )
+            })}
+          </div>
+        </Tarjeta>
+
+        <Tarjeta titulo="Resultados">
+          {pasados.length === 0 && <Vacio>Todavía no hay resultados.</Vacio>}
+          <div className="lista">
+            {pasados.map((p) => {
+              const gano = ganoEquipo(p, liga.miEquipoId)
+              const miLadoA = p.equipoA === liga.miEquipoId
+              const sets = p.sets.map(([a, b]) => (miLadoA ? [a, b] : [b, a]) as [number, number])
+              return (
+                <div className="fila" key={p.id}>
+                  <div className="fila-main">
+                    <Racha items={[gano ? 'V' : 'D']} />
+                    <span className="fila-texto">
+                      <strong>vs {eq(rivalDe(p, liga.miEquipoId)).nombre}</strong>
+                      <small>J{p.jornada} · {fechaCorta(p.fecha)}</small>
+                    </span>
+                    <strong>{textoSets(sets)}</strong>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </Tarjeta>
+      </div>
+
+      {sel && (
+        <Hoja titulo={sel.nombre} onCerrar={() => setEquipoSel(null)}>
+          <div className="fila-sep">
+            <span>Nivel medio del equipo</span>
+            <NivelBadge nivel={nivelPareja(...(sel.jugadores.map((j) => players.get(j)!.nivel) as [number, number]))} />
+          </div>
+          <div className="lista">
+            {sel.jugadores.map((j) => (
+              <FilaJugador key={j} player={players.get(j)!} sub={players.get(j)!.ciudad} onClick={() => nav(`/jugador/${j}`)} />
+            ))}
+          </div>
+          <div className="fila-sep">
+            <span>Últimos 5 partidos</span>
+            {rachaSel.length ? <Racha items={rachaSel} /> : <small>Sin partidos</small>}
+          </div>
+        </Hoja>
+      )}
+    </>
+  )
+}

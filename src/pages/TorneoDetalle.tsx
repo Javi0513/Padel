@@ -1,0 +1,182 @@
+import { useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { Cabecera, Hoja, Vacio } from '../components/Comunes'
+import { EntradaSets } from '../components/EntradaSets'
+import { Tarjeta } from '../components/Tarjeta'
+import { useToast } from '../components/Toast'
+import { cancelarInscripcion, inscribirPareja, inscribirSuelto, iniciarTorneo, registrarResultadoTorneo } from '../data/acciones'
+import { useStore } from '../data/store'
+import { usePlayerMap, useYo } from '../hooks'
+import { calcularClasificacion } from '../lib/clasificacion'
+import { fechaCorta, nombrePareja, textoSets } from '../lib/formato'
+import { formatoNivel } from '../lib/nivel'
+import { campeon, nombreRonda } from '../lib/torneo'
+import type { PartidoTorneo, Tournament } from '../data/types'
+
+export function TorneoDetalle() {
+  const { id } = useParams()
+  return <TorneoVista key={id} id={id} />
+}
+
+function TorneoVista({ id }: { id?: string }) {
+  const { torneos, players } = useStore()
+  const yo = useYo()
+  const pm = usePlayerMap()
+  const toast = useToast()
+  const [editando, setEditando] = useState<PartidoTorneo | null>(null)
+  const [inscribir, setInscribir] = useState(false)
+  const t = torneos.find((x) => x.id === id)
+  if (!t) return <><Cabecera titulo="Torneo" atras="/torneos" /><Vacio>Torneo no encontrado.</Vacio></>
+
+  const nombreP = (pid: string | null) => {
+    if (!pid) return null
+    const p = t.parejas.find((x) => x.id === pid)
+    return p ? nombrePareja(p.jugadores, players) : null
+  }
+  const yoInscrito = t.sueltos.includes(yo.id) || t.parejas.some((p) => p.jugadores.includes(yo.id))
+  const ganadorFinal = t.formato === 'eliminatoria' ? campeon(t.partidos) : null
+
+  return (
+    <>
+      <Cabecera titulo={t.nombre} atras="/torneos" />
+      <div className="pagina">
+        <Tarjeta>
+          <div className="fila-sep"><span className="etiqueta">{t.formato === 'eliminatoria' ? 'Eliminatoria' : 'Liguilla'}</span>
+            <span className={`etiqueta${t.estado === 'finalizado' ? ' amarilla' : ''}`}>{t.estado === 'inscripcion' ? 'Inscripción abierta' : t.estado === 'en_curso' ? 'En curso' : 'Finalizado'}</span></div>
+          <small>{fechaCorta(t.fecha)} · {t.club}</small>
+          <small>Nivel {formatoNivel(t.nivelMin)}–{formatoNivel(t.nivelMax)}</small>
+          {ganadorFinal && <strong>Campeones: {nombreP(ganadorFinal)}</strong>}
+        </Tarjeta>
+
+        {t.estado === 'inscripcion' && (
+          <>
+            <Tarjeta titulo={`Inscritos (${t.parejas.length} parejas, ${t.sueltos.length} sueltos)`}>
+              {t.parejas.length + t.sueltos.length === 0 && <Vacio>Nadie inscrito todavía.</Vacio>}
+              <div className="lista">
+                {t.parejas.map((p) => (
+                  <div className="fila" key={p.id}><div className="fila-main"><span className="fila-texto"><strong>{nombrePareja(p.jugadores, players)}</strong><small>Nivel medio {formatoNivel(p.nivel)}</small></span></div></div>
+                ))}
+                {t.sueltos.map((s) => (
+                  <div className="fila" key={s}><div className="fila-main"><span className="fila-texto"><strong>{pm.get(s)?.nombre}</strong><small>Jugador suelto · nivel {formatoNivel(pm.get(s)!.nivel)}</small></span></div></div>
+                ))}
+              </div>
+            </Tarjeta>
+            <div className="fila-botones">
+              {yoInscrito ? (
+                <button className="btn sec" onClick={() => { cancelarInscripcion(t.id); toast('Inscripción cancelada') }}>Cancelar mi inscripción</button>
+              ) : (
+                <>
+                  <button className="btn" onClick={() => setInscribir(true)}>Inscribirme con compañero</button>
+                  <button className="btn sec" onClick={() => { inscribirSuelto(t.id); toast('Inscrito como suelto: se te emparejará automáticamente') }}>Inscribirme como suelto</button>
+                </>
+              )}
+            </div>
+            <button className="btn acento" onClick={() => {
+              iniciarTorneo(t.id)
+              toast('Torneo iniciado: sueltos emparejados')
+            }} disabled={t.parejas.length + Math.floor(t.sueltos.length / 2) < 2}>Cerrar inscripción e iniciar torneo</button>
+            <small>Prototipo: el organizador cierra la inscripción desde aquí. Los jugadores sueltos se emparejan por nivel (el más alto con el más bajo).</small>
+          </>
+        )}
+
+        {t.estado !== 'inscripcion' && t.formato === 'eliminatoria' && <Cuadro t={t} nombreP={nombreP} onElegir={setEditando} />}
+        {t.estado !== 'inscripcion' && t.formato === 'liguilla' && <Liguilla t={t} nombreP={nombreP} onElegir={setEditando} />}
+        {t.estado !== 'inscripcion' && t.sueltos.length > 0 && <small>Jugador sin pareja: {t.sueltos.map((s) => pm.get(s)?.nombre).join(', ')}</small>}
+      </div>
+
+      {inscribir && <ElegirCompanero t={t} onCerrar={() => setInscribir(false)} />}
+      {editando && editando.a && editando.b && (
+        <Hoja titulo="Resultado del partido" onCerrar={() => setEditando(null)}>
+          <EntradaSets
+            nombreA={nombreP(editando.a) ?? ''}
+            nombreB={nombreP(editando.b) ?? ''}
+            inicial={editando.sets}
+            onGuardar={(sets) => { registrarResultadoTorneo(t.id, editando.id, sets); setEditando(null); toast('Resultado guardado') }}
+          />
+        </Hoja>
+      )}
+    </>
+  )
+}
+
+function ElegirCompanero({ t, onCerrar }: { t: Tournament; onCerrar: () => void }) {
+  const { players } = useStore()
+  const toast = useToast()
+  const yo = useYo()
+  const ocupados = new Set(t.parejas.flatMap((p) => p.jugadores))
+  const libres = players.filter((p) => p.id !== yo.id && !ocupados.has(p.id) && p.nivel >= t.nivelMin - 0.5 && p.nivel <= t.nivelMax + 0.5)
+  const [c, setC] = useState(libres[0]?.id ?? '')
+  return (
+    <Hoja titulo="Elige a tu compañero" onCerrar={onCerrar}>
+      <label className="campo"><span>Compañero</span>
+        <select value={c} onChange={(e) => setC(e.target.value)}>
+          {libres.map((p) => <option key={p.id} value={p.id}>{p.nombre} · {formatoNivel(p.nivel)}</option>)}
+        </select></label>
+      <button className="btn" disabled={!c} onClick={() => { inscribirPareja(t.id, c); toast('Pareja inscrita'); onCerrar() }}>Inscribir pareja</button>
+    </Hoja>
+  )
+}
+
+interface VistaProps { t: Tournament; nombreP: (id: string | null) => string | null; onElegir: (p: PartidoTorneo) => void }
+
+function Cuadro({ t, nombreP, onElegir }: VistaProps) {
+  const total = Math.max(...t.partidos.map((p) => p.ronda)) + 1
+  const rondas = Array.from({ length: total }, (_, r) => t.partidos.filter((p) => p.ronda === r).sort((a, b) => a.posicion - b.posicion))
+  return (
+    <Tarjeta titulo="Cuadro">
+      <small>Pulsa un cruce para introducir el resultado. Desliza para ver las rondas.</small>
+      <div className="cuadro" tabIndex={0} aria-label="Cuadro de eliminatoria">
+        {rondas.map((ps, r) => (
+          <div className="ronda" key={r}>
+            <h3>{nombreRonda(r, total)}</h3>
+            {ps.map((p) => {
+              const listo = !!(p.a && p.b) && !p.bye
+              return (
+                <button key={p.id} className={`cruce${p.bye ? ' bye' : ''}`} disabled={!listo} onClick={() => onElegir(p)}
+                  aria-label={`${nombreP(p.a) ?? 'Por decidir'} contra ${nombreP(p.b) ?? 'Por decidir'}`}>
+                  <span className={`lado${p.ganador === 'A' ? ' gana' : ''}`}><span>{nombreP(p.a) ?? (p.bye ? 'Descansa' : 'Por decidir')}</span><em>{p.sets.map((s) => s[0]).join(' ')}</em></span>
+                  <span className={`lado${p.ganador === 'B' ? ' gana' : ''}`}><span>{nombreP(p.b) ?? (p.bye ? 'Descansa' : 'Por decidir')}</span><em>{p.sets.map((s) => s[1]).join(' ')}</em></span>
+                </button>
+              )
+            })}
+          </div>
+        ))}
+      </div>
+    </Tarjeta>
+  )
+}
+
+function Liguilla({ t, nombreP, onElegir }: VistaProps) {
+  const tabla = calcularClasificacion(t.parejas.map((p) => p.id), t.partidos.filter((p) => p.a && p.b).map((p) => ({ a: p.a!, b: p.b!, sets: p.sets, ganador: p.ganador })))
+  const jornadas = [...new Set(t.partidos.map((p) => p.ronda))].sort((a, b) => a - b)
+  return (
+    <>
+      <Tarjeta titulo="Clasificación">
+        <div className="scroll-x">
+          <table className="tabla">
+            <thead><tr><th>#</th><th>Pareja</th><th>PJ</th><th>PG</th><th>Sets</th><th>Pts</th></tr></thead>
+            <tbody>
+              {tabla.map((f) => (
+                <tr key={f.id}><td>{f.posicion}</td><td>{nombreP(f.id)}</td><td>{f.pj}</td><td>{f.pg}</td><td>{f.setsF}-{f.setsC}</td><td><strong>{f.puntos}</strong></td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Tarjeta>
+      {jornadas.map((j) => (
+        <Tarjeta key={j} titulo={`Jornada ${j + 1}`}>
+          <div className="lista">
+            {t.partidos.filter((p) => p.ronda === j).map((p) => (
+              <div className="fila" key={p.id}>
+                <button className="fila-main" onClick={() => onElegir(p)} aria-label={`${nombreP(p.a)} contra ${nombreP(p.b)}`}>
+                  <span className="fila-texto"><strong>{nombreP(p.a)}</strong><small>vs {nombreP(p.b)}</small></span>
+                  <strong>{p.ganador ? textoSets(p.sets) : 'Añadir'}</strong>
+                </button>
+              </div>
+            ))}
+          </div>
+        </Tarjeta>
+      ))}
+    </>
+  )
+}

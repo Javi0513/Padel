@@ -1,0 +1,107 @@
+import { Link } from 'react-router-dom'
+import { Cabecera, Racha } from '../components/Comunes'
+import { Tarjeta } from '../components/Tarjeta'
+import { NivelBadge } from '../components/NivelBadge'
+import { Avatar } from '../components/Avatar'
+import { Icono } from '../components/Icono'
+import { useStore } from '../data/store'
+import { useUbicacion, usePlayerMap, useYo } from '../hooks'
+import { clasificacionLiga, proximoPartidoLiga, rivalDe } from '../lib/liga'
+import { haversineKm } from '../lib/distancia'
+import { fechaCorta, fechaLarga, hora, km, nombrePareja, textoSets } from '../lib/formato'
+import { resultadosDeJugador } from '../lib/estadisticas'
+
+const ordinal = (n: number) => `${n}º`
+
+export function Inicio() {
+  const { ligas, abiertos, matches } = useStore()
+  const yo = useYo()
+  const players = usePlayerMap()
+  const { ubicacion } = useUbicacion()
+  const liga = ligas.find((l) => l.equipos.some((e) => e.id === l.miEquipoId))
+  const proximo = liga ? proximoPartidoLiga(liga, liga.miEquipoId) : undefined
+  const tabla = liga ? clasificacionLiga(liga) : []
+  const miFila = tabla.find((f) => f.id === liga?.miEquipoId)
+  const rival = liga && proximo ? liga.equipos.find((e) => e.id === rivalDe(proximo, liga.miEquipoId)) : undefined
+  const compatibles = abiertos
+    .filter((o) => !o.jugadores.includes(yo.id) && o.jugadores.length < 4 && yo.nivel >= o.nivelMin && yo.nivel <= o.nivelMax)
+    .map((o) => ({ o, d: haversineKm(ubicacion, o) }))
+    .sort((a, b) => a.d - b.d)
+    .slice(0, 3)
+  const ultimo = resultadosDeJugador(yo.id, matches).at(-1)
+
+  return (
+    <>
+      <Cabecera titulo={`Hola, ${yo.nombre.split(' ')[0]}`} accion={<NivelBadge nivel={yo.nivel} />} />
+      <div className="pagina">
+        {liga && (
+          <Tarjeta className="hero" titulo="Tu próximo partido de liga">
+            {proximo && rival ? (
+              <>
+                <div>
+                  <strong style={{ fontSize: 20 }}>vs {rival.nombre}</strong>
+                  <div><small>{rival.jugadores.map((j) => players.get(j)?.nombre).join(' y ')}</small></div>
+                </div>
+                <div className="fila-sep">
+                  <span><Icono n="reloj" size={16} /> {fechaLarga(proximo.fecha)}, {hora(proximo.fecha)}</span>
+                </div>
+                <span><Icono n="pin" size={16} /> {proximo.club} · {proximo.pista}</span>
+                {miFila && <small>Tu equipo va {ordinal(miFila.posicion)} con {miFila.puntos} puntos</small>}
+              </>
+            ) : (
+              <p>No tienes más partidos pendientes en {liga.nombre}.</p>
+            )}
+            <Link className="btn acento" to={`/liga/${liga.id}`}>Ver competición</Link>
+          </Tarjeta>
+        )}
+
+        <Tarjeta titulo="Partidos abiertos para ti" accion={<Link to="/jugar" state={{ tab: 'abiertos' }}>Ver todos</Link>}>
+          {compatibles.length === 0 && <p className="vacio">No hay partidos abiertos de tu nivel ahora mismo.</p>}
+          <div className="lista">
+            {compatibles.map(({ o, d }) => {
+              const c = players.get(o.creador)!
+              return (
+                <Link key={o.id} to="/jugar" state={{ tab: 'abiertos' }} className="fila" style={{ color: 'inherit' }}>
+                  <div className="fila-main">
+                    <Avatar avatar={c.avatar} />
+                    <span className="fila-texto">
+                      <strong>{fechaCorta(o.fecha)} · {hora(o.fecha)}</strong>
+                      <small>{o.club} · {km(d)} · {4 - o.jugadores.length === 1 ? "1 plaza" : `${4 - o.jugadores.length} plazas`}</small>
+                    </span>
+                  </div>
+                </Link>
+              )
+            })}
+          </div>
+        </Tarjeta>
+
+        <Tarjeta titulo="Último resultado">
+          {ultimo ? (
+            <div className="fila-sep">
+              <div>
+                <strong>{ultimo.gana ? 'Victoria' : 'Derrota'}</strong>
+                <div><small>{fechaCorta(ultimo.match.fecha)} · con {nombrePareja([ultimo.companero], [...players.values()])}</small></div>
+                <small>vs {nombrePareja(ultimo.rivales, [...players.values()])}</small>
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                <Racha items={[ultimo.gana ? 'V' : 'D']} />
+                <div><small>{textoSets(ultimo.match.sets.map(([a, b]) => (ultimo.match.parejaA.includes(yo.id) ? [a, b] : [b, a])))}</small></div>
+              </div>
+            </div>
+          ) : (
+            <p className="vacio">Aún no has jugado ningún partido.</p>
+          )}
+        </Tarjeta>
+
+        <Tarjeta titulo="Accesos rápidos">
+          <div className="dos">
+            <Link className="btn sec" to="/jugar">Buscar jugadores</Link>
+            <Link className="btn sec" to="/jugar" state={{ tab: 'emparejar' }}>Emparejar</Link>
+            <Link className="btn sec" to="/torneos">Torneos</Link>
+            <Link className="btn sec" to="/directo/emitir">Emitir partido</Link>
+          </div>
+        </Tarjeta>
+      </div>
+    </>
+  )
+}
