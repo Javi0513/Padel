@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Cabecera, Hoja } from '../components/Comunes'
+import { TituloSeccion } from '../components/TituloSeccion'
 import { Tarjeta } from '../components/Tarjeta'
 import { useToast } from '../components/Toast'
 import { crearTorneo } from '../data/acciones'
@@ -41,7 +42,7 @@ export function Torneos() {
           if (!ts.length) return null
           return (
             <section key={s.estado} className="pagina" style={{ padding: 0 }} aria-label={s.titulo}>
-              <h2 className="seccion-titulo">{s.titulo}</h2>
+              <TituloSeccion className="sec">{s.titulo}</TituloSeccion>
               {ts.map((t) => <TarjetaTorneo key={t.id} t={t} />)}
             </section>
           )

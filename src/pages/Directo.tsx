@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Cabecera, Vacio } from '../components/Comunes'
+import { TituloSeccion } from '../components/TituloSeccion'
 import { Tarjeta } from '../components/Tarjeta'
 import { useStore } from '../data/store'
 import { useSimulacion } from '../hooks'
@@ -37,10 +38,10 @@ export function Directo() {
       <Cabecera titulo="Directo" />
       <div className="pagina">
         <Link to="/directo/emitir" className="btn acento">Emitir partido</Link>
-        <h2 className="seccion-titulo">En directo</h2>
+        <TituloSeccion className="sec">En directo</TituloSeccion>
         {vivos.length === 0 && <Vacio>No hay partidos en directo ahora mismo.</Vacio>}
         {vivos.map((m) => <TarjetaDirecto key={m.id} m={m} players={players} />)}
-        <h2 className="seccion-titulo">Programados</h2>
+        <TituloSeccion className="sec">Programados</TituloSeccion>
         {programados.length === 0 && <Vacio>Sin partidos programados.</Vacio>}
         {programados.map((m) => (
           <Tarjeta key={m.id}>
@@ -50,7 +51,7 @@ export function Directo() {
             <small>{m.club} · {m.pista}</small>
           </Tarjeta>
         ))}
-        {recientes.length > 0 && <h2 className="seccion-titulo">Terminados hace poco</h2>}
+        {recientes.length > 0 && <TituloSeccion className="sec">Terminados hace poco</TituloSeccion>}
         {recientes.map((m) => (
           <Tarjeta key={m.id} to={`/directo/${m.id}`}>
             <strong>{nombrePareja(m.parejaA, players)} vs {nombrePareja(m.parejaB, players)}</strong>

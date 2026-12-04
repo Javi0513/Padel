@@ -25,6 +25,12 @@ export function GraficoLinea({ datos }: Props) {
           <text x={m.l - 4} y={y(t) + 3} textAnchor="end" className="g-texto">{t.toFixed(1)}</text>
         </g>
       ))}
+      <defs>
+        <linearGradient id="g-area-grad" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" className="g-area-top" />
+          <stop offset="1" className="g-area-bot" />
+        </linearGradient>
+      </defs>
       <path d={area} className="g-area" />
       <path d={linea} className="g-linea" />
       {datos.map((d, i) => (

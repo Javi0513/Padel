@@ -121,4 +121,5 @@ export interface AppState {
   ligas: League[]
 }
 
-export const ME_ID = 'me'
+/** Id del jugador demo creado por el seed (vinculado a la cuenta demo). */
+export const DEMO_ID = 'me'

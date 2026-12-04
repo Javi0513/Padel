@@ -5,19 +5,21 @@ import {
   campeon, generarEliminatoria, generarPartidosLiguilla, registrarResultadoCuadro,
 } from '../lib/torneo'
 import { setState } from './store'
+import { idActual } from './authStore'
 import {
-  ME_ID, type AppState, type FormatoTorneo, type Lado, type Match, type OpenMatch, type Pareja, type Player, type SetScore, type Tournament,
+  type AppState, type FormatoTorneo, type Lado, type Match, type OpenMatch, type Pareja, type Player, type SetScore, type Tournament,
 } from './types'
 
 export const uid = (prefijo: string) => `${prefijo}${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`
 
 export function actualizarPerfil(patch: Partial<Player>) {
-  setState((s) => ({ ...s, players: s.players.map((p) => (p.id === ME_ID ? { ...p, ...patch } : p)) }))
+  setState((s) => ({ ...s, players: s.players.map((p) => (p.id === idActual() ? { ...p, ...patch } : p)) }))
 }
 
 /* ---------- Partidos abiertos ---------- */
 
 export function apuntarse(id: string) {
+  const ME_ID = idActual()
   setState((s) => ({
     ...s,
     abiertos: s.abiertos.map((o) =>
@@ -27,6 +29,7 @@ export function apuntarse(id: string) {
 }
 
 export function desapuntarse(id: string) {
+  const ME_ID = idActual()
   setState((s) => ({
     ...s,
     abiertos: s.abiertos
@@ -36,6 +39,7 @@ export function desapuntarse(id: string) {
 }
 
 export function crearAbierto(datos: Omit<OpenMatch, 'id' | 'creador' | 'jugadores'>) {
+  const ME_ID = idActual()
   setState((s) => ({ ...s, abiertos: [{ ...datos, id: uid('o'), creador: ME_ID, jugadores: [ME_ID] }, ...s.abiertos] }))
 }
 
@@ -146,6 +150,7 @@ const actualizarTorneo = (id: string, fn: (t: Tournament, s: AppState) => Tourna
   setState((s) => ({ ...s, torneos: s.torneos.map((t) => (t.id === id ? fn(t, s) : t)) }))
 
 export function inscribirPareja(torneoId: string, companeroId: string) {
+  const ME_ID = idActual()
   actualizarTorneo(torneoId, (t, s) => {
     const lv = (id: string) => s.players.find((p) => p.id === id)!.nivel
     const p: Pareja = { id: `t-${ME_ID}-${companeroId}`, jugadores: [ME_ID, companeroId], nivel: nivelPareja(lv(ME_ID), lv(companeroId)) }
@@ -154,10 +159,12 @@ export function inscribirPareja(torneoId: string, companeroId: string) {
 }
 
 export function inscribirSuelto(torneoId: string) {
+  const ME_ID = idActual()
   actualizarTorneo(torneoId, (t) => (t.sueltos.includes(ME_ID) ? t : { ...t, sueltos: [...t.sueltos, ME_ID] }))
 }
 
 export function cancelarInscripcion(torneoId: string) {
+  const ME_ID = idActual()
   actualizarTorneo(torneoId, (t) => ({
     ...t,
     sueltos: t.sueltos.filter((x) => x !== ME_ID),

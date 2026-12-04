@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { Cabecera, FilaJugador, Hoja, Racha, Vacio } from '../components/Comunes'
 import { Tarjeta } from '../components/Tarjeta'
 import { useStore } from '../data/store'
-import { usePlayerMap } from '../hooks'
+import { usePlayerMap, useYo } from '../hooks'
 import { clasificacionLiga, ganoEquipo, partidosDeEquipo, rivalDe } from '../lib/liga'
 import { fechaCorta, hora, textoSets } from '../lib/formato'
 import { nivelPareja } from '../lib/nivel'
@@ -18,14 +18,16 @@ export function Liga() {
 function LigaVista({ id }: { id?: string }) {
   const { ligas } = useStore()
   const players = usePlayerMap()
+  const yo = useYo()
   const nav = useNavigate()
   const [equipoSel, setEquipoSel] = useState<string | null>(null)
   const liga = ligas.find((l) => l.id === id)
   if (!liga) return <><Cabecera titulo="Competición" atras="/" /><Vacio>No existe esta competición.</Vacio></>
   const eq = (eid: string) => liga.equipos.find((e) => e.id === eid)!
   const tabla = clasificacionLiga(liga)
-  const futuros = partidosDeEquipo(liga, liga.miEquipoId).filter((p) => !p.ganador)
-  const pasados = [...partidosDeEquipo(liga, liga.miEquipoId)].filter((p) => p.ganador).reverse()
+  const participo = eq(liga.miEquipoId)?.jugadores.includes(yo.id) ?? false
+  const futuros = participo ? partidosDeEquipo(liga, liga.miEquipoId).filter((p) => !p.ganador) : []
+  const pasados = participo ? [...partidosDeEquipo(liga, liga.miEquipoId)].filter((p) => p.ganador).reverse() : []
   const sel = equipoSel ? eq(equipoSel) : null
   const rachaSel = sel
     ? partidosDeEquipo(liga, sel.id).filter((p) => p.ganador).slice(-5).map((p) => (ganoEquipo(p, sel.id) ? ('V' as const) : ('D' as const)))
@@ -44,7 +46,7 @@ function LigaVista({ id }: { id?: string }) {
               </thead>
               <tbody>
                 {tabla.map((f) => (
-                  <tr key={f.id} className={f.id === liga.miEquipoId ? 'yo' : ''}>
+                  <tr key={f.id} className={participo && f.id === liga.miEquipoId ? 'yo' : ''}>
                     <td>{f.posicion}</td>
                     <td><button onClick={() => setEquipoSel(f.id)} aria-label={`Ver equipo ${eq(f.id).nombre}`}>{eq(f.id).nombre}</button></td>
                     <td>{f.pj}</td><td>{f.pg}</td><td>{f.pp}</td>
@@ -58,7 +60,14 @@ function LigaVista({ id }: { id?: string }) {
           <small>Victoria 3 puntos, derrota 1. Desempate: diferencia de sets y de juegos.</small>
         </Tarjeta>
 
-        <Tarjeta titulo="Próximas jornadas">
+        {!participo && (
+          <Tarjeta className="hero" titulo="Aún no juegas esta liga">
+            <p className="suave">Estás viendo la clasificación como espectador. Busca jugadores y juega partidos para entrar en competiciones.</p>
+            <Link className="btn" to="/jugar">Buscar jugadores</Link>
+          </Tarjeta>
+        )}
+
+        {participo && <Tarjeta titulo="Próximas jornadas">
           {futuros.length === 0 && <Vacio>No quedan jornadas por jugar.</Vacio>}
           <div className="lista">
             {futuros.map((p) => {
@@ -76,9 +85,9 @@ function LigaVista({ id }: { id?: string }) {
               )
             })}
           </div>
-        </Tarjeta>
+        </Tarjeta>}
 
-        <Tarjeta titulo="Resultados">
+        {participo && <Tarjeta titulo="Resultados">
           {pasados.length === 0 && <Vacio>Todavía no hay resultados.</Vacio>}
           <div className="lista">
             {pasados.map((p) => {
@@ -99,7 +108,7 @@ function LigaVista({ id }: { id?: string }) {
               )
             })}
           </div>
-        </Tarjeta>
+        </Tarjeta>}
       </div>
 
       {sel && (

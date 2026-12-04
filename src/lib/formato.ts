@@ -1,3 +1,4 @@
+import { idActual } from '../data/authStore'
 import type { Player, SetScore } from '../data/types'
 
 const f = (opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('es-ES', opts)
@@ -18,7 +19,7 @@ export const km = (d: number) => (d < 10 ? `${d.toFixed(1)} km` : `${Math.round(
 export const pct = (x: number) => `${Math.round(x * 100)} %`
 export const textoSets = (sets: SetScore[]) => sets.map(([a, b]) => `${a}-${b}`).join('  ')
 
-export const nombreCorto = (p?: Player) => (p ? (p.id === 'me' ? 'Tú' : p.nombre.split(' ')[0] + ' ' + (p.nombre.split(' ')[1]?.[0] ?? '') + '.') : '—')
+export const nombreCorto = (p?: Player) => (p ? (p.id === idActual() ? 'Tú' : p.nombre.split(' ')[0] + ' ' + (p.nombre.split(' ')[1]?.[0] ?? '') + '.') : '—')
 
 export function nombrePareja(ids: readonly string[], players: Player[]) {
   return ids.map((id) => nombreCorto(players.find((p) => p.id === id))).join(' / ')

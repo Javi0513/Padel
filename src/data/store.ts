@@ -38,10 +38,6 @@ export function setState(fn: (s: AppState) => AppState) {
   listeners.forEach((l) => l())
 }
 
-export function restablecerDatos() {
-  setState(() => generarSeed())
-}
-
 const subscribe = (l: () => void) => {
   listeners.add(l)
   return () => listeners.delete(l)

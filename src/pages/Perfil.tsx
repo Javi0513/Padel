@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Avatar } from '../components/Avatar'
-import { Cabecera, Estadistica } from '../components/Comunes'
+import { Cabecera, EstadoVacio, Estadistica } from '../components/Comunes'
 import { GraficoBarras } from '../components/GraficoBarras'
 import { NivelBadge } from '../components/NivelBadge'
 import { PanelJugador } from '../components/PanelJugador'
@@ -9,12 +9,13 @@ import { Tabs } from '../components/Tabs'
 import { Tarjeta } from '../components/Tarjeta'
 import { useToast } from '../components/Toast'
 import { actualizarPerfil } from '../data/acciones'
-import { restablecerDatos, useStore } from '../data/store'
-import { ME_ID, type Mano, type Posicion } from '../data/types'
+import { useStore } from '../data/store'
+import { cerrarSesion, cuentaActual, restablecerDatos, useAuth } from '../data/authStore'
+import type { Mano, Posicion } from '../data/types'
 import { useUbicacion, useYo } from '../hooks'
 import { estadisticasGlobales } from '../lib/estadisticas'
-import { clasificacionLiga } from '../lib/liga'
-import { pct } from '../lib/formato'
+import { clasificacionLiga, ligaDeJugador } from '../lib/liga'
+import { fechaLarga, pct } from '../lib/formato'
 import { formatoNivel } from '../lib/nivel'
 
 type Tab = 'perfil' | 'global'
@@ -37,8 +38,11 @@ function MiPerfil() {
   const { ligas, torneos } = useStore()
   const toast = useToast()
   const { pedir, ubicacion, error } = useUbicacion()
-  const misTorneos = torneos.filter((t) => t.sueltos.includes(ME_ID) || t.parejas.some((p) => p.jugadores.includes(ME_ID)))
+  const misTorneos = torneos.filter((t) => t.sueltos.includes(yo.id) || t.parejas.some((p) => p.jugadores.includes(yo.id)))
   const [confirmar, setConfirmar] = useState(false)
+  const auth = useAuth()
+  const cuenta = cuentaActual(auth)
+  const miLiga = ligaDeJugador(ligas, yo.id)
 
   const setNombre = (nombre: string) => {
     const ini = nombre.split(' ').filter(Boolean).map((x) => x[0]).slice(0, 2).join('').toUpperCase() || '?'
@@ -85,15 +89,25 @@ function MiPerfil() {
       <PanelJugador player={yo} />
 
       <Tarjeta titulo="Mis competiciones">
-        {ligas.map((l) => {
+        {miLiga && (() => {
+          const l = miLiga
           const pos = clasificacionLiga(l).find((f) => f.id === l.miEquipoId)
           return <Link key={l.id} to={`/liga/${l.id}`} className="fila-sep fila"><span><strong>{l.nombre}</strong><br /><small>Liga {l.temporada}</small></span><span className="etiqueta">{pos?.posicion}º</span></Link>
-        })}
+        })()}
+        {!miLiga && misTorneos.length === 0 && (
+          <EstadoVacio titulo="Aún no juegas ninguna competición" texto="Apúntate a un torneo y aparecerá aquí." accion={<Link className="btn sec peq" to="/torneos">Ver torneos</Link>} />
+        )}
         {misTorneos.map((t) => <Link key={t.id} to={`/torneos/${t.id}`} className="fila-sep fila"><span><strong>{t.nombre}</strong><br /><small>Torneo · {t.estado === 'inscripcion' ? 'inscrito' : t.estado === 'en_curso' ? 'en curso' : 'finalizado'}</small></span></Link>)}
       </Tarjeta>
 
+      <Tarjeta titulo="Cuenta">
+        <div className="fila-sep"><small>Email</small><strong>{cuenta?.email}</strong></div>
+        <div className="fila-sep"><small>Alta</small><strong>{cuenta ? fechaLarga(cuenta.creada) : ''}</strong></div>
+        <button className="btn sec" onClick={() => { cerrarSesion() }}>Cerrar sesión</button>
+      </Tarjeta>
+
       <Tarjeta titulo="Datos de prueba">
-        <small>Todos los datos se guardan solo en este dispositivo (localStorage).</small>
+        <small>Todos los datos se guardan solo en este dispositivo (localStorage). Restablecer conserva tus cuentas.</small>
         {confirmar ? (
           <div className="fila-botones">
             <button className="btn peligro" onClick={() => { restablecerDatos(); setConfirmar(false); toast('Datos de prueba restablecidos') }}>Sí, restablecer</button>
@@ -122,7 +136,7 @@ function Globales() {
       </Tarjeta>
       <Tarjeta titulo="Distribución de niveles">
         <GraficoBarras datos={g.distribucion.map((d) => ({ etiqueta: d.etiqueta, valor: d.cantidad }))} resaltar={miRango} />
-        <small>En amarillo, tu tramo de nivel.</small>
+        <small>En verde neón, tu tramo de nivel.</small>
       </Tarjeta>
       <Tarjeta titulo="Ranking por nivel">
         <div className="lista">{g.topNivel.map((r, i) => (

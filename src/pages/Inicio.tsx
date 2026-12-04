@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom'
-import { Cabecera, Racha } from '../components/Comunes'
+import { EstadoVacio, Racha } from '../components/Comunes'
+import { CabeceraMarca } from '../components/CabeceraMarca'
 import { Tarjeta } from '../components/Tarjeta'
-import { NivelBadge } from '../components/NivelBadge'
 import { Avatar } from '../components/Avatar'
 import { Icono } from '../components/Icono'
 import { useStore } from '../data/store'
 import { useUbicacion, usePlayerMap, useYo } from '../hooks'
-import { clasificacionLiga, proximoPartidoLiga, rivalDe } from '../lib/liga'
+import { clasificacionLiga, ligaDeJugador, proximoPartidoLiga, rivalDe } from '../lib/liga'
 import { haversineKm } from '../lib/distancia'
 import { fechaCorta, fechaLarga, hora, km, nombrePareja, textoSets } from '../lib/formato'
 import { resultadosDeJugador } from '../lib/estadisticas'
@@ -18,7 +18,7 @@ export function Inicio() {
   const yo = useYo()
   const players = usePlayerMap()
   const { ubicacion } = useUbicacion()
-  const liga = ligas.find((l) => l.equipos.some((e) => e.id === l.miEquipoId))
+  const liga = ligaDeJugador(ligas, yo.id)
   const proximo = liga ? proximoPartidoLiga(liga, liga.miEquipoId) : undefined
   const tabla = liga ? clasificacionLiga(liga) : []
   const miFila = tabla.find((f) => f.id === liga?.miEquipoId)
@@ -32,8 +32,21 @@ export function Inicio() {
 
   return (
     <>
-      <Cabecera titulo={`Hola, ${yo.nombre.split(' ')[0]}`} accion={<NivelBadge nivel={yo.nivel} />} />
+      <CabeceraMarca yo={yo} />
       <div className="pagina">
+        <section className="saludo" aria-label="Saludo">
+          <small>Bienvenido de nuevo</small>
+          <h1>Hola, <span className="cromo">{yo.nombre.split(' ')[0]}</span></h1>
+        </section>
+        {!liga && (
+          <Tarjeta className="hero" titulo="Tu temporada empieza aquí">
+            <EstadoVacio
+              titulo="Aún no juegas ninguna liga"
+              texto="Apúntate a un torneo o busca jugadores de tu nivel para empezar a competir."
+              accion={<Link className="btn" to="/torneos">Ver torneos</Link>}
+            />
+          </Tarjeta>
+        )}
         {liga && (
           <Tarjeta className="hero" titulo="Tu próximo partido de liga">
             {proximo && rival ? (
@@ -51,12 +64,12 @@ export function Inicio() {
             ) : (
               <p>No tienes más partidos pendientes en {liga.nombre}.</p>
             )}
-            <Link className="btn acento" to={`/liga/${liga.id}`}>Ver competición</Link>
+            <Link className="btn" to={`/liga/${liga.id}`}>Ver competición</Link>
           </Tarjeta>
         )}
 
         <Tarjeta titulo="Partidos abiertos para ti" accion={<Link to="/jugar" state={{ tab: 'abiertos' }}>Ver todos</Link>}>
-          {compatibles.length === 0 && <p className="vacio">No hay partidos abiertos de tu nivel ahora mismo.</p>}
+          {compatibles.length === 0 && <EstadoVacio titulo="Sin partidos abiertos de tu nivel" texto="Crea uno y deja que otros jugadores se apunten." accion={<Link className="btn sec peq" to="/jugar" state={{ tab: 'abiertos' }}>Crear partido abierto</Link>} />}
           <div className="lista">
             {compatibles.map(({ o, d }) => {
               const c = players.get(o.creador)!
@@ -89,7 +102,7 @@ export function Inicio() {
               </div>
             </div>
           ) : (
-            <p className="vacio">Aún no has jugado ningún partido.</p>
+            <EstadoVacio titulo="Juega tu primer partido" texto="Tus resultados y tu evolución de nivel aparecerán aquí." accion={<Link className="btn sec peq" to="/jugar">Buscar jugadores</Link>} />
           )}
         </Tarjeta>
 

@@ -16,3 +16,7 @@ export const ganoEquipo = (p: PartidoLiga, equipoId: string) =>
   p.ganador === null ? null : (p.ganador === 'A') === (p.equipoA === equipoId)
 
 export const proximoPartidoLiga = (liga: League, equipoId: string) => partidosDeEquipo(liga, equipoId).find((p) => !p.ganador)
+
+/** Liga en la que participa el jugador con su equipo (la liga guarda `miEquipoId` del usuario demo). */
+export const ligaDeJugador = (ligas: League[], jugadorId: string) =>
+  ligas.find((l) => l.equipos.some((e) => e.id === l.miEquipoId && e.jugadores.includes(jugadorId)))

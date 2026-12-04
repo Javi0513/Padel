@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Icono } from './Icono'
 import { Avatar } from './Avatar'
 import { NivelBadge } from './NivelBadge'
+import { TituloSeccion } from './TituloSeccion'
 import type { Player } from '../data/types'
 
 export function Cabecera({ titulo, atras, accion }: { titulo: string; atras?: boolean | string; accion?: ReactNode }) {
@@ -22,6 +23,22 @@ export function Cabecera({ titulo, atras, accion }: { titulo: string; atras?: bo
 
 export function Vacio({ children }: { children: ReactNode }) {
   return <p className="vacio">{children}</p>
+}
+
+/** Estado vacío con llamada a la acción. */
+export function EstadoVacio({ titulo, texto, accion }: { titulo: string; texto?: string; accion?: ReactNode }) {
+  return (
+    <div className="estado-vacio">
+      <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
+        <rect x="4" y="9" width="40" height="30" rx="4" opacity="0.5" />
+        <path d="M24 9v30M4 24h40" opacity="0.5" />
+        <circle cx="24" cy="24" r="5" stroke="var(--neon)" />
+      </svg>
+      <strong>{titulo}</strong>
+      {texto && <small>{texto}</small>}
+      {accion}
+    </div>
+  )
 }
 
 export function Racha({ items }: { items: ('V' | 'D')[] }) {
@@ -62,7 +79,7 @@ export function Hoja({ titulo, onCerrar, children }: { titulo: string; onCerrar:
     <div className="hoja-fondo" onClick={onCerrar}>
       <div className="hoja" role="dialog" aria-modal="true" aria-label={titulo} onClick={(e) => e.stopPropagation()}>
         <div className="hoja-cab">
-          <h2>{titulo}</h2>
+          <TituloSeccion>{titulo}</TituloSeccion>
           <button className="icono-btn" aria-label="Cerrar" onClick={onCerrar}>✕</button>
         </div>
         {children}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Hoja } from '../components/Comunes'
+import { TituloSeccion } from '../components/TituloSeccion'
 import { EntradaSets } from '../components/EntradaSets'
 import { NivelBadge } from '../components/NivelBadge'
 import { useToast } from '../components/Toast'
@@ -74,7 +75,7 @@ export function JugarEmparejar() {
 
       {div && (
         <div className="tarjeta" aria-live="polite">
-          <h2 style={{ fontSize: 16 }}>Parejas equilibradas</h2>
+          <TituloSeccion className="peq">Parejas equilibradas</TituloSeccion>
           <div className="pareja-bloque">
             <div className="fila-sep"><strong>Pareja A</strong><span>Nivel medio {formatoNivel(div.nivelA)}</span></div>
             <span>{nom(div.parejaA.map((p) => p.id))}</span>

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { TituloSeccion } from './TituloSeccion'
 
 interface Props {
   titulo?: ReactNode
@@ -12,7 +13,7 @@ interface Props {
 export function Tarjeta({ titulo, accion, children, to, className = '' }: Props) {
   const cabecera = titulo || accion ? (
     <div className="tarjeta-cab">
-      {titulo && <h2>{titulo}</h2>}
+      {titulo && <TituloSeccion className="peq">{titulo}</TituloSeccion>}
       {accion}
     </div>
   ) : null

@@ -1,6 +1,12 @@
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useEffect } from 'react'
 import { BottomNav } from './components/BottomNav'
+import { cuentaActual, useAuth } from './data/authStore'
+import { useStore } from './data/store'
+import { Bienvenida } from './pages/Bienvenida'
+import { Entrar } from './pages/Entrar'
+import { Registro } from './pages/Registro'
+import { Terminos } from './pages/Terminos'
 import { Inicio } from './pages/Inicio'
 import { Jugar } from './pages/Jugar'
 import { Torneos } from './pages/Torneos'
@@ -14,12 +20,35 @@ import { JugadorPagina } from './pages/Jugador'
 
 export function App() {
   const { pathname } = useLocation()
+  const auth = useAuth()
+  useStore() // re-evalúa la sesión si cambia el store de jugadores
+  const sesion = cuentaActual(auth)
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+
+  if (!sesion) {
+    return (
+      <div className="app sin-nav">
+        <main>
+          <Routes>
+            <Route path="/bienvenida" element={<Bienvenida />} />
+            <Route path="/registro" element={<Registro />} />
+            <Route path="/entrar" element={<Entrar />} />
+            <Route path="/terminos" element={<Terminos />} />
+            <Route path="*" element={<Navigate to="/bienvenida" replace />} />
+          </Routes>
+        </main>
+      </div>
+    )
+  }
   return (
     <div className="app">
       <main>
         <Routes>
           <Route path="/" element={<Inicio />} />
+          <Route path="/bienvenida" element={<Navigate to="/" replace />} />
+          <Route path="/registro" element={<Navigate to="/" replace />} />
+          <Route path="/entrar" element={<Navigate to="/" replace />} />
+          <Route path="/terminos" element={<Terminos />} />
           <Route path="/jugar" element={<Jugar />} />
           <Route path="/torneos" element={<Torneos />} />
           <Route path="/torneos/:id" element={<TorneoDetalle />} />

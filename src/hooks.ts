@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { avanzarSimulados } from './data/acciones'
 import type { Coord } from './lib/distancia'
-import { ME_ID } from './data/types'
+import { useAuth, cuentaActual } from './data/authStore'
 import { useStore } from './data/store'
 
 export interface Ubicacion extends Coord {
@@ -10,8 +10,7 @@ export interface Ubicacion extends Coord {
 
 /** Ubicación del usuario: GPS si se concede, si no la del perfil. */
 export function useUbicacion() {
-  const { players } = useStore()
-  const yo = players.find((p) => p.id === ME_ID)!
+  const yo = useYo()
   const [gps, setGps] = useState<Coord | null>(null)
   const [error, setError] = useState<string | null>(null)
   const pedir = useCallback(() => {
@@ -32,9 +31,12 @@ export function useUbicacion() {
   return { ubicacion, pedir, error }
 }
 
+/** Jugador de la sesión actual (solo se usa bajo el guard de sesión). */
 export function useYo() {
   const { players } = useStore()
-  return players.find((p) => p.id === ME_ID)!
+  const a = useAuth()
+  const id = cuentaActual(a)?.playerId
+  return players.find((p) => p.id === id)!
 }
 
 export function usePlayerMap() {

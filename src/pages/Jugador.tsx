@@ -6,7 +6,7 @@ import { PanelJugador } from '../components/PanelJugador'
 import { Tarjeta } from '../components/Tarjeta'
 import { useToast } from '../components/Toast'
 import { useStore } from '../data/store'
-import { useUbicacion } from '../hooks'
+import { useUbicacion, useYo } from '../hooks'
 import { haversineKm } from '../lib/distancia'
 import { km } from '../lib/formato'
 
@@ -15,9 +15,10 @@ export function JugadorPagina() {
   const { players } = useStore()
   const toast = useToast()
   const { ubicacion } = useUbicacion()
+  const yo = useYo()
   const p = players.find((x) => x.id === id)
   if (!p) return <><Cabecera titulo="Jugador" atras /><Vacio>Jugador no encontrado.</Vacio></>
-  const esYo = p.id === 'me'
+  const esYo = p.id === yo.id
   return (
     <>
       <Cabecera titulo={esYo ? 'Mi ficha pública' : 'Jugador'} atras />
