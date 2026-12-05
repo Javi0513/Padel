@@ -1,4 +1,4 @@
-import { APP_NAME } from '../brand'
+import { APP_NAME, AUTOR } from '../brand'
 import { Cabecera } from '../components/Comunes'
 
 export function Terminos() {
@@ -8,8 +8,8 @@ export function Terminos() {
       <div className="pagina">
         <p className="aviso">Borrador de ejemplo: este texto no es un documento legal definitivo.</p>
         <section className="tarjeta texto-legal">
-          <h2>1. Objeto</h2>
-          <p>{APP_NAME} es un prototipo para encontrar jugadores, organizar partidos y seguir torneos de pádel.</p>
+          <h2>1. Titular y objeto</h2>
+          <p>{APP_NAME} es una aplicación de {AUTOR}, su titular y editor. Es un prototipo para encontrar jugadores, organizar partidos y seguir torneos de pádel.</p>
           <h2>2. Cuenta y datos</h2>
           <p>En esta versión de prueba, tu cuenta y tus datos se guardan únicamente en este dispositivo. Tu contraseña nunca se almacena en claro.</p>
           <h2>3. Uso aceptable</h2>

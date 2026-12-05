@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { APP_SLOGAN } from '../brand'
+import { FirmaAutor } from '../components/FirmaAutor'
 import { Isotipo, Marca } from '../components/Marca'
 
 export function Bienvenida() {
@@ -19,6 +20,7 @@ export function Bienvenida() {
         <Link className="btn block grande" to="/registro">Crear cuenta</Link>
         <Link className="btn sec block grande" to="/entrar">Ya tengo cuenta</Link>
       </div>
+      <FirmaAutor />
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Campo } from '../components/Campo'
+import { FirmaAutor } from '../components/FirmaAutor'
 import { Logo, Marca } from '../components/Marca'
 import { DEMO_EMAIL, DEMO_PASSWORD, iniciarSesion } from '../data/authStore'
 import { validarEmail } from '../lib/auth'
@@ -39,6 +40,7 @@ export function Entrar() {
         <button type="button" className="btn sec peq" onClick={() => { setEmail(DEMO_EMAIL); setPassword(DEMO_PASSWORD); setErrores({}); setErrorGeneral(null) }}>Rellenar cuenta demo</button>
       </div>
       <p className="auth-pie">¿No tienes cuenta? <Link to="/registro">Crear cuenta</Link></p>
+      <FirmaAutor />
     </div>
   )
 }

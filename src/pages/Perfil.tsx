@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { FirmaAutor } from '../components/FirmaAutor'
 import { Avatar } from '../components/Avatar'
 import { Cabecera, EstadoVacio, Estadistica } from '../components/Comunes'
 import { GraficoBarras } from '../components/GraficoBarras'
@@ -139,7 +140,11 @@ function MiPerfil() {
         ) : <button className="btn peligro" onClick={() => setConfirmar(true)}>Restablecer datos de prueba</button>}
       </Tarjeta>
 
-      <small className="version-app">Palazo v{__APP_VERSION__}</small>
+      <Tarjeta titulo="Acerca de Palazo">
+        <FirmaAutor variante="completa" />
+        <div className="fila-sep"><small>Versión</small><small>{__APP_VERSION__}</small></div>
+        <div className="fila-sep enlaces-legales"><Link to="/terminos">Términos de uso</Link><Link to="/privacidad">Privacidad</Link></div>
+      </Tarjeta>
     </>
   )
 }

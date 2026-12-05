@@ -1,6 +1,6 @@
-# Palazo
+# Palazo — by JaviAI
 
-Palazo es un prototipo funcional de una app web instalable (PWA) para jugadores de pádel. Interfaz en español, sin backend: todos los datos viven en `localStorage` y se generan con datos de prueba deterministas la primera vez.
+Palazo es una app desarrollada y editada por **JaviAI** (© 2026 JaviAI). Es un prototipo funcional de una app web instalable (PWA) para jugadores de pádel. Interfaz en español, sin backend: todos los datos viven en `localStorage` y se generan con datos de prueba deterministas la primera vez.
 
 ## Funcionalidades
 

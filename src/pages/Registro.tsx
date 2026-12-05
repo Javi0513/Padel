@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { FirmaAutor } from '../components/FirmaAutor'
 import { Campo } from '../components/Campo'
 import { Logo, Marca } from '../components/Marca'
 import { emailExiste, registrar } from '../data/authStore'
@@ -119,7 +120,7 @@ export function Registro() {
           <div className={`campo${errores.terminos ? ' con-error' : ''}`}>
             <label className="check" htmlFor="terminos">
               <input id="terminos" type="checkbox" checked={d.terminos} onChange={(e) => { setD({ ...d, terminos: e.target.checked }); limpiar('terminos') }} aria-invalid={errores.terminos ? true : undefined} aria-describedby={errores.terminos ? 'terminos-error' : undefined} />
-              <span>Acepto los <Link to="/terminos">términos de uso</Link></span>
+              <span>Acepto los <Link to="/terminos">términos de uso</Link> y la <Link to="/privacidad">política de privacidad</Link></span>
             </label>
             {errores.terminos && <small id="terminos-error" className="error-campo" role="alert">{errores.terminos}</small>}
           </div>
@@ -163,6 +164,7 @@ export function Registro() {
         </form>
       )}
       <p className="auth-pie">¿Ya tienes cuenta? <Link to="/entrar">Entrar</Link></p>
+      <FirmaAutor />
     </div>
   )
 }

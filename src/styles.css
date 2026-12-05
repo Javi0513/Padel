@@ -534,3 +534,13 @@ input[type='range'] { padding: 0; min-height: 44px; background: transparent; bor
 .imagen-compartir { width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--border); display: block; }
 a.btn.deshabilitado { opacity: 0.45; pointer-events: none; }
 .papelera .fila .btn { flex: none; }
+
+/* Firma del autor */
+.firma { display: flex; align-items: center; gap: 10px; }
+.firma img { border-radius: 22%; flex: none; object-fit: cover; }
+.firma-compacta { justify-content: center; margin: 18px 0 8px; font-size: 12.5px; color: var(--text-2); }
+.firma-compacta strong { font-weight: 700; color: var(--text); }
+.firma-completa img { border-radius: 14px; }
+.firma-completa > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.firma-completa strong { font-size: 15px; overflow-wrap: anywhere; }
+.enlaces-legales { gap: 12px; flex-wrap: wrap; }

@@ -1,4 +1,4 @@
-import { APP_NAME, APP_SLOGAN, BRAND } from '../brand'
+import { APP_NAME, APP_SLOGAN, AUTOR_LOGO, BRAND, FIRMA } from '../brand'
 import type { Lado, SetScore } from '../data/types'
 
 export interface DatosTarjeta {
@@ -48,6 +48,8 @@ export async function generarTarjeta(d: DatosTarjeta): Promise<Blob> {
     document.fonts.load('400 30px Inter'),
   ]).catch(() => undefined)
   const icono = await cargarImagen(new URL(`${import.meta.env.BASE_URL}brand/icon-512.png`, document.baseURI).href)
+
+  const logoAutor = await cargarImagen(new URL(`${import.meta.env.BASE_URL}${AUTOR_LOGO}`, document.baseURI).href)
 
   const c = document.createElement('canvas')
   c.width = ANCHO
@@ -182,7 +184,17 @@ export async function generarTarjeta(d: DatosTarjeta): Promise<Blob> {
   ctx.fillText(APP_SLOGAN.toUpperCase(), 80, 1262)
   ctx.fillStyle = '#9BA39B'
   ctx.font = `600 30px ${BODY}`
-  ctx.fillText(`${APP_NAME} · app de pádel`, 80, 1305)
+  let xTexto = 80
+  if (logoAutor) {
+    ctx.save()
+    ctx.beginPath()
+    ctx.roundRect(80, 1281, 34, 34, 8)
+    ctx.clip()
+    ctx.drawImage(logoAutor, 80, 1281, 34, 34)
+    ctx.restore()
+    xTexto = 126
+  }
+  ctx.fillText(`${APP_NAME} · ${FIRMA}`, xTexto, 1308)
 
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('No se pudo generar la imagen'))), 'image/png'))
 }

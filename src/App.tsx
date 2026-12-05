@@ -7,6 +7,7 @@ import { Bienvenida } from './pages/Bienvenida'
 import { Entrar } from './pages/Entrar'
 import { Registro } from './pages/Registro'
 import { Terminos } from './pages/Terminos'
+import { Privacidad } from './pages/Privacidad'
 import { Inicio } from './pages/Inicio'
 import { Jugar } from './pages/Jugar'
 import { Torneos } from './pages/Torneos'
@@ -35,6 +36,7 @@ export function App() {
             <Route path="/registro" element={<Registro />} />
             <Route path="/entrar" element={<Entrar />} />
             <Route path="/terminos" element={<Terminos />} />
+            <Route path="/privacidad" element={<Privacidad />} />
             <Route path="/directo/ver/:id" element={<VerDirecto />} />
             <Route path="*" element={<Navigate to="/bienvenida" replace />} />
           </Routes>
@@ -51,6 +53,7 @@ export function App() {
           <Route path="/registro" element={<Navigate to="/" replace />} />
           <Route path="/entrar" element={<Navigate to="/" replace />} />
           <Route path="/terminos" element={<Terminos />} />
+          <Route path="/privacidad" element={<Privacidad />} />
           <Route path="/jugar" element={<Jugar />} />
           <Route path="/torneos" element={<Torneos />} />
           <Route path="/torneos/:id" element={<TorneoDetalle />} />

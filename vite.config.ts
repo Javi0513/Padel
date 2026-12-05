@@ -31,7 +31,7 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['brand/icon-180.png', 'brand/favicon.svg'],
       workbox: {
-        globPatterns: ['**/*.{js,css,html,woff2,png,svg}'],
+        globPatterns: ['**/*.{js,css,html,woff2,png,svg,webp}'],
         cleanupOutdatedCaches: true,
         // La navegación (index.html) va primero a la red para no quedarse en una versión vieja
         navigateFallback: null,

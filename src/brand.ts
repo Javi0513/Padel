@@ -2,7 +2,13 @@
 export const APP_NAME = 'Palazo'
 export const APP_SHORT = 'Palazo'
 export const APP_SLOGAN = 'Encuentra partido. Sube de nivel.'
-export const APP_DESCRIPTION = 'Encuentra jugadores, organiza partidos y torneos de pádel con tu nivel y cerca de ti.'
+export const APP_DESCRIPTION = 'Palazo, la app de pádel de JaviAI: encuentra jugadores, organiza partidos y torneos con tu nivel y cerca de ti.'
+
+/** Autoría: la app se llama Palazo pero está desarrollada y editada por JaviAI. */
+export const AUTOR = 'JaviAI'
+export const AUTOR_LOGO = 'brand/javiai-256.webp'
+export const ANIO_COPYRIGHT = 2026
+export const FIRMA = 'by JaviAI'
 
 export const BRAND = {
   bg: '#050605',
