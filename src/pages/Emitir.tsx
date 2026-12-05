@@ -5,10 +5,11 @@ import { HojaDetallePunto } from '../components/HojaDetallePunto'
 import { CompartirDirecto } from '../components/CompartirDirecto'
 import { Icono } from '../components/Icono'
 import { Marcador } from '../components/Marcador'
+import { SelectorTipo } from '../components/SelectorTipo'
 import { Tarjeta } from '../components/Tarjeta'
 import { useToast } from '../components/Toast'
 import type { DetallePunto, Lado } from '../data/types'
-import { crearDirecto, deshacerPuntoDirecto, eliminarDirecto, finalizarDirecto, sumarPuntoDirecto } from '../data/acciones'
+import { crearDirecto, deshacerPuntoDirecto, eliminarDirecto, finalizarDirecto, fijarTipoDirecto, sumarPuntoDirecto } from '../data/acciones'
 import { CLUBES } from '../data/seed'
 import { useStore } from '../data/store'
 import { nombreAbreviado, nombrePareja, textoSets } from '../lib/formato'
@@ -132,10 +133,11 @@ export function EmitirPartido() {
             )}
 
             {estado.ganador && <p><strong>¡Partido terminado! Ganan {estado.ganador === 'A' ? nA : nB}.</strong></p>}
+            <SelectorTipo valor={m.tipo ?? 'competitivo'} onChange={(t) => fijarTipoDirecto(m.id, t)} />
             <button className="btn" onClick={() => {
               em.parar()
               finalizarDirecto(m.id)
-              toast(estado.ganador ? 'Partido guardado y niveles actualizados' : 'Partido cerrado')
+              toast(estado.ganador ? (m.tipo === 'amistoso' ? 'Amistoso guardado (el nivel no cambia)' : 'Partido guardado y niveles actualizados') : 'Partido cerrado')
               nav(`/partido/${m.id}`, { replace: true })
             }}>{estado.ganador ? 'Terminar y guardar' : 'Terminar partido'}</button>
             {m.directo.puntos.length === 0 && <button className="btn peligro" onClick={() => { em.parar(); eliminarDirecto(m.id); nav('/directo') }}>Cancelar partido</button>}

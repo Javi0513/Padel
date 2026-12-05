@@ -6,24 +6,16 @@ import { Logo, Marca } from '../components/Marca'
 import { emailExiste, registrar } from '../data/authStore'
 import { MADRID } from '../data/seed'
 import type { Mano, Posicion } from '../data/types'
+import { CuestionarioNivel } from '../components/CuestionarioNivel'
 import { fortaleza, validarEmail, validarPassword } from '../lib/auth'
-
-const RANGOS = [
-  { min: 1, max: 2, nombre: 'Iniciación', desc: 'Estás empezando: aprendes golpes básicos y reglas.' },
-  { min: 2, max: 3, nombre: 'Intermedio bajo', desc: 'Mantienes el peloteo y empiezas a usar paredes.' },
-  { min: 3, max: 4, nombre: 'Intermedio', desc: 'Juegas con regularidad, con volea y bandeja básicas.' },
-  { min: 4, max: 5, nombre: 'Intermedio alto', desc: 'Buena táctica, víbora y remate, pocos errores.' },
-  { min: 5, max: 6, nombre: 'Avanzado', desc: 'Juego completo y potente; compites en torneos.' },
-  { min: 6, max: 7, nombre: 'Competición', desc: 'Nivel de competición federada o profesional.' },
-]
-const rangoDe = (n: number) => RANGOS.find((r) => n >= r.min && n < r.max) ?? RANGOS[RANGOS.length - 1]
 
 type Errores = Record<string, string | undefined>
 
 export function Registro() {
   const [paso, setPaso] = useState<1 | 2>(1)
   const [d, setD] = useState({ nombre: '', apellidos: '', email: '', password: '', password2: '', terminos: false })
-  const [p, setP] = useState({ nivel: 3, posicion: 'indiferente' as Posicion, mano: 'diestro' as Mano, ciudad: '' })
+  const [nivel, setNivel] = useState<number | null>(null)
+  const [p, setP] = useState({ posicion: 'indiferente' as Posicion, mano: 'diestro' as Mano, ciudad: '' })
   const [coords, setCoords] = useState<{ lat: number; lng: number; gps: boolean }>({ ...MADRID, gps: false })
   const [errores, setErrores] = useState<Errores>({})
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
@@ -72,21 +64,21 @@ export function Registro() {
 
   const crear = async (e: FormEvent) => {
     e.preventDefault()
+    if (nivel === null) return
     const errs: Errores = { ciudad: p.ciudad.trim() ? undefined : 'Indica tu ciudad.' }
     setErrores(errs)
     setErrorGeneral(null)
     if (hayErrores(errs)) return
     setCargando(true)
-    const r = await registrar({ ...d, ...p, lat: coords.lat, lng: coords.lng, gps: coords.gps })
+    const r = await registrar({ ...d, ...p, nivel, lat: coords.lat, lng: coords.lng, gps: coords.gps })
     setCargando(false)
     if (!r.ok) {
       setErrorGeneral(r.error)
       setErrores({ email: r.error })
+      setNivel(null)
       setPaso(1)
     }
   }
-
-  const rango = rangoDe(p.nivel)
 
   return (
     <div className="auth-pagina">
@@ -128,19 +120,8 @@ export function Registro() {
         </form>
       ) : (
         <form className="auth-form" onSubmit={crear} noValidate>
-          <div className="campo">
-            <label htmlFor="nivel"><span>Nivel inicial</span></label>
-            <div className="nivel-sel">
-              <output htmlFor="nivel" className="nivel-valor cromo">{p.nivel.toFixed(1)}</output>
-              <input id="nivel" type="range" min={1} max={7} step={0.5} value={p.nivel} onChange={(e) => setP({ ...p, nivel: Number(e.target.value) })} aria-valuetext={`${p.nivel.toFixed(1)}, ${rango.nombre}`} />
-            </div>
-            <p className="nivel-desc" aria-live="polite"><strong>{rango.nombre} ({rango.min}–{rango.max}).</strong> {rango.desc}</p>
-            <ul className="rangos">
-              {RANGOS.map((r) => (
-                <li key={r.min} className={r === rango ? 'activa' : ''}><b>{r.min}–{r.max}</b> {r.nombre}</li>
-              ))}
-            </ul>
-          </div>
+          <CuestionarioNivel onNivel={setNivel} onAtras={() => { setNivel(null); setPaso(1) }}>
+            <p className="nota-nivel">Tu nivel se ajustará con tus partidos competitivos. Podrás rehacer el cuestionario mientras tengas menos de 5.</p>
           <div className="dos">
             <div className="campo"><label htmlFor="posicion"><span>Posición preferida</span></label>
               <select id="posicion" value={p.posicion} onChange={(e) => setP({ ...p, posicion: e.target.value as Posicion })}>
@@ -157,10 +138,8 @@ export function Registro() {
             <small role="status">{avisoGeo ?? (coords.gps ? 'Ubicación detectada.' : 'Si no, usaremos Madrid.')}</small>
           </div>
           {errorGeneral && <p className="aviso error" role="alert">{errorGeneral}</p>}
-          <div className="fila-botones">
-            <button type="button" className="btn sec grande" onClick={() => setPaso(1)}>Atrás</button>
-            <button className="btn grande" style={{ flex: 1 }} type="submit" disabled={cargando}>{cargando ? 'Creando…' : 'Crear mi cuenta'}</button>
-          </div>
+          <button className="btn block grande" type="submit" disabled={cargando}>{cargando ? 'Creando…' : 'Crear mi cuenta'}</button>
+          </CuestionarioNivel>
         </form>
       )}
       <p className="auth-pie">¿Ya tienes cuenta? <Link to="/entrar">Entrar</Link></p>

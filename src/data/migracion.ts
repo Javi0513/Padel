@@ -1,10 +1,14 @@
+import { franjasDesdeTexto } from '../lib/compatibilidad'
+import { fiabilidadJugador } from '../lib/fiabilidad'
 import { purgar } from '../lib/papelera'
-import { VERSION_ESQUEMA, type AppState } from './types'
+import { VERSION_ESQUEMA, type AppState, type Match } from './types'
 
 /**
  * Convierte lo guardado en localStorage (cualquier versión anterior) al esquema actual sin perder datos.
  * v1: players, matches, abiertos, torneos, ligas.
  * v2: + version, papelera, hitos, onboarding. Además purga lo que lleve más de 24 h en la papelera.
+ * v3: jugadores con `franjas` (rejilla de disponibilidad, derivada del texto, que queda como nota) y `fiabilidad` (calculada con sus partidos competitivos).
+ *     Los partidos sin `tipo` se tratan como competitivos y los abiertos nuevos campos son opcionales.
  * Devuelve null si el contenido no es un estado reconocible.
  */
 export function migrarEstado(raw: unknown, ahora = Date.now()): AppState | null {
@@ -16,7 +20,12 @@ export function migrarEstado(raw: unknown, ahora = Date.now()): AppState | null 
   if (o.players.some((p) => p.id === 'me') && !hitos.me) hitos.me = { ubicacion: true }
   const s: AppState = {
     version: VERSION_ESQUEMA,
-    players: o.players,
+    players: o.players.map((p) => ({
+      ...p,
+      disponibilidad: p.disponibilidad ?? '',
+      franjas: Array.isArray(p.franjas) ? p.franjas : franjasDesdeTexto(p.disponibilidad ?? ''),
+      fiabilidad: typeof p.fiabilidad === 'number' ? p.fiabilidad : fiabilidadJugador(p.id, o.matches as Match[]),
+    })),
     matches: o.matches,
     abiertos: Array.isArray(o.abiertos) ? o.abiertos : [],
     torneos: Array.isArray(o.torneos) ? o.torneos : [],

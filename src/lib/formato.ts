@@ -36,3 +36,6 @@ export const nombreAbreviado = (p?: Player) => {
   const [n, a] = p.nombre.split(' ')
   return a ? `${n} ${a[0]}.` : n
 }
+
+/** «22,50 €» */
+export const euros = (n: number) => `${n.toFixed(2).replace('.', ',')} €`

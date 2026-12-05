@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Avatar } from '../components/Avatar'
 import { Cabecera, HojaConfirmar, Vacio } from '../components/Comunes'
+import { EtiquetaTipo } from '../components/SelectorTipo'
 import { Tarjeta } from '../components/Tarjeta'
 import { TarjetaCompartir } from '../components/TarjetaCompartir'
 import { useToast } from '../components/Toast'
@@ -52,7 +53,10 @@ function ResumenPartido({ m, players }: { m: Match; players: Player[] }) {
         <Tarjeta>
           <div className="fila-sep">
             <small>{fechaLarga(m.fecha)}{m.club ? ` · ${m.club}` : ''}</small>
-            {m.duracionMin && <span className="etiqueta">{m.duracionMin} min</span>}
+            <span className="fila-botones" style={{ gap: 6, flexWrap: 'nowrap' }}>
+              <EtiquetaTipo tipo={m.tipo} />
+              {m.duracionMin && <span className="etiqueta">{m.duracionMin} min</span>}
+            </span>
           </div>
           {[{ lado: 'A', nombres: nombreA, sets: m.sets.map((s) => s[0]), otro: m.sets.map((s) => s[1]) }, { lado: 'B', nombres: nombreB, sets: m.sets.map((s) => s[1]), otro: m.sets.map((s) => s[0]) }].map((f) => (
             <div key={f.lado} className={`resumen-fila${m.ganador === f.lado ? ' gana' : ''}`}>
@@ -91,6 +95,12 @@ function ResumenPartido({ m, players }: { m: Match; players: Player[] }) {
                 )
               })}
             </div>
+          </Tarjeta>
+        )}
+
+        {m.tipo === 'amistoso' && (
+          <Tarjeta titulo="Partido amistoso">
+            <small>Los partidos amistosos no cambian el nivel ni la fiabilidad de los jugadores.</small>
           </Tarjeta>
         )}
 

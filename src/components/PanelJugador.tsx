@@ -62,7 +62,7 @@ export function PanelJugador({ player, historial = 8 }: { player: Player; histor
                 <Racha items={[r.gana ? 'V' : 'D']} />
                 <span className="fila-texto">
                   <strong>con {nom(r.companero).split(' ')[0]}{mvpDe(r.match) === player.id && <span className="insignia-mvp peq" aria-label="MVP">MVP</span>}</strong>
-                  <small>{fechaCorta(r.match.fecha)} · vs {nombrePareja(r.rivales, players)}</small>
+                  <small>{fechaCorta(r.match.fecha)}{r.match.tipo === 'amistoso' ? ' · Amistoso' : ''} · vs {nombrePareja(r.rivales, players)}</small>
                 </span>
                 <small>{textoSets(r.match.sets.map(([a, b]) => (r.match.parejaA.includes(player.id) ? [a, b] : [b, a])))}</small>
               </Link>

@@ -1,4 +1,5 @@
 import { actualizarNiveles, nivelPareja } from '../lib/nivel'
+import { fiabilidadJugador } from '../lib/fiabilidad'
 import { generarParejas } from '../lib/emparejamiento'
 import { reproducir, setsFinales, sumarPunto } from '../lib/puntuacion'
 import {
@@ -8,7 +9,7 @@ import { moverAPapelera, restaurar } from '../lib/papelera'
 import { setState } from './store'
 import { idActual } from './authStore'
 import {
-  type AppState, type DetallePunto, type FormatoTorneo, type Hitos, type Lado, type Match, type OpenMatch, type Pareja, type Player, type SetScore, type TipoPapelera, type Tournament,
+  type AppState, type DetallePunto, type FormatoTorneo, type Hitos, type Lado, type Match, type OpenMatch, type Pareja, type Player, type SetScore, type TipoPapelera, type TipoPartido, type Tournament,
 } from './types'
 
 export const uid = (prefijo: string) => `${prefijo}${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`
@@ -39,19 +40,56 @@ export function desapuntarse(id: string) {
   }))
 }
 
-export function crearAbierto(datos: Omit<OpenMatch, 'id' | 'creador' | 'jugadores'>) {
+export function crearAbierto(datos: Omit<OpenMatch, 'id' | 'creador' | 'jugadores' | 'solicitudes'>) {
   const ME_ID = idActual()
-  setState((s) => ({ ...s, abiertos: [{ ...datos, id: uid('o'), creador: ME_ID, jugadores: [ME_ID] }, ...s.abiertos] }))
+  setState((s) => ({ ...s, abiertos: [{ ...datos, id: uid('o'), creador: ME_ID, jugadores: [ME_ID], solicitudes: [] }, ...s.abiertos] }))
+}
+
+/** Solicita plaza en un partido fuera de tu rango de nivel; queda pendiente hasta que el creador responda. */
+export function solicitarPlaza(id: string) {
+  const ME_ID = idActual()
+  setState((s) => ({
+    ...s,
+    abiertos: s.abiertos.map((o) =>
+      o.id === id && !o.jugadores.includes(ME_ID) && !(o.solicitudes ?? []).includes(ME_ID)
+        ? { ...o, solicitudes: [...(o.solicitudes ?? []), ME_ID] }
+        : o,
+    ),
+  }))
+}
+
+export function cancelarSolicitud(id: string) {
+  const ME_ID = idActual()
+  setState((s) => ({
+    ...s,
+    abiertos: s.abiertos.map((o) => (o.id === id ? { ...o, solicitudes: (o.solicitudes ?? []).filter((x) => x !== ME_ID) } : o)),
+  }))
+}
+
+/** El creador acepta (si queda plaza) o rechaza una solicitud pendiente. Devuelve false si no había plaza. */
+export function resolverSolicitud(id: string, jugadorId: string, aceptar: boolean): boolean {
+  let ok = true
+  setState((s) => ({
+    ...s,
+    abiertos: s.abiertos.map((o) => {
+      if (o.id !== id || !(o.solicitudes ?? []).includes(jugadorId)) return o
+      const solicitudes = (o.solicitudes ?? []).filter((x) => x !== jugadorId)
+      if (!aceptar) return { ...o, solicitudes }
+      if (o.jugadores.length >= 4) { ok = false; return o }
+      return { ...o, solicitudes, jugadores: [...o.jugadores, jugadorId] }
+    }),
+  }))
+  return ok
 }
 
 /* ---------- Partidos y niveles ---------- */
 
 function aplicarNiveles(s: AppState, m: Match): { players: Player[]; cambio: Record<string, number> } {
-  if (!m.ganador) return { players: s.players, cambio: {} }
-  const fin = s.matches.filter((x) => x.estado === 'finalizado')
-  const cuenta = (id: string) => fin.filter((x) => x.parejaA.includes(id) || x.parejaB.includes(id)).length
+  // Los amistosos no cambian nivel ni fiabilidad
+  if (!m.ganador || m.tipo === 'amistoso') return { players: s.players, cambio: {} }
+  const todos = s.matches.some((x) => x.id === m.id) ? s.matches : [...s.matches, m]
   const get = (id: string) => s.players.find((p) => p.id === id)!
-  const j = (id: string) => ({ nivel: get(id).nivel, partidos: cuenta(id) })
+  const j = (id: string) => ({ nivel: get(id).nivel, fiabilidad: get(id).fiabilidad })
   const r = actualizarNiveles([j(m.parejaA[0]), j(m.parejaA[1])], [j(m.parejaB[0]), j(m.parejaB[1])], m.ganador)
   const nuevos = new Map<string, number>([
     [m.parejaA[0], r.a[0]], [m.parejaA[1], r.a[1]], [m.parejaB[0], r.b[0]], [m.parejaB[1], r.b[1]],
@@ -60,13 +98,16 @@ function aplicarNiveles(s: AppState, m: Match): { players: Player[]; cambio: Rec
   nuevos.forEach((n, id) => { cambio[id] = Math.round((n - get(id).nivel) * 100) / 100 })
   const players = s.players.map((p) =>
     nuevos.has(p.id)
-      ? { ...p, nivel: nuevos.get(p.id)!, historialNivel: [...p.historialNivel, { fecha: m.fecha, nivel: nuevos.get(p.id)! }] }
+      ? {
+          ...p, nivel: nuevos.get(p.id)!, fiabilidad: fiabilidadJugador(p.id, todos),
+          historialNivel: [...p.historialNivel, { fecha: m.fecha, nivel: nuevos.get(p.id)! }],
+        }
       : p,
   )
   return { players, cambio }
 }
 
-/** Guarda un partido finalizado y actualiza niveles (guarda también el cambio de nivel de cada jugador). */
+/** Guarda un partido finalizado y actualiza niveles si es competitivo (guarda también el cambio de nivel de cada jugador). */
 export function registrarPartido(datos: Omit<Match, 'id' | 'estado'>, conNiveles = true): Match {
   let match: Match = { ...datos, id: uid('m'), estado: 'finalizado' }
   setState((s) => {
@@ -76,6 +117,16 @@ export function registrarPartido(datos: Omit<Match, 'id' | 'estado'>, conNiveles
     return { ...s, matches: [...s.matches, match], players }
   })
   return match
+}
+
+/** Rehace el nivel con el cuestionario (solo con pocos partidos competitivos). */
+export function rehacerNivel(nivel: number) {
+  setState((s) => ({
+    ...s,
+    players: s.players.map((p) =>
+      p.id === idActual() ? { ...p, nivel, historialNivel: [...p.historialNivel, { fecha: new Date().toISOString(), nivel }] } : p,
+    ),
+  }))
 }
 
 /** Anota un hito del jugador actual (hechos sin rastro en los datos). */
@@ -99,10 +150,10 @@ export function votarMvp(matchId: string, jugadorId: string) {
 
 /* ---------- Directo ---------- */
 
-export function crearDirecto(parejaA: [string, string], parejaB: [string, string], puntoOro: boolean, club?: string): Match {
+export function crearDirecto(parejaA: [string, string], parejaB: [string, string], puntoOro: boolean, club?: string, tipo?: TipoPartido): Match {
   const m: Match = {
     id: uid('d'), fecha: new Date().toISOString(), parejaA, parejaB, sets: [], ganador: null, estado: 'en_directo',
-    club, directo: { puntoOro, puntos: [] },
+    club, ...(tipo ? { tipo } : {}), directo: { puntoOro, puntos: [] },
   }
   setState((s) => ({ ...s, matches: [m, ...s.matches] }))
   marcarHito('marcador')
@@ -159,6 +210,11 @@ export function finalizarDirecto(id: string) {
     fin = { ...fin, cambioNivel: cambio }
     return { ...s, players, matches: matches.map((x) => (x.id === id ? fin : x)) }
   })
+}
+
+/** Cambia el tipo (amistoso/competitivo) de un partido en directo antes de terminarlo. */
+export function fijarTipoDirecto(id: string, tipo: TipoPartido) {
+  setState((s) => ({ ...s, matches: s.matches.map((m) => (m.id === id && m.estado === 'en_directo' ? { ...m, tipo } : m)) }))
 }
 
 export function eliminarDirecto(id: string) {

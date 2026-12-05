@@ -1,15 +1,18 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FirmaAutor } from '../components/FirmaAutor'
 import { Avatar } from '../components/Avatar'
-import { Cabecera, EstadoVacio, Estadistica } from '../components/Comunes'
+import { Cabecera, EstadoVacio, Estadistica, Hoja } from '../components/Comunes'
+import { CuestionarioNivel } from '../components/CuestionarioNivel'
+import { Fiabilidad } from '../components/Fiabilidad'
+import { RejillaDisponibilidad } from '../components/RejillaDisponibilidad'
 import { GraficoBarras } from '../components/GraficoBarras'
 import { NivelBadge } from '../components/NivelBadge'
 import { PanelJugador } from '../components/PanelJugador'
 import { Tabs } from '../components/Tabs'
 import { Tarjeta } from '../components/Tarjeta'
 import { useToast } from '../components/Toast'
-import { actualizarPerfil, restaurarDePapelera } from '../data/acciones'
+import { actualizarPerfil, rehacerNivel, restaurarDePapelera } from '../data/acciones'
 import { useStore } from '../data/store'
 import { cerrarSesion, cuentaActual, restablecerDatos, useAuth } from '../data/authStore'
 import type { Mano, Posicion } from '../data/types'
@@ -18,6 +21,8 @@ import { estadisticasGlobales } from '../lib/estadisticas'
 import { clasificacionLiga, ligaDeJugador } from '../lib/liga'
 import { fechaCorta, fechaLarga, pct } from '../lib/formato'
 import { formatoNivel } from '../lib/nivel'
+import { PARTIDOS_REHACER, competitivosDe, FIABILIDAD_MIN_RANKING } from '../lib/fiabilidad'
+import { Ambito, ciudadesConJugadores, clubesConJugadores, clubesDeJugador, miPosicion, rankingPor } from '../lib/ranking'
 import { msRestantes, tituloElemento } from '../lib/papelera'
 
 type Tab = 'perfil' | 'global'
@@ -37,7 +42,9 @@ export function Perfil() {
 
 function MiPerfil() {
   const yo = useYo()
-  const { ligas, torneos, papelera } = useStore()
+  const { ligas, torneos, papelera, matches } = useStore()
+  const [rehaciendo, setRehaciendo] = useState(false)
+  const nCompetitivos = competitivosDe(yo.id, matches).length
   const enPapelera = papelera.filter((e) => e.por === yo.id)
   const toast = useToast()
   const { pedir, ubicacion, error } = useUbicacion()
@@ -63,16 +70,17 @@ function MiPerfil() {
           <div className="fila-main"><Avatar avatar={yo.avatar} size={56} /><span className="fila-texto"><strong style={{ fontSize: 18 }}>{yo.nombre}</strong><small>{yo.ciudad}</small></span></div>
           <NivelBadge nivel={yo.nivel} grande />
         </div>
+        <Fiabilidad valor={yo.fiabilidad} />
+        {nCompetitivos < PARTIDOS_REHACER && (
+          <button className="btn sec peq" onClick={() => setRehaciendo(true)}>Rehacer cuestionario</button>
+        )}
         <Link to={`/jugador/${yo.id}`}>Ver mi ficha pública</Link>
       </Tarjeta>
+      {rehaciendo && <HojaRehacerNivel onCerrar={() => setRehaciendo(false)} />}
 
       <Tarjeta titulo="Mis datos">
         <label className="campo"><span>Nombre</span><input value={yo.nombre} onChange={(e) => setNombre(e.target.value)} /></label>
-        <div className="dos">
-          <label className="campo"><span>Nivel (1.0–7.0)</span>
-            <input type="number" min={1} max={7} step={0.1} value={yo.nivel} onChange={(e) => { const n = Number(e.target.value); if (n >= 1 && n <= 7) actualizarPerfil({ nivel: Math.round(n * 100) / 100 }) }} /></label>
-          <label className="campo"><span>Ciudad</span><input value={yo.ciudad} onChange={(e) => actualizarPerfil({ ciudad: e.target.value })} /></label>
-        </div>
+        <label className="campo"><span>Ciudad</span><input value={yo.ciudad} onChange={(e) => actualizarPerfil({ ciudad: e.target.value })} /></label>
         <div className="dos">
           <label className="campo"><span>Posición preferida</span>
             <select value={yo.posicion} onChange={(e) => actualizarPerfil({ posicion: e.target.value as Posicion })}>
@@ -81,7 +89,12 @@ function MiPerfil() {
             <select value={yo.mano} onChange={(e) => actualizarPerfil({ mano: e.target.value as Mano })}>
               <option value="diestro">Diestro</option><option value="zurdo">Zurdo</option></select></label>
         </div>
-        <label className="campo"><span>Disponibilidad</span><input value={yo.disponibilidad} onChange={(e) => actualizarPerfil({ disponibilidad: e.target.value })} /></label>
+        <div className="campo">
+          <span>Disponibilidad semanal</span>
+          <RejillaDisponibilidad valor={yo.franjas} onChange={(franjas) => actualizarPerfil({ franjas })} />
+          <small>Toca para marcar cuándo sueles poder jugar. Lo usamos para sugerirte compañeros compatibles.</small>
+        </div>
+        <label className="campo"><span>Nota de disponibilidad (opcional)</span><input value={yo.disponibilidad} onChange={(e) => actualizarPerfil({ disponibilidad: e.target.value })} placeholder="Ej.: prefiero pistas cubiertas" /></label>
         <div className="fila-sep">
           <small>Ubicación: {yo.lat.toFixed(3)}, {yo.lng.toFixed(3)}</small>
           {ubicacion.fuente === 'gps' ? <button className="btn sec peq" onClick={aplicarUbicacion}>Guardar mi posición</button> : <button className="btn sec peq" onClick={pedir}>Detectar</button>}
@@ -168,11 +181,7 @@ function Globales() {
         <GraficoBarras datos={g.distribucion.map((d) => ({ etiqueta: d.etiqueta, valor: d.cantidad }))} resaltar={miRango} />
         <small>En verde neón, tu tramo de nivel.</small>
       </Tarjeta>
-      <Tarjeta titulo="Ranking por nivel">
-        <div className="lista">{g.topNivel.map((r, i) => (
-          <Link key={r.id} to={`/jugador/${r.id}`} className="fila-sep fila"><span>{i + 1}. {nom(r.id)}</span><NivelBadge nivel={r.valor} /></Link>
-        ))}</div>
-      </Tarjeta>
+      <RankingNivel />
       <Tarjeta titulo="Ranking por victorias">
         <div className="lista">{g.topVictorias.map((r, i) => (
           <Link key={r.id} to={`/jugador/${r.id}`} className="fila-sep fila"><span>{i + 1}. {nom(r.id)}</span><small>{r.valor} victorias ({pct(r.valor / r.partidos)})</small></Link>
@@ -183,5 +192,84 @@ function Globales() {
         {g.mejorPareja && <div className="fila-sep"><small>Pareja con más victorias</small><strong>{g.mejorPareja.ids.map((i) => nom(i).split(' ')[0]).join(' y ')} ({g.mejorPareja.victorias})</strong></div>}
       </Tarjeta>
     </>
+  )
+}
+
+function HojaRehacerNivel({ onCerrar }: { onCerrar: () => void }) {
+  const toast = useToast()
+  const [nivel, setNivel] = useState<number | null>(null)
+  return (
+    <Hoja titulo="Rehacer cuestionario" onCerrar={onCerrar}>
+      <CuestionarioNivel onNivel={setNivel}>
+        <button className="btn block" onClick={() => { if (nivel !== null) { rehacerNivel(nivel); toast(`Nivel actualizado a ${formatoNivel(nivel)}`); onCerrar() } }}>Guardar nivel</button>
+      </CuestionarioNivel>
+    </Hoja>
+  )
+}
+
+type TipoAmbito = Ambito['tipo']
+
+function RankingNivel() {
+  const { players, matches } = useStore()
+  const yo = useYo()
+  const [tipo, setTipo] = useState<TipoAmbito>('global')
+  const misClubes = useMemo(() => clubesDeJugador(yo.id, matches), [yo.id, matches])
+  const clubes = useMemo(() => clubesConJugadores(players, matches), [players, matches])
+  const [club, setClub] = useState<string>('')
+  const clubSel = club && clubes.includes(club) ? club : (misClubes[0] ?? clubes[0] ?? '')
+  const ciudad = yo.ciudad.trim() || ciudadesConJugadores(players)[0] || ''
+  const ambito: Ambito = tipo === 'global' ? { tipo: 'global' } : tipo === 'ciudad' ? { tipo: 'ciudad', ciudad } : { tipo: 'club', club: clubSel }
+  const r = useMemo(() => rankingPor(players, matches, ambito), [players, matches, tipo, ciudad, clubSel])
+  const mi = miPosicion(r, yo.id)
+  const top = r.clasificados.slice(0, 10)
+  const yoFuera = mi && mi.posicion > 10 ? r.clasificados[mi.posicion - 1] : null
+  const yoSin = r.sinClasificar.some((p) => p.id === yo.id)
+  const fila = (e: { player: typeof yo; posicion: number }) => (
+    <Link key={e.player.id} to={`/jugador/${e.player.id}`} className={`fila-rank${e.player.id === yo.id ? ' yo' : ''}`} aria-current={e.player.id === yo.id ? 'true' : undefined}>
+      <span className="pos">{e.posicion}</span>
+      <span className="nom">{e.player.id === yo.id ? `${e.player.nombre} (tú)` : e.player.nombre}</span>
+      <small>{e.player.fiabilidad} %</small>
+      <NivelBadge nivel={e.player.nivel} />
+    </Link>
+  )
+  return (
+    <Tarjeta titulo="Ranking por nivel">
+      <div className="filtros" role="group" aria-label="Ámbito del ranking">
+        {([['global', 'Global'], ['ciudad', 'Mi ciudad'], ['club', 'Club']] as const).map(([id, et]) => (
+          <button key={id} className={`chip${tipo === id ? ' activa' : ''}`} aria-pressed={tipo === id} onClick={() => setTipo(id)}>{et}</button>
+        ))}
+      </div>
+      {tipo === 'club' && (
+        clubes.length === 0 ? <small>Aún no hay clubes con jugadores (hacen falta {2} partidos en un club).</small> : (
+          <label className="campo"><span>Club</span>
+            <select value={clubSel} onChange={(e) => setClub(e.target.value)}>{clubes.map((c) => <option key={c}>{c}</option>)}</select></label>
+        )
+      )}
+      {tipo === 'ciudad' && <small>Jugadores de {ciudad || 'tu ciudad'}.</small>}
+      {mi ? (
+        <p className="resumen-pos" aria-live="polite">
+          Eres el <strong>nº {mi.posicion}</strong> de {mi.total}.{' '}
+          {mi.puntosParaSubir === null ? '¡Vas el primero!' : `Te faltan ${mi.puntosParaSubir.toFixed(2).replace('.', ',')} puntos de nivel para subir un puesto.`}
+        </p>
+      ) : yoSin ? (
+        <p className="aviso" role="note">Aún no estás clasificado: necesitas una fiabilidad del {FIABILIDAD_MIN_RANKING} % (ahora {yo.fiabilidad} %). Juega partidos competitivos.</p>
+      ) : tipo === 'club' ? <small>No perteneces a este club (hacen falta 2 partidos jugados allí).</small> : null}
+      {top.length === 0 && <small>Nadie clasificado en este ámbito todavía.</small>}
+      <div className="lista">
+        {top.map(fila)}
+        {yoFuera && <><small className="suave">…</small>{fila(yoFuera)}</>}
+      </div>
+      {r.sinClasificar.length > 0 && (
+        <details className="sin-clasificar">
+          <summary>Sin clasificar ({r.sinClasificar.length})</summary>
+          <small>Necesitan una fiabilidad del {FIABILIDAD_MIN_RANKING} % para entrar al ranking.</small>
+          <div className="lista">
+            {r.sinClasificar.map((p) => (
+              <Link key={p.id} to={`/jugador/${p.id}`} className="fila-rank"><span className="nom">{p.id === yo.id ? `${p.nombre} (tú)` : p.nombre}</span><small>{p.fiabilidad} %</small><NivelBadge nivel={p.nivel} /></Link>
+            ))}
+          </div>
+        </details>
+      )}
+    </Tarjeta>
   )
 }

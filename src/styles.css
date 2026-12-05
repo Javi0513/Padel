@@ -544,3 +544,57 @@ a.btn.deshabilitado { opacity: 0.45; pointer-events: none; }
 .firma-completa > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .firma-completa strong { font-size: 15px; overflow-wrap: anywhere; }
 .enlaces-legales { gap: 12px; flex-wrap: wrap; }
+
+/* Cuestionario de nivel */
+.cuestionario { display: flex; flex-direction: column; gap: 12px; }
+.cuest-prog { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+.cuest-prog span { height: 4px; border-radius: 4px; background: var(--surface-2); }
+.cuest-prog span.on { background: var(--accent); box-shadow: 0 0 8px var(--neon-glow); }
+.cuest-pregunta { font-family: var(--font-display); font-style: italic; font-weight: 800; font-size: 24px; line-height: 1.15; margin: 0; text-transform: uppercase; letter-spacing: 0.01em; }
+.cuest-opciones { display: flex; flex-direction: column; gap: 8px; }
+.opcion-q {
+  min-height: 52px; text-align: left; border-radius: 14px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text);
+  font: inherit; font-weight: 600; font-size: 14.5px; padding: 10px 14px; cursor: pointer; overflow-wrap: anywhere;
+  transition: background var(--t), border-color var(--t), transform var(--t);
+}
+.opcion-q:active { transform: scale(0.98); }
+.opcion-q.sel { background: var(--neon); color: var(--on-neon); border-color: var(--neon); box-shadow: 0 0 14px var(--neon-glow); }
+.resultado-nivel { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+
+/* Fiabilidad */
+.fiabilidad { display: flex; flex-direction: column; gap: 6px; }
+.fiab-linea { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.fiab-barra { height: 6px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.fiab-barra i { display: block; height: 100%; background: var(--accent); box-shadow: 0 0 8px var(--neon-glow); border-radius: 4px; }
+.enlace-btn { background: none; border: 0; padding: 8px 0; min-height: 44px; text-align: left; color: var(--accent-text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; text-decoration: underline; }
+
+/* Rejilla de disponibilidad */
+.rejilla-disp { display: grid; grid-template-columns: 58px repeat(7, minmax(0, 1fr)); gap: 4px; align-items: center; }
+.rejilla-disp > b { text-align: center; font-size: 12px; color: var(--text-2); }
+.rejilla-fila { display: contents; }
+.rejilla-fila > small { font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+.rejilla-disp button, .rejilla-disp span.on, .rejilla-disp .rejilla-fila > span {
+  height: 40px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface-2); padding: 0; cursor: pointer; display: block;
+}
+.rejilla-disp button.on, .rejilla-disp .rejilla-fila > span.on { background: var(--neon); border-color: var(--neon); box-shadow: 0 0 8px var(--neon-glow); }
+.rejilla-disp.lectura .rejilla-fila > span { height: 18px; cursor: default; border-radius: 5px; }
+
+/* Compatibilidad, abiertos, ranking */
+.compat-linea { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; white-space: normal; }
+.compat-linea b { color: var(--accent-text); font-variant-numeric: tabular-nums; }
+.fila-texto small.sub-multi { white-space: normal; overflow: visible; }
+.filtros-abiertos { display: flex; flex-direction: column; gap: 8px; }
+.filtros-abiertos .filtros { gap: 6px; }
+.filtros-abiertos .chip { min-height: 40px; padding: 6px 12px; }
+.fila-rank { display: flex; align-items: center; gap: 8px; padding: 8px 6px; border-radius: 12px; min-height: 44px; color: inherit; }
+.fila-rank .pos { width: 28px; flex: none; font-family: var(--font-display); font-style: italic; font-weight: 800; font-size: 18px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.fila-rank .nom { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fila-rank.yo { background: var(--accent-soft); border: 1px solid var(--accent); }
+.fila-rank.yo .pos { color: var(--accent-text); }
+.solicitud { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.solicitud:last-child { border-bottom: 0; }
+.resumen-pos { margin: 0; font-size: 14px; }
+.nota-nivel { font-size: 13px; color: var(--text-2); margin: 0; }
+.sin-clasificar { border-top: 1px solid var(--border); padding-top: 8px; }
+.sin-clasificar summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.solicitud .fila-texto strong { white-space: normal; overflow: visible; }

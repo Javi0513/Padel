@@ -18,9 +18,17 @@ export interface Player {
   ciudad: string
   lat: number
   lng: number
+  /** Nota libre de disponibilidad (la rejilla estructurada está en `franjas`) */
   disponibilidad: string
+  /** Franjas disponibles: claves `${dia 0-6}-${man|med|tar|noc}` (ver lib/compatibilidad) */
+  franjas: string[]
+  /** Fiabilidad del nivel, 0–100 (crece con los partidos competitivos) */
+  fiabilidad: number
   historialNivel: { fecha: string; nivel: number }[]
 }
+
+/** Los amistosos no cambian el nivel ni la fiabilidad. Sin tipo = competitivo (datos antiguos). */
+export type TipoPartido = 'amistoso' | 'competitivo'
 
 export type EstadoPartido = 'programado' | 'en_directo' | 'finalizado'
 
@@ -43,6 +51,7 @@ export interface Match {
   ganador: Lado | null
   estado: EstadoPartido
   competitionId?: string
+  tipo?: TipoPartido
   club?: string
   pista?: string
   /** Registro de puntos para partidos en directo (se reproduce con puntuacion.ts) */
@@ -65,6 +74,13 @@ export interface OpenMatch {
   nivelMin: number
   nivelMax: number
   jugadores: string[]
+  tipo?: TipoPartido
+  /** Precio total de la pista en euros (opcional) */
+  precio?: number
+  /** Duración prevista en minutos (60, 90 o 120) */
+  duracionMin?: number
+  /** Jugadores que han solicitado plaza (fuera de rango) y esperan respuesta del creador */
+  solicitudes?: string[]
 }
 
 export interface Pareja {
@@ -147,7 +163,7 @@ export interface EstadoOnboarding {
   celebrado?: boolean
 }
 
-export const VERSION_ESQUEMA = 2
+export const VERSION_ESQUEMA = 3
 
 export interface AppState {
   /** Versión del esquema guardado (ver migrarEstado) */

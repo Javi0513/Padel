@@ -2,17 +2,19 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Hoja } from '../components/Comunes'
 import { TituloSeccion } from '../components/TituloSeccion'
+import { SelectorTipo } from '../components/SelectorTipo'
 import { EntradaSets } from '../components/EntradaSets'
 import { NivelBadge } from '../components/NivelBadge'
 import { useToast } from '../components/Toast'
 import { registrarPartido } from '../data/acciones'
 import { useStore } from '../data/store'
 import { useUbicacion, useYo } from '../hooks'
-import { mejorDivision, sugerirJugadores } from '../lib/emparejamiento'
+import { sugerirCompatibles } from '../lib/compatibilidad'
+import { mejorDivision } from '../lib/emparejamiento'
 import { nombrePareja, pct } from '../lib/formato'
 import { formatoNivel } from '../lib/nivel'
 import { ganadorDeSets } from '../lib/torneo'
-import type { SetScore } from '../data/types'
+import type { SetScore, TipoPartido } from '../data/types'
 
 export function JugarEmparejar() {
   const { players } = useStore()
@@ -22,14 +24,15 @@ export function JugarEmparejar() {
   const { ubicacion } = useUbicacion()
   const [ids, setIds] = useState<string[]>([yo.id])
   const [registrando, setRegistrando] = useState(false)
+  const [tipo, setTipo] = useState<TipoPartido>('competitivo')
 
   const alternar = (id: string) =>
     setIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : cur.length < 4 ? [...cur, id] : cur))
 
   const sugerir = () => {
-    const sug = sugerirJugadores({ ...yo, lat: ubicacion.lat, lng: ubicacion.lng }, players.filter((p) => p.id !== yo.id)).slice(0, 3)
+    const sug = sugerirCompatibles({ ...yo, lat: ubicacion.lat, lng: ubicacion.lng }, players, 3)
     setIds([yo.id, ...sug.map((s) => s.jugador.id)])
-    toast('Jugadores sugeridos por nivel y cercanía')
+    toast('Jugadores sugeridos por compatibilidad')
   }
 
   const grupo = ids.map((id) => players.find((p) => p.id === id)!)
@@ -45,9 +48,10 @@ export function JugarEmparejar() {
       parejaB: [div.parejaB[0].id, div.parejaB[1].id],
       sets,
       ganador,
+      tipo,
     })
     setRegistrando(false)
-    toast('Resultado registrado y niveles actualizados')
+    toast(tipo === 'competitivo' ? 'Resultado registrado y niveles actualizados' : 'Amistoso registrado (el nivel no cambia)')
     nav(`/partido/${partido.id}`)
   }
 
@@ -94,6 +98,7 @@ export function JugarEmparejar() {
 
       {registrando && div && (
         <Hoja titulo="Registrar resultado" onCerrar={() => setRegistrando(false)}>
+          <SelectorTipo valor={tipo} onChange={setTipo} />
           <EntradaSets nombreA={nom(div.parejaA.map((p) => p.id))} nombreB={nom(div.parejaB.map((p) => p.id))} onGuardar={guardar} />
         </Hoja>
       )}

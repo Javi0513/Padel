@@ -51,13 +51,14 @@ export function Racha({ items }: { items: ('V' | 'D')[] }) {
   )
 }
 
-export function FilaJugador({ player, sub, derecha, onClick }: { player: Player; sub?: ReactNode; derecha?: ReactNode; onClick?: () => void }) {
+export function FilaJugador({ player, sub, extra, derecha, onClick }: { player: Player; sub?: ReactNode; extra?: ReactNode; derecha?: ReactNode; onClick?: () => void }) {
   const cuerpo = (
     <>
       <Avatar avatar={player.avatar} />
       <span className="fila-texto">
         <strong>{player.nombre}</strong>
         <small>{sub}</small>
+        {extra && <small className="sub-multi">{extra}</small>}
       </span>
       <NivelBadge nivel={player.nivel} />
     </>

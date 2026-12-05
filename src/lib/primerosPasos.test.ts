@@ -4,7 +4,7 @@ import { pasosPendientes, primerosPasos } from './primerosPasos'
 
 const yo: Player = {
   id: 'yo', nombre: 'Yo Mismo', avatar: { iniciales: 'YM', color: '#000' }, nivel: 3, posicion: 'indiferente', mano: 'diestro',
-  ciudad: '', lat: 0, lng: 0, disponibilidad: '', historialNivel: [],
+  ciudad: '', lat: 0, lng: 0, disponibilidad: '', franjas: [], fiabilidad: 0, historialNivel: [],
 }
 const estado = (): Pick<AppState, 'players' | 'matches' | 'abiertos' | 'torneos' | 'hitos'> => ({
   players: [yo], matches: [], abiertos: [], torneos: [], hitos: {},

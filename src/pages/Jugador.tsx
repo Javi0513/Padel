@@ -1,6 +1,8 @@
 import { Link, useParams } from 'react-router-dom'
 import { Avatar } from '../components/Avatar'
 import { Cabecera, Vacio } from '../components/Comunes'
+import { Fiabilidad } from '../components/Fiabilidad'
+import { RejillaDisponibilidad } from '../components/RejillaDisponibilidad'
 import { NivelBadge } from '../components/NivelBadge'
 import { PanelJugador } from '../components/PanelJugador'
 import { Tarjeta } from '../components/Tarjeta'
@@ -30,7 +32,12 @@ export function JugadorPagina() {
             <NivelBadge nivel={p.nivel} grande />
           </div>
           <small>Posición: {p.posicion} · Mano: {p.mano}</small>
-          <small>Disponibilidad: {p.disponibilidad}</small>
+          <Fiabilidad valor={p.fiabilidad} />
+          <div className="campo">
+            <span>Disponibilidad</span>
+            {p.franjas.length > 0 ? <RejillaDisponibilidad valor={p.franjas} /> : <small>Sin indicar.</small>}
+            {p.disponibilidad && <small>Nota: {p.disponibilidad}</small>}
+          </div>
           {esYo ? <Link className="btn sec" to="/perfil">Editar perfil</Link> : (
             <button className="btn" onClick={() => toast(`Invitación enviada a ${p.nombre.split(' ')[0]} (simulada)`)}>Invitar a jugar</button>
           )}

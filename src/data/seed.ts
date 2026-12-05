@@ -1,3 +1,5 @@
+import { franjasDesdeTexto } from '../lib/compatibilidad'
+import { fiabilidadJugador } from '../lib/fiabilidad'
 import { nivelPareja, probabilidadVictoria } from '../lib/nivel'
 import { generarCalendarioLiguilla, generarEliminatoria, registrarResultadoCuadro } from '../lib/torneo'
 import { crearRng, type Rng } from './prng'
@@ -63,6 +65,8 @@ function crearJugadores(rng: Rng, ahora: number): Player[] {
     lat: 40.43,
     lng: -3.69,
     disponibilidad: 'Tardes entre semana y sábados',
+    franjas: franjasDesdeTexto('Tardes entre semana y sábados'),
+    fiabilidad: 0,
     historialNivel: [],
   }
   yo.historialNivel = historialNivel(rng, yo.nivel, ahora)
@@ -76,6 +80,7 @@ function crearJugadores(rng: Rng, ahora: number): Player[] {
     const ciudad = rng.pick(CIUDADES)
     // nivel con distribución campana aproximada entre 1.5 y 6.8
     const nivel = r2(Math.min(6.8, Math.max(1.5, 3.8 + (rng.next() + rng.next() + rng.next() - 1.5) * 2.4)))
+    const disponibilidad = rng.pick(DISPONIBILIDAD)
     jugadores.push({
       id: `p${i}`,
       nombre,
@@ -86,7 +91,9 @@ function crearJugadores(rng: Rng, ahora: number): Player[] {
       ciudad: ciudad.nombre,
       lat: r2(ciudad.lat + (rng.next() - 0.5) * 0.06),
       lng: r2(ciudad.lng + (rng.next() - 0.5) * 0.06),
-      disponibilidad: rng.pick(DISPONIBILIDAD),
+      disponibilidad,
+      franjas: franjasDesdeTexto(disponibilidad),
+      fiabilidad: 0,
       historialNivel: [],
     })
   }
@@ -145,6 +152,8 @@ function crearPartidos(rng: Rng, jugadores: Player[], ahora: number): Match[] {
       sets: generarSets(rng, ganador, Math.abs(pA - 0.5) < 0.2),
       ganador,
       estado: 'finalizado',
+      // Algunos amistosos para variar; el resto (y los datos antiguos) son competitivos
+      ...(i % 8 === 5 ? { tipo: 'amistoso' as const } : {}),
       club: club.nombre,
       pista: `Pista ${rng.int(1, 8)}`,
     })
@@ -172,8 +181,30 @@ function crearAbiertos(rng: Rng, jugadores: Player[], ahora: number): OpenMatch[
       nivelMin: Math.max(1, Math.round((centro - 0.8) * 10) / 10),
       nivelMax: Math.min(7, Math.round((centro + 0.8) * 10) / 10),
       jugadores: [creador.id, ...extra.map((p) => p.id)],
+      tipo: i % 2 === 0 ? 'competitivo' : 'amistoso',
+      duracionMin: [90, 60, 90, 120, 90][i],
+      ...(i % 3 !== 1 ? { precio: [24, 0, 32, 0, 28][i] || undefined } : {}),
     }
   })
+}
+
+/** Partido abierto creado por la demo, con solicitudes de jugadores fuera de su rango de nivel. */
+function crearAbiertoDemo(jugadores: Player[], ahora: number): OpenMatch {
+  const yo = jugadores[0]
+  const club = CLUBES[0]
+  const otros = jugadores.slice(1)
+  const nivelMin = Math.round((yo.nivel - 0.6) * 10) / 10
+  const nivelMax = Math.round((yo.nivel + 0.6) * 10) / 10
+  const dentro = otros.find((p) => p.nivel >= nivelMin && p.nivel <= nivelMax && p.id !== 'p3')!
+  const arriba = otros.find((p) => p.nivel > nivelMax + 0.8)!
+  const abajo = otros.find((p) => p.nivel < nivelMin - 0.8)!
+  const fecha = new Date(ahora + 2 * dia)
+  fecha.setUTCHours(19, 0, 0, 0)
+  return {
+    id: 'o6', creador: DEMO_ID, fecha: fecha.toISOString(), club: club.nombre, lat: club.lat, lng: club.lng,
+    nivelMin, nivelMax, jugadores: [DEMO_ID, dentro.id], tipo: 'competitivo', precio: 36, duracionMin: 90,
+    solicitudes: [arriba.id, abajo.id],
+  }
 }
 
 function crearLiga(rng: Rng, jugadores: Player[], ahora: number): League {
@@ -305,8 +336,11 @@ export function generarSeed(ahora: number = Date.now(), semilla = 20260101): App
   // La demo ya está apuntada a uno de los partidos abiertos (el último)
   const ultimo = abiertos[abiertos.length - 1]
   if (ultimo.jugadores.length < 4 && !ultimo.jugadores.includes(DEMO_ID)) ultimo.jugadores.push(DEMO_ID)
+  abiertos.push(crearAbiertoDemo(players, ahora))
   const torneos = crearTorneos(rng, players, ahora)
   const ligas = [crearLiga(rng, players, ahora)]
+  // Fiabilidad inicial calculada a partir de los partidos competitivos de cada jugador
+  for (const p of players) p.fiabilidad = fiabilidadJugador(p.id, matches)
   // La cuenta demo arranca con casi todos los primeros pasos hechos (le faltan probar el marcador e inscribirse en un torneo).
   return { version: VERSION_ESQUEMA, players, matches, abiertos, torneos, ligas, papelera: [], hitos: { [DEMO_ID]: { ubicacion: true } }, onboarding: {} }
 }

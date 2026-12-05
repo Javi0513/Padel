@@ -1,14 +1,21 @@
 import { useState } from 'react'
 import { Avatar } from '../components/Avatar'
 import { Hoja, HojaConfirmar, Vacio } from '../components/Comunes'
+import { EtiquetaTipo, SelectorTipo } from '../components/SelectorTipo'
+import { NivelBadge } from '../components/NivelBadge'
 import { useToast } from '../components/Toast'
-import { apuntarse, crearAbierto, desapuntarse } from '../data/acciones'
+import { apuntarse, cancelarSolicitud, crearAbierto, desapuntarse, resolverSolicitud, solicitarPlaza } from '../data/acciones'
+import type { TipoPartido } from '../data/types'
 import { CLUBES } from '../data/seed'
 import { useStore } from '../data/store'
 import { useEliminar, useUbicacion, usePlayerMap, useYo } from '../hooks'
 import { haversineKm } from '../lib/distancia'
-import { aInputFecha, desdeInputs, fechaCorta, hora, km } from '../lib/formato'
+import { aInputFecha, desdeInputs, euros, fechaCorta, hora, km } from '../lib/formato'
+import { DURACIONES, FILTROS_INICIALES, filtrarAbiertos, precioPorPersona, tipoDe, type FiltroFecha, type FiltrosAbiertos } from '../lib/abiertos'
 import { formatoNivel } from '../lib/nivel'
+
+const KMS = [5, 10, 25, 50]
+const FECHAS: { id: FiltroFecha; et: string }[] = [{ id: 'todas', et: 'Cualquier fecha' }, { id: 'hoy', et: 'Hoy' }, { id: 'manana', et: 'Mañana' }, { id: 'semana', et: 'Esta semana' }]
 
 export function JugarAbiertos() {
   const { abiertos } = useStore()
@@ -18,17 +25,44 @@ export function JugarAbiertos() {
   const { ubicacion } = useUbicacion()
   const [crear, setCrear] = useState(false)
   const [aEliminar, setAEliminar] = useState<string | null>(null)
+  const [detalle, setDetalle] = useState<string | null>(null)
+  const [f, setF] = useState<FiltrosAbiertos>(FILTROS_INICIALES)
   const eliminar = useEliminar()
-  const lista = [...abiertos].sort((a, b) => a.fecha.localeCompare(b.fecha))
+  const lista = filtrarAbiertos(abiertos, f, yo.nivel, ubicacion).sort((a, b) => a.fecha.localeCompare(b.fecha))
+  const hayFiltros = f.tipo !== 'todos' || f.compatibles || f.maxKm !== null || f.fecha !== 'todas'
 
   return (
     <>
       <button className="btn" onClick={() => setCrear(true)}>+ Crear partido abierto</button>
-      {lista.length === 0 && <Vacio>No hay partidos abiertos. ¡Crea el primero!</Vacio>}
+      <div className="tarjeta filtros-abiertos">
+        <div className="filtros" role="group" aria-label="Tipo de partido">
+          {([['todos', 'Todos'], ['competitivo', 'Competitivos'], ['amistoso', 'Amistosos']] as const).map(([id, et]) => (
+            <button key={id} className={`chip${f.tipo === id ? ' activa' : ''}`} aria-pressed={f.tipo === id} onClick={() => setF({ ...f, tipo: id })}>{et}</button>
+          ))}
+        </div>
+        <div className="filtros" role="group" aria-label="Fecha">
+          {FECHAS.map((x) => (
+            <button key={x.id} className={`chip${f.fecha === x.id ? ' activa' : ''}`} aria-pressed={f.fecha === x.id} onClick={() => setF({ ...f, fecha: x.id })}>{x.et}</button>
+          ))}
+        </div>
+        <div className="filtros" role="group" aria-label="Distancia">
+          <button className={`chip${f.maxKm === null ? ' activa' : ''}`} aria-pressed={f.maxKm === null} onClick={() => setF({ ...f, maxKm: null })}>Cualquier distancia</button>
+          {KMS.map((k) => (
+            <button key={k} className={`chip${f.maxKm === k ? ' activa' : ''}`} aria-pressed={f.maxKm === k} onClick={() => setF({ ...f, maxKm: k })}>{k} km</button>
+          ))}
+        </div>
+        <div className="filtros">
+          <button className={`chip${f.compatibles ? ' activa' : ''}`} aria-pressed={f.compatibles} onClick={() => setF({ ...f, compatibles: !f.compatibles })}>Compatibles con mi nivel ({formatoNivel(yo.nivel)})</button>
+          {hayFiltros && <button className="chip" onClick={() => setF(FILTROS_INICIALES)}>Quitar filtros</button>}
+        </div>
+      </div>
+      {lista.length === 0 && <Vacio>{abiertos.length === 0 ? 'No hay partidos abiertos. ¡Crea el primero!' : 'Ningún partido con esos filtros.'}</Vacio>}
       {lista.map((o) => {
         const dentro = o.jugadores.includes(yo.id)
         const libres = 4 - o.jugadores.length
         const compatible = yo.nivel >= o.nivelMin && yo.nivel <= o.nivelMax
+        const pendiente = (o.solicitudes ?? []).includes(yo.id)
+        const nSol = o.creador === yo.id ? (o.solicitudes ?? []).length : 0
         return (
           <article key={o.id} className="tarjeta" aria-label={`Partido en ${o.club}`}>
             <div className="fila-sep">
@@ -36,7 +70,13 @@ export function JugarAbiertos() {
               <span className={`etiqueta${libres === 0 ? ' amarilla' : ''}`}>{libres === 0 ? 'Completo' : `${libres} ${libres === 1 ? 'plaza libre' : 'plazas libres'}`}</span>
             </div>
             <small>{o.club} · {km(haversineKm(ubicacion, o))} · Nivel {formatoNivel(o.nivelMin)}–{formatoNivel(o.nivelMax)}</small>
-            <div className="fila-sep">
+            <div className="filtros" style={{ gap: 6 }}>
+              <EtiquetaTipo tipo={tipoDe(o)} />
+              {o.duracionMin && <span className="etiqueta">{o.duracionMin} min</span>}
+              {o.precio ? <span className="etiqueta">{euros(precioPorPersona(o.precio))} por persona</span> : null}
+              {nSol > 0 && <span className="etiqueta amarilla">{nSol} {nSol === 1 ? 'solicitud' : 'solicitudes'}</span>}
+            </div>
+            <div className="fila-sep" style={{ flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', gap: 4 }}>
                 {Array.from({ length: 4 }, (_, i) => {
                   const p = players.get(o.jugadores[i])
@@ -47,19 +87,24 @@ export function JugarAbiertos() {
               </div>
               {dentro ? (
                 <button className="btn sec peq" onClick={() => { desapuntarse(o.id); toast('Te has desapuntado') }}>Desapuntarme</button>
+              ) : compatible ? (
+                <button className="btn peq" disabled={libres === 0} onClick={() => { apuntarse(o.id); toast('¡Apuntado!') }}>Apuntarme</button>
+              ) : pendiente ? (
+                <button className="btn sec peq" onClick={() => { cancelarSolicitud(o.id); toast('Solicitud cancelada') }}>Cancelar solicitud</button>
               ) : (
-                <button className="btn peq" disabled={libres === 0} onClick={() => {
-                  apuntarse(o.id)
-                  toast(compatible ? '¡Apuntado!' : '¡Apuntado! (ojo: está fuera de tu nivel)')
-                }}>Apuntarme</button>
+                <button className="btn peq" disabled={libres === 0} onClick={() => { solicitarPlaza(o.id); toast('Solicitud enviada: queda pendiente del creador') }}>Solicitar plaza</button>
               )}
             </div>
-            {o.creador === yo.id && <button className="btn peligro peq" onClick={() => setAEliminar(o.id)}>Eliminar partido</button>}
-            {!compatible && !dentro && <small>Tu nivel ({formatoNivel(yo.nivel)}) está fuera del rango.</small>}
+            {!compatible && !dentro && <small>{pendiente ? 'Solicitud pendiente de respuesta del creador.' : `Tu nivel (${formatoNivel(yo.nivel)}) está fuera del rango: puedes solicitar plaza.`}</small>}
+            <div className="fila-botones">
+              <button className="btn sec peq" onClick={() => setDetalle(o.id)} aria-label={`Ver detalle del partido en ${o.club}`}>Ver detalle{nSol > 0 ? ` (${nSol})` : ''}</button>
+              {o.creador === yo.id && <button className="btn peligro peq" onClick={() => setAEliminar(o.id)}>Eliminar partido</button>}
+            </div>
           </article>
         )
       })}
       {crear && <FormularioAbierto onCerrar={() => setCrear(false)} />}
+      {detalle && <HojaDetalleAbierto id={detalle} onCerrar={() => setDetalle(null)} />}
       {aEliminar && (
         <HojaConfirmar
           titulo="Eliminar partido abierto"
@@ -72,6 +117,72 @@ export function JugarAbiertos() {
   )
 }
 
+/** Detalle del partido abierto; el creador ve y resuelve las solicitudes de plaza. */
+function HojaDetalleAbierto({ id, onCerrar }: { id: string; onCerrar: () => void }) {
+  const { abiertos } = useStore()
+  const yo = useYo()
+  const players = usePlayerMap()
+  const toast = useToast()
+  const { ubicacion } = useUbicacion()
+  const o = abiertos.find((x) => x.id === id)
+  if (!o) return null
+  const esCreador = o.creador === yo.id
+  const solicitudes = o.solicitudes ?? []
+  const libres = 4 - o.jugadores.length
+  return (
+    <Hoja titulo="Detalle del partido" onCerrar={onCerrar}>
+      <div className="fila-sep"><strong>{fechaCorta(o.fecha)} · {hora(o.fecha)}</strong><EtiquetaTipo tipo={tipoDe(o)} /></div>
+      <small>{o.club} · {km(haversineKm(ubicacion, o))} · Nivel {formatoNivel(o.nivelMin)}–{formatoNivel(o.nivelMax)}</small>
+      <div className="grid-est">
+        <div className="estadistica"><strong>{o.duracionMin ?? 90} min</strong><small>Duración</small></div>
+        <div className="estadistica"><strong>{o.precio ? euros(o.precio) : '—'}</strong><small>Pista</small></div>
+        <div className="estadistica"><strong>{o.precio ? euros(precioPorPersona(o.precio)) : '—'}</strong><small>Por persona</small></div>
+      </div>
+      <TituloJug n={o.jugadores.length} />
+      <div className="lista">
+        {o.jugadores.map((jid) => {
+          const p = players.get(jid)
+          return p ? (
+            <div key={jid} className="fila">
+              <Avatar avatar={p.avatar} size={36} />
+              <span className="fila-texto"><strong>{p.nombre}{jid === o.creador ? ' · creador' : ''}</strong><small>{p.ciudad} · {p.posicion}</small></span>
+              <NivelBadge nivel={p.nivel} />
+            </div>
+          ) : null
+        })}
+        {libres > 0 && <small>{libres} {libres === 1 ? 'plaza libre' : 'plazas libres'}</small>}
+      </div>
+      {esCreador ? (
+        <>
+          <strong>Solicitudes de plaza ({solicitudes.length})</strong>
+          {solicitudes.length === 0 && <small>No hay solicitudes pendientes.</small>}
+          <div className="lista">
+            {solicitudes.map((sid) => {
+              const p = players.get(sid)
+              if (!p) return null
+              return (
+                <div key={sid} className="solicitud" data-solicitud={sid}>
+                  <Avatar avatar={p.avatar} size={36} />
+                  <span className="fila-texto"><strong>{p.nombre}</strong><small>Nivel {formatoNivel(p.nivel)}</small></span>
+                  <div className="fila-botones" style={{ flexWrap: 'nowrap' }}>
+                    <button className="btn peq" disabled={libres === 0} aria-label={`Aceptar a ${p.nombre}`} onClick={() => { resolverSolicitud(o.id, sid, true); toast(`${p.nombre.split(' ')[0]} se ha unido al partido`) }}>Aceptar</button>
+                    <button className="btn sec peq" aria-label={`Rechazar a ${p.nombre}`} onClick={() => { resolverSolicitud(o.id, sid, false); toast('Solicitud rechazada') }}>Rechazar</button>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+          {solicitudes.length > 0 && libres === 0 && <small>El partido está completo: no puedes aceptar más solicitudes.</small>}
+        </>
+      ) : (
+        solicitudes.includes(yo.id) && <p className="aviso" role="note">Tu solicitud está pendiente de respuesta del creador.</p>
+      )}
+    </Hoja>
+  )
+}
+
+const TituloJug = ({ n }: { n: number }) => <strong>Jugadores ({n}/4)</strong>
+
 function FormularioAbierto({ onCerrar }: { onCerrar: () => void }) {
   const yo = useYo()
   const toast = useToast()
@@ -81,10 +192,15 @@ function FormularioAbierto({ onCerrar }: { onCerrar: () => void }) {
   const [club, setClub] = useState(CLUBES[0].nombre)
   const [min, setMin] = useState(Math.max(1, Math.round((yo.nivel - 0.8) * 10) / 10))
   const [max, setMax] = useState(Math.min(7, Math.round((yo.nivel + 0.8) * 10) / 10))
-  const valido = fecha && h && min <= max
+  const [tipo, setTipo] = useState<TipoPartido>('competitivo')
+  const [duracion, setDuracion] = useState<number>(90)
+  const [precio, setPrecio] = useState('')
+  const total = Number(precio.replace(',', '.'))
+  const precioValido = precio === '' || (Number.isFinite(total) && total >= 0)
+  const valido = fecha && h && min <= max && precioValido
   const guardar = () => {
     const c = CLUBES.find((x) => x.nombre === club)!
-    crearAbierto({ fecha: desdeInputs(fecha, h), club: c.nombre, lat: c.lat, lng: c.lng, nivelMin: min, nivelMax: max })
+    crearAbierto({ fecha: desdeInputs(fecha, h), club: c.nombre, lat: c.lat, lng: c.lng, nivelMin: min, nivelMax: max, tipo, duracionMin: duracion, ...(total > 0 ? { precio: total } : {}) })
     toast('Partido abierto creado')
     onCerrar()
   }
@@ -101,6 +217,17 @@ function FormularioAbierto({ onCerrar }: { onCerrar: () => void }) {
         <label className="campo"><span>Nivel mínimo</span><input type="number" min={1} max={7} step={0.1} value={min} onChange={(e) => setMin(Number(e.target.value))} /></label>
         <label className="campo"><span>Nivel máximo</span><input type="number" min={1} max={7} step={0.1} value={max} onChange={(e) => setMax(Number(e.target.value))} /></label>
       </div>
+      <SelectorTipo valor={tipo} onChange={setTipo} />
+      <div className="campo">
+        <span>Duración</span>
+        <div className="filtros" role="radiogroup" aria-label="Duración">
+          {DURACIONES.map((d) => <button key={d} type="button" role="radio" aria-checked={duracion === d} className={`chip${duracion === d ? ' activa' : ''}`} onClick={() => setDuracion(d)}>{d} min</button>)}
+        </div>
+      </div>
+      <label className="campo"><span>Precio total de la pista (opcional, €)</span>
+        <input inputMode="decimal" value={precio} onChange={(e) => setPrecio(e.target.value)} placeholder="Ej.: 36" aria-describedby="precio-pp" />
+        <small id="precio-pp" aria-live="polite">{total > 0 ? `${euros(precioPorPersona(total))} por persona` : 'Se divide entre 4 jugadores.'}</small>
+      </label>
       {min > max && <small role="alert" style={{ color: 'var(--peligro)' }}>El mínimo no puede superar al máximo.</small>}
       <button className="btn" disabled={!valido} onClick={guardar}>Publicar partido</button>
     </Hoja>

@@ -16,14 +16,16 @@ export function probabilidadVictoria(nA: number, nB: number): number {
   return 1 / (1 + Math.exp(-1.2 * (nA - nB)))
 }
 
-/** Factor K: alto con pocos partidos, decrece al acumular experiencia. */
-export function factorK(partidos: number): number {
-  return Math.min(0.4, Math.max(0.05, 0.4 / (1 + partidos / 8)))
+/** Factor K según la fiabilidad (0–100): con fiabilidad baja el nivel cambia mucho, con alta cambia poco. */
+export function factorK(fiabilidad: number): number {
+  const f = Math.min(100, Math.max(0, fiabilidad)) / 100
+  return 0.05 + 0.35 * Math.pow(1 - f, 1.5)
 }
 
 export interface Jugador {
   nivel: number
-  partidos: number
+  /** Fiabilidad del nivel, 0–100 */
+  fiabilidad: number
 }
 
 /** Nuevos niveles tras un partido. Orden de salida igual al de entrada. */
@@ -37,7 +39,7 @@ export function actualizarNiveles(
   const esperadoA = probabilidadVictoria(nA, nB)
   const resA = ganador === 'A' ? 1 : 0
   const ajuste = (j: Jugador, esperado: number, res: number) =>
-    redondear2(clampNivel(j.nivel + factorK(j.partidos) * (res - esperado)))
+    redondear2(clampNivel(j.nivel + factorK(j.fiabilidad) * (res - esperado)))
   return {
     a: [ajuste(parejaA[0], esperadoA, resA), ajuste(parejaA[1], esperadoA, resA)],
     b: [ajuste(parejaB[0], 1 - esperadoA, 1 - resA), ajuste(parejaB[1], 1 - esperadoA, 1 - resA)],

@@ -4,7 +4,7 @@ import { estadisticasGlobales, estadisticasJugador, mvpDe } from './estadisticas
 
 const P = (id: string, nivel: number): Player => ({
   id, nombre: id, avatar: { iniciales: id[0], color: '#000' }, nivel, posicion: 'drive', mano: 'diestro',
-  ciudad: 'Madrid', lat: 40, lng: -3, disponibilidad: '', historialNivel: [{ fecha: '2026-01-01', nivel }],
+  ciudad: 'Madrid', lat: 40, lng: -3, disponibilidad: '', franjas: [], fiabilidad: 0, historialNivel: [{ fecha: '2026-01-01', nivel }],
 })
 let n = 0
 const M = (a: [string, string], b: [string, string], ganador: 'A' | 'B', sets = [[6, 3], [6, 4]] as [number, number][], estado: Match['estado'] = 'finalizado'): Match => ({

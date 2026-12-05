@@ -134,7 +134,9 @@ export async function registrar(d: DatosRegistro): Promise<{ ok: true } | { ok: 
     ciudad: d.ciudad.trim(),
     lat: d.lat,
     lng: d.lng,
-    disponibilidad: 'Flexible',
+    disponibilidad: '',
+    franjas: [],
+    fiabilidad: 0,
     historialNivel: [{ fecha: new Date().toISOString(), nivel: d.nivel }],
   }
   setState((s) => ({
