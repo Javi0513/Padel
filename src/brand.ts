@@ -6,6 +6,9 @@ export const APP_DESCRIPTION = 'Palazo, la app de pádel de JaviAI: encuentra ju
 
 /** Autoría: la app se llama Palazo pero está desarrollada y editada por JaviAI. */
 export const AUTOR = 'JaviAI'
+/** Titular legal de la app y de la marca. */
+export const TITULAR = 'Francisco Javier Casado García'
+export const CONTACTO = 'javiai322026@gmail.com'
 export const AUTOR_LOGO = 'brand/javiai-256.webp'
 export const ANIO_COPYRIGHT = 2026
 export const FIRMA = 'by JaviAI'
