@@ -10,7 +10,7 @@ const { chromium } = require('playwright')
 const AQUI = dirname(fileURLToPath(import.meta.url))
 export const DIR_CAPTURAS = join(AQUI, 'capturas')
 
-export async function sacarCapturas(base = 'http://localhost:4180/') {
+export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision = process.env.PALAZO_URL_EMISION) {
   mkdirSync(DIR_CAPTURAS, { recursive: true })
   const f = (n) => join(DIR_CAPTURAS, n)
   const jpg = (p, n) => p.screenshot({ path: f(n + '.jpg'), type: 'jpeg', quality: 82 })
@@ -128,6 +128,43 @@ export async function sacarCapturas(base = 'http://localhost:4180/') {
   await ir(p, 'liga/liga1', 900); await jpg(p, 'liga')
   await p.evaluate(() => window.scrollBy(0, 600)); await p.waitForTimeout(300); await jpg(p, 'liga-2')
 
+  // Formatos sociales: selector de formato, americano con 2 pistas y descanso, clasificación y podio
+  await ir(p, 'torneos')
+  await p.getByRole('button', { name: '+ Crear' }).click()
+  await p.getByPlaceholder('Ej. Torneo de primavera').fill('Americano del viernes')
+  await p.getByLabel('Formato').selectOption('americano'); await p.waitForTimeout(400)
+  await p.getByText('Parejas rotativas', { exact: false }).first().evaluate((e) => { e.scrollIntoView({ block: 'center' }) })
+  await p.waitForTimeout(300); await jpg(p, 'torneo-crear-formato')
+  await p.getByRole('button', { name: 'Crear torneo' }).click(); await p.waitForTimeout(900)
+  await p.getByRole('button', { name: 'Inscribirme', exact: true }).click(); await p.waitForTimeout(200)
+  for (let i = 0; i < 8; i++) {
+    await p.getByRole('button', { name: 'Añadir jugador' }).click()
+    await p.getByRole('button', { name: 'Añadir', exact: true }).click(); await p.waitForTimeout(150)
+  }
+  await p.getByRole('button', { name: 'Cerrar inscripción e iniciar torneo' }).click(); await p.waitForTimeout(600)
+  const jugarRonda = async (r) => {
+    for (let i = 0; i < 2; i++) {
+      await p.locator('.pista-partido').nth(i).click()
+      await p.getByLabel(/^Puntos de/).first().fill(String(10 + ((i + r * 3) % 9)))
+      await p.getByRole('button', { name: 'Guardar resultado' }).click(); await p.waitForTimeout(200)
+    }
+  }
+  await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(200)
+  await p.getByText(/^Ronda 1 de/).first().evaluate((e) => { e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -80) })
+  await p.waitForTimeout(300); await jpg(p, 'americano-ronda')
+  await jugarRonda(1)
+  await p.getByRole('button', { name: 'Siguiente ronda' }).click(); await p.waitForTimeout(300)
+  await jugarRonda(2)
+  await p.getByRole('button', { name: 'Siguiente ronda' }).click(); await p.waitForTimeout(300)
+  await jugarRonda(3)
+  await p.getByRole('button', { name: 'Terminar ya' }).click()
+  await p.getByRole('button', { name: 'Terminar', exact: true }).click(); await p.waitForTimeout(500)
+  await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(200)
+  await p.getByText('Podio', { exact: true }).first().evaluate((e) => { e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -80) })
+  await p.waitForTimeout(300); await jpg(p, 'americano-podio')
+  await p.getByText('Clasificación en vivo', { exact: true }).first().evaluate((e) => { e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -80) })
+  await p.waitForTimeout(300); await jpg(p, 'americano-clasificacion')
+
   // Papelera: crea un torneo propio y lo elimina (no se deshace); se ve en el Perfil
   await ir(p, 'torneos')
   await p.getByRole('button', { name: '+ Crear' }).click()
@@ -139,6 +176,30 @@ export async function sacarCapturas(base = 'http://localhost:4180/') {
   await p.evaluate(() => { const el = document.querySelector('.papelera'); if (el) el.scrollIntoView({ block: 'center' }) })
   await p.waitForTimeout(400); await jpg(p, 'papelera')
   await ctx.close()
+
+  // Controles de grabación: hace falta emitir con la cámara falsa, y emitir necesita un servidor PeerJS.
+  // Se usa una copia de la app compilada con VITE_PEER_* apuntando a uno local (ver README); si no hay, se omite.
+  if (baseEmision) {
+    const { ctx: c2, p: q } = await nuevo()
+    await q.goto(baseEmision + '#/entrar'); await q.waitForTimeout(500)
+    await q.fill('#email', 'demo@palazo.app'); await q.fill('#password', 'Padel2026')
+    await q.click('button[type=submit]'); await q.waitForTimeout(1500)
+    await q.addStyleTag({ content: '.toasts{display:none!important}' })
+    await q.goto(baseEmision + '#/directo/emitir'); await q.waitForTimeout(600)
+    await q.getByRole('button', { name: 'Empezar partido' }).click(); await q.waitForTimeout(800)
+    await q.getByRole('button', { name: 'Empezar a emitir' }).click()
+    await q.waitForSelector('.video-caja video', { timeout: 15000 })
+    await q.waitForTimeout(2500)
+    const ver = async (txt) => { await q.getByText(txt, { exact: true }).first().evaluate((e) => { e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -80) }); await q.waitForTimeout(400) }
+    await q.getByRole('switch', { name: 'Jugadas de 15 s' }).check({ force: true })
+    await q.getByRole('button', { name: 'Grabar', exact: true }).click(); await q.waitForTimeout(500)
+    await q.locator('.btn-punto').first().click()
+    await q.waitForTimeout(5000)
+    await ver('Grabar el partido'); await jpg(q, 'grabar-controles')
+    await q.getByRole('button', { name: 'Parar', exact: true }).click(); await q.waitForTimeout(1200)
+    await ver('Grabar el partido'); await jpg(q, 'grabar-lista')
+    await c2.close()
+  }
   await browser.close()
 }
 

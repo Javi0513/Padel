@@ -1,6 +1,6 @@
 # Dossier de producto de Palazo
 
-Genera `Dossier-Palazo.pdf` (A4, 9 páginas) con el mismo formato que el dossier de JAVI AI.
+Genera `Dossier-Palazo.pdf` (A4, 12 páginas) con el mismo formato que el dossier de JAVI AI.
 
 ## Archivos
 - `plantilla.html` + `estilos.css`: el documento. Los textos se editan directamente en el HTML (una `<section class="pagina">` por página).
@@ -23,3 +23,9 @@ Opciones: `--app=RUTA` (otra copia compilada de la app; de ahí se lee la versi�
 
 La fecha es la del día de generación y la versión sale del `package.json`.
 El vídeo P2P real necesita red, así que las capturas muestran el marcador del anotador sin emitir.
+
+## Capturas de grabación (v0.4.0)
+Grabar necesita emitir con la cámara, y emitir necesita un servidor PeerJS. Para sacar `grabar-controles` y `grabar-lista`:
+compila una copia de la app con `VITE_PEER_HOST=127.0.0.1 VITE_PEER_PORT=9100 VITE_PEER_PATH=/pj VITE_PEER_SECURE=false npx vite build --outDir <dir>`,
+arranca un `PeerServer({ port: 9100, path: '/pj' })` (paquete `peer`), sirve esa copia (`vite preview --outDir <dir> --port 4182`)
+y ejecuta el generador con `PALAZO_URL_EMISION=http://localhost:4182/`. Sin esa variable se omiten (se conservan las que haya).

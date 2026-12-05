@@ -88,3 +88,4 @@ td.pz { color: #2a7a0f; font-weight: 700 }
 .banda small { display: block; color: var(--neon); font-size: 6.6pt; font-weight: 700; letter-spacing: .08em; margin-bottom: 1mm }
 .banda div:nth-child(1) { width: 98mm } .banda b { font-size: 9pt }
 .sepa { border-top: .3mm solid #cfd4da; margin-top: 4mm; padding-top: 2mm }
+.fotos.corto.mini img { height: 50mm }
