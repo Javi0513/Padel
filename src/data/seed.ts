@@ -4,6 +4,7 @@ import { crearRng, type Rng } from './prng'
 import type {
   AppState, Lado, League, Match, OpenMatch, Pareja, PartidoLiga, Player, Posicion, SetScore, Tournament,
 } from './types'
+import { DEMO_ID, VERSION_ESQUEMA } from './types'
 
 export const MADRID = { lat: 40.4168, lng: -3.7038 }
 
@@ -301,7 +302,11 @@ export function generarSeed(ahora: number = Date.now(), semilla = 20260101): App
   const players = crearJugadores(rng, ahora)
   const matches = [...crearPartidos(rng, players, ahora), ...crearDirecto(rng, players, ahora)]
   const abiertos = crearAbiertos(rng, players, ahora)
+  // La demo ya está apuntada a uno de los partidos abiertos (el último)
+  const ultimo = abiertos[abiertos.length - 1]
+  if (ultimo.jugadores.length < 4 && !ultimo.jugadores.includes(DEMO_ID)) ultimo.jugadores.push(DEMO_ID)
   const torneos = crearTorneos(rng, players, ahora)
   const ligas = [crearLiga(rng, players, ahora)]
-  return { players, matches, abiertos, torneos, ligas }
+  // La cuenta demo arranca con casi todos los primeros pasos hechos (le faltan probar el marcador e inscribirse en un torneo).
+  return { version: VERSION_ESQUEMA, players, matches, abiertos, torneos, ligas, papelera: [], hitos: { [DEMO_ID]: { ubicacion: true } }, onboarding: {} }
 }

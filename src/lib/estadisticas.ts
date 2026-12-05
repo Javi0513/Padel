@@ -22,11 +22,27 @@ export interface EstadisticasJugador {
   companeroHabitual: { id: string; partidos: number } | null
   mejorCompanero: { id: string; partidos: number; pct: number } | null
   rivalFrecuente: { id: string; partidos: number } | null
+  /** Partidos en los que ha sido elegido MVP */
+  mvps: number
   setsGanados: number
   setsPerdidos: number
   juegosGanados: number
   juegosPerdidos: number
   evolucionNivel: { fecha: string; nivel: number }[]
+}
+
+/** MVP de un partido: el más votado entre sus 4 jugadores (en empate, el que antes alcanzó ese número de votos). */
+export function mvpDe(m: Pick<Match, 'parejaA' | 'parejaB' | 'votosMvp'>): string | null {
+  const jugadores = new Set([...m.parejaA, ...m.parejaB])
+  const cuenta = new Map<string, number>()
+  let mejor: string | null = null
+  for (const voto of Object.values(m.votosMvp ?? {})) {
+    if (!jugadores.has(voto)) continue
+    const n = (cuenta.get(voto) ?? 0) + 1
+    cuenta.set(voto, n)
+    if (mejor === null || n > (cuenta.get(mejor) ?? 0)) mejor = voto
+  }
+  return mejor
 }
 
 const finalizado = (m: Match) => m.estado === 'finalizado' && m.ganador !== null
@@ -108,6 +124,7 @@ export function estadisticasJugador(player: Player, matches: Match[]): Estadisti
     companeroHabitual: habitual ? { id: habitual.id, partidos: habitual.partidos } : null,
     mejorCompanero: mejor ?? null,
     rivalFrecuente: rivArr ? { id: rivArr[0], partidos: rivArr[1] } : null,
+    mvps: res.filter((r) => mvpDe(r.match) === player.id).length,
     setsGanados: suma('setsF'),
     setsPerdidos: suma('setsC'),
     juegosGanados: suma('juegosF'),

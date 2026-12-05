@@ -76,7 +76,7 @@ export function Registro() {
     setErrorGeneral(null)
     if (hayErrores(errs)) return
     setCargando(true)
-    const r = await registrar({ ...d, ...p, lat: coords.lat, lng: coords.lng })
+    const r = await registrar({ ...d, ...p, lat: coords.lat, lng: coords.lng, gps: coords.gps })
     setCargando(false)
     if (!r.ok) {
       setErrorGeneral(r.error)

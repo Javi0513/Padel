@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Hoja } from '../components/Comunes'
 import { TituloSeccion } from '../components/TituloSeccion'
 import { EntradaSets } from '../components/EntradaSets'
@@ -8,7 +9,7 @@ import { registrarPartido } from '../data/acciones'
 import { useStore } from '../data/store'
 import { useUbicacion, useYo } from '../hooks'
 import { mejorDivision, sugerirJugadores } from '../lib/emparejamiento'
-import { nombrePareja, pct, textoSets } from '../lib/formato'
+import { nombrePareja, pct } from '../lib/formato'
 import { formatoNivel } from '../lib/nivel'
 import { ganadorDeSets } from '../lib/torneo'
 import type { SetScore } from '../data/types'
@@ -17,10 +18,10 @@ export function JugarEmparejar() {
   const { players } = useStore()
   const yo = useYo()
   const toast = useToast()
+  const nav = useNavigate()
   const { ubicacion } = useUbicacion()
   const [ids, setIds] = useState<string[]>([yo.id])
   const [registrando, setRegistrando] = useState(false)
-  const [resultado, setResultado] = useState<{ sets: SetScore[]; delta: { id: string; antes: number }[] } | null>(null)
 
   const alternar = (id: string) =>
     setIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : cur.length < 4 ? [...cur, id] : cur))
@@ -28,7 +29,6 @@ export function JugarEmparejar() {
   const sugerir = () => {
     const sug = sugerirJugadores({ ...yo, lat: ubicacion.lat, lng: ubicacion.lng }, players.filter((p) => p.id !== yo.id)).slice(0, 3)
     setIds([yo.id, ...sug.map((s) => s.jugador.id)])
-    setResultado(null)
     toast('Jugadores sugeridos por nivel y cercanía')
   }
 
@@ -39,17 +39,16 @@ export function JugarEmparejar() {
   const guardar = (sets: SetScore[]) => {
     if (!div) return
     const ganador = ganadorDeSets(sets)!
-    const antes = grupo.map((p) => ({ id: p.id, antes: p.nivel }))
-    registrarPartido({
+    const partido = registrarPartido({
       fecha: new Date().toISOString(),
       parejaA: [div.parejaA[0].id, div.parejaA[1].id],
       parejaB: [div.parejaB[0].id, div.parejaB[1].id],
       sets,
       ganador,
     })
-    setResultado({ sets, delta: antes })
     setRegistrando(false)
     toast('Resultado registrado y niveles actualizados')
+    nav(`/partido/${partido.id}`)
   }
 
   return (
@@ -64,7 +63,7 @@ export function JugarEmparejar() {
             const on = ids.includes(p.id)
             return (
               <label key={p.id} className="fila" style={{ cursor: 'pointer' }}>
-                <input type="checkbox" checked={on} disabled={!on && ids.length >= 4} onChange={() => { alternar(p.id); setResultado(null) }} style={{ width: 20, minHeight: 20 }} aria-label={`Seleccionar a ${p.nombre}`} />
+                <input type="checkbox" checked={on} disabled={!on && ids.length >= 4} onChange={() => alternar(p.id)} style={{ width: 20, minHeight: 20 }} aria-label={`Seleccionar a ${p.nombre}`} />
                 <span className="fila-texto"><strong>{p.nombre}</strong><small>{p.ciudad} · {p.posicion}</small></span>
                 <NivelBadge nivel={p.nivel} />
               </label>
@@ -92,17 +91,6 @@ export function JugarEmparejar() {
         </div>
       )}
       {!div && <p className="vacio">Selecciona 4 jugadores o pulsa «Sugerir».</p>}
-
-      {resultado && (
-        <div className="tarjeta">
-          <strong>Resultado guardado: {textoSets(resultado.sets)}</strong>
-          {resultado.delta.map((d) => {
-            const p = players.find((x) => x.id === d.id)!
-            const dif = p.nivel - d.antes
-            return <small key={d.id}>{p.nombre}: {formatoNivel(d.antes)} → {formatoNivel(p.nivel)} ({dif >= 0 ? '+' : ''}{dif.toFixed(2)})</small>
-          })}
-        </div>
-      )}
 
       {registrando && div && (
         <Hoja titulo="Registrar resultado" onCerrar={() => setRegistrando(false)}>

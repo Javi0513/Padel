@@ -4,10 +4,11 @@ import { reproducir, setsFinales, sumarPunto } from '../lib/puntuacion'
 import {
   campeon, generarEliminatoria, generarPartidosLiguilla, registrarResultadoCuadro,
 } from '../lib/torneo'
+import { moverAPapelera, restaurar } from '../lib/papelera'
 import { setState } from './store'
 import { idActual } from './authStore'
 import {
-  type AppState, type FormatoTorneo, type Lado, type Match, type OpenMatch, type Pareja, type Player, type SetScore, type Tournament,
+  type AppState, type DetallePunto, type FormatoTorneo, type Hitos, type Lado, type Match, type OpenMatch, type Pareja, type Player, type SetScore, type TipoPapelera, type Tournament,
 } from './types'
 
 export const uid = (prefijo: string) => `${prefijo}${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`
@@ -45,8 +46,8 @@ export function crearAbierto(datos: Omit<OpenMatch, 'id' | 'creador' | 'jugadore
 
 /* ---------- Partidos y niveles ---------- */
 
-function aplicarNiveles(s: AppState, m: Match): Player[] {
-  if (!m.ganador) return s.players
+function aplicarNiveles(s: AppState, m: Match): { players: Player[]; cambio: Record<string, number> } {
+  if (!m.ganador) return { players: s.players, cambio: {} }
   const fin = s.matches.filter((x) => x.estado === 'finalizado')
   const cuenta = (id: string) => fin.filter((x) => x.parejaA.includes(id) || x.parejaB.includes(id)).length
   const get = (id: string) => s.players.find((p) => p.id === id)!
@@ -55,21 +56,45 @@ function aplicarNiveles(s: AppState, m: Match): Player[] {
   const nuevos = new Map<string, number>([
     [m.parejaA[0], r.a[0]], [m.parejaA[1], r.a[1]], [m.parejaB[0], r.b[0]], [m.parejaB[1], r.b[1]],
   ])
-  return s.players.map((p) =>
+  const cambio: Record<string, number> = {}
+  nuevos.forEach((n, id) => { cambio[id] = Math.round((n - get(id).nivel) * 100) / 100 })
+  const players = s.players.map((p) =>
     nuevos.has(p.id)
       ? { ...p, nivel: nuevos.get(p.id)!, historialNivel: [...p.historialNivel, { fecha: m.fecha, nivel: nuevos.get(p.id)! }] }
       : p,
   )
+  return { players, cambio }
 }
 
-/** Guarda un partido finalizado y actualiza niveles. */
+/** Guarda un partido finalizado y actualiza niveles (guarda también el cambio de nivel de cada jugador). */
 export function registrarPartido(datos: Omit<Match, 'id' | 'estado'>, conNiveles = true): Match {
-  const match: Match = { ...datos, id: uid('m'), estado: 'finalizado' }
+  let match: Match = { ...datos, id: uid('m'), estado: 'finalizado' }
   setState((s) => {
-    const conMatch = { ...s, matches: [...s.matches, match] }
-    return conNiveles ? { ...conMatch, players: aplicarNiveles(s, match) } : conMatch
+    if (!conNiveles) return { ...s, matches: [...s.matches, match] }
+    const { players, cambio } = aplicarNiveles(s, match)
+    match = { ...match, cambioNivel: cambio }
+    return { ...s, matches: [...s.matches, match], players }
   })
   return match
+}
+
+/** Anota un hito del jugador actual (hechos sin rastro en los datos). */
+export function marcarHito(hito: keyof Hitos, id = idActual()) {
+  if (!id) return
+  setState((s) => (s.hitos[id]?.[hito] ? s : { ...s, hitos: { ...s.hitos, [id]: { ...s.hitos[id], [hito]: true } } }))
+}
+
+export function actualizarOnboarding(patch: { oculto?: boolean; celebrado?: boolean }, id = idActual()) {
+  setState((s) => ({ ...s, onboarding: { ...s.onboarding, [id]: { ...s.onboarding[id], ...patch } } }))
+}
+
+/** Vota al MVP (un voto por usuario; volver a votar cambia el voto). */
+export function votarMvp(matchId: string, jugadorId: string) {
+  const yo = idActual()
+  setState((s) => ({
+    ...s,
+    matches: s.matches.map((m) => (m.id === matchId ? { ...m, votosMvp: { ...m.votosMvp, [yo]: jugadorId } } : m)),
+  }))
 }
 
 /* ---------- Directo ---------- */
@@ -80,21 +105,26 @@ export function crearDirecto(parejaA: [string, string], parejaB: [string, string
     club, directo: { puntoOro, puntos: [] },
   }
   setState((s) => ({ ...s, matches: [m, ...s.matches] }))
+  marcarHito('marcador')
   return m
 }
 
-function conPunto(m: Match, lado: Lado): Match {
+function conPunto(m: Match, lado: Lado, detalle?: DetallePunto | null): Match {
   if (!m.directo || m.estado !== 'en_directo') return m
   const e = reproducir({ puntoOro: m.directo.puntoOro }, m.directo.puntos)
   if (e.ganador) return m
   const nuevo = sumarPunto(e, lado)
-  const base = { ...m, directo: { ...m.directo, puntos: nuevo.historial } }
+  const previos = m.directo.puntos.length
+  const detalles = detalle || m.directo.detalles
+    ? [...Array.from({ length: previos }, (_, i) => m.directo!.detalles?.[i] ?? null), detalle ?? null]
+    : undefined
+  const base = { ...m, directo: { ...m.directo, puntos: nuevo.historial, ...(detalles ? { detalles } : {}) } }
   if (!nuevo.ganador) return base
   return { ...base, sets: setsFinales(nuevo), ganador: nuevo.ganador }
 }
 
-export function sumarPuntoDirecto(id: string, lado: Lado) {
-  setState((s) => ({ ...s, matches: s.matches.map((m) => (m.id === id ? conPunto(m, lado) : m)) }))
+export function sumarPuntoDirecto(id: string, lado: Lado, detalle?: DetallePunto | null) {
+  setState((s) => ({ ...s, matches: s.matches.map((m) => (m.id === id ? conPunto(m, lado, detalle) : m)) }))
 }
 
 export function deshacerPuntoDirecto(id: string) {
@@ -102,7 +132,14 @@ export function deshacerPuntoDirecto(id: string) {
     ...s,
     matches: s.matches.map((m) =>
       m.id === id && m.directo && m.estado === 'en_directo'
-        ? { ...m, ganador: null, sets: [], directo: { ...m.directo, puntos: m.directo.puntos.slice(0, -1) } }
+        ? {
+            ...m, ganador: null, sets: [],
+            directo: {
+              ...m.directo,
+              puntos: m.directo.puntos.slice(0, -1),
+              ...(m.directo.detalles ? { detalles: m.directo.detalles.slice(0, m.directo.puntos.length - 1) } : {}),
+            },
+          }
         : m,
     ),
   }))
@@ -114,10 +151,13 @@ export function finalizarDirecto(id: string) {
     const m = s.matches.find((x) => x.id === id)
     if (!m || !m.directo || m.estado !== 'en_directo') return s
     const e = reproducir({ puntoOro: m.directo.puntoOro }, m.directo.puntos)
-    const fin: Match = { ...m, estado: 'finalizado', sets: setsFinales(e), ganador: e.ganador }
+    const duracionMin = m.directo.simulado ? undefined : Math.max(1, Math.round((Date.now() - Date.parse(m.fecha)) / 60000))
+    let fin: Match = { ...m, estado: 'finalizado', sets: setsFinales(e), ganador: e.ganador, ...(duracionMin ? { duracionMin } : {}) }
+    if (!fin.ganador || m.directo.simulado) return { ...s, matches: s.matches.map((x) => (x.id === id ? fin : x)) }
     const matches = s.matches.map((x) => (x.id === id ? fin : x))
-    const base = { ...s, matches }
-    return fin.ganador && !m.directo.simulado ? { ...base, players: aplicarNiveles({ ...s, matches }, fin) } : base
+    const { players, cambio } = aplicarNiveles({ ...s, matches }, fin)
+    fin = { ...fin, cambioNivel: cambio }
+    return { ...s, players, matches: matches.map((x) => (x.id === id ? fin : x)) }
   })
 }
 
@@ -141,7 +181,7 @@ export function avanzarSimulados() {
 /* ---------- Torneos ---------- */
 
 export function crearTorneo(datos: { nombre: string; formato: FormatoTorneo; fecha: string; club: string; nivelMin: number; nivelMax: number }) {
-  const t: Tournament = { ...datos, id: uid('t'), estado: 'inscripcion', parejas: [], sueltos: [], partidos: [] }
+  const t: Tournament = { ...datos, id: uid('t'), creador: idActual(), estado: 'inscripcion', parejas: [], sueltos: [], partidos: [] }
   setState((s) => ({ ...s, torneos: [t, ...s.torneos] }))
   return t
 }
@@ -203,4 +243,15 @@ export function registrarResultadoTorneo(torneoId: string, partidoId: string, se
     })
     return { ...t, partidos, estado: partidos.every((p) => p.ganador) ? 'finalizado' : 'en_curso' }
   })
+}
+
+/* ---------- Papelera ---------- */
+
+/** Mueve un partido, partido abierto o torneo a la papelera (24 h). No recalcula niveles. */
+export function eliminar(tipo: TipoPapelera, id: string) {
+  setState((s) => moverAPapelera(s, tipo, id, idActual()))
+}
+
+export function restaurarDePapelera(idPapelera: string) {
+  setState((s) => restaurar(s, idPapelera))
 }

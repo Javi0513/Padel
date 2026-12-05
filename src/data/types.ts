@@ -24,6 +24,16 @@ export interface Player {
 
 export type EstadoPartido = 'programado' | 'en_directo' | 'finalizado'
 
+export type Golpe = 'remate' | 'bandeja' | 'vibora' | 'volea' | 'globo' | 'dejada' | 'salida' | 'fondo' | 'saque'
+export type TipoPunto = 'ganador' | 'error'
+
+/** Detalle opcional de un punto: cómo terminó. En 'ganador' el jugador es de la pareja que gana el punto; en 'error', de la rival. */
+export interface DetallePunto {
+  tipo: TipoPunto
+  jugadorId: string
+  golpe: Golpe
+}
+
 export interface Match {
   id: string
   fecha: string
@@ -36,7 +46,13 @@ export interface Match {
   club?: string
   pista?: string
   /** Registro de puntos para partidos en directo (se reproduce con puntuacion.ts) */
-  directo?: { puntoOro: boolean; puntos: Lado[]; simulado?: boolean }
+  directo?: { puntoOro: boolean; puntos: Lado[]; simulado?: boolean; detalles?: (DetallePunto | null)[] }
+  /** Minutos de juego, si se conocen (partidos en directo) */
+  duracionMin?: number
+  /** Cambio de nivel de cada jugador al cerrar el partido */
+  cambioNivel?: Record<string, number>
+  /** Votos de MVP: id del votante -> id del jugador votado */
+  votosMvp?: Record<string, string>
 }
 
 export interface OpenMatch {
@@ -81,6 +97,8 @@ export interface Tournament {
   nivelMin: number
   nivelMax: number
   estado: EstadoTorneo
+  /** Jugador que lo creó (solo los torneos creados en la app) */
+  creador?: string
   parejas: Pareja[]
   sueltos: string[]
   partidos: PartidoTorneo[]
@@ -113,12 +131,35 @@ export interface League {
   partidos: PartidoLiga[]
 }
 
+type BasePapelera = { id: string; eliminadoEn: string; por: string }
+export type ElementoPapelera = BasePapelera &
+  ({ tipo: 'partido'; dato: Match } | { tipo: 'abierto'; dato: OpenMatch } | { tipo: 'torneo'; dato: Tournament })
+export type TipoPapelera = ElementoPapelera['tipo']
+
+/** Hechos sin rastro en los datos, por jugador (para los primeros pasos). */
+export interface Hitos {
+  ubicacion?: boolean
+  marcador?: boolean
+}
+
+export interface EstadoOnboarding {
+  oculto?: boolean
+  celebrado?: boolean
+}
+
+export const VERSION_ESQUEMA = 2
+
 export interface AppState {
+  /** Versión del esquema guardado (ver migrarEstado) */
+  version: number
   players: Player[]
   matches: Match[]
   abiertos: OpenMatch[]
   torneos: Tournament[]
   ligas: League[]
+  papelera: ElementoPapelera[]
+  hitos: Record<string, Hitos>
+  onboarding: Record<string, EstadoOnboarding>
 }
 
 /** Id del jugador demo creado por el seed (vinculado a la cuenta demo). */

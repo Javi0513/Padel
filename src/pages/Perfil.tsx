@@ -8,15 +8,16 @@ import { PanelJugador } from '../components/PanelJugador'
 import { Tabs } from '../components/Tabs'
 import { Tarjeta } from '../components/Tarjeta'
 import { useToast } from '../components/Toast'
-import { actualizarPerfil } from '../data/acciones'
+import { actualizarPerfil, restaurarDePapelera } from '../data/acciones'
 import { useStore } from '../data/store'
 import { cerrarSesion, cuentaActual, restablecerDatos, useAuth } from '../data/authStore'
 import type { Mano, Posicion } from '../data/types'
 import { useUbicacion, useYo } from '../hooks'
 import { estadisticasGlobales } from '../lib/estadisticas'
 import { clasificacionLiga, ligaDeJugador } from '../lib/liga'
-import { fechaLarga, pct } from '../lib/formato'
+import { fechaCorta, fechaLarga, pct } from '../lib/formato'
 import { formatoNivel } from '../lib/nivel'
+import { msRestantes, tituloElemento } from '../lib/papelera'
 
 type Tab = 'perfil' | 'global'
 
@@ -35,7 +36,8 @@ export function Perfil() {
 
 function MiPerfil() {
   const yo = useYo()
-  const { ligas, torneos } = useStore()
+  const { ligas, torneos, papelera } = useStore()
+  const enPapelera = papelera.filter((e) => e.por === yo.id)
   const toast = useToast()
   const { pedir, ubicacion, error } = useUbicacion()
   const misTorneos = torneos.filter((t) => t.sueltos.includes(yo.id) || t.parejas.some((p) => p.jugadores.includes(yo.id)))
@@ -100,6 +102,27 @@ function MiPerfil() {
         {misTorneos.map((t) => <Link key={t.id} to={`/torneos/${t.id}`} className="fila-sep fila"><span><strong>{t.nombre}</strong><br /><small>Torneo · {t.estado === 'inscripcion' ? 'inscrito' : t.estado === 'en_curso' ? 'en curso' : 'finalizado'}</small></span></Link>)}
       </Tarjeta>
 
+      <Tarjeta titulo="Papelera" className="papelera">
+        {enPapelera.length === 0 ? (
+          <small>Lo que elimines (partidos, partidos abiertos y torneos) se guarda aquí 24 h por si quieres recuperarlo.</small>
+        ) : (
+          <div className="lista">
+            {enPapelera.map((e) => {
+              const h = Math.max(1, Math.ceil(msRestantes(e) / 3600000))
+              return (
+                <div key={e.id} className="fila">
+                  <span className="fila-texto">
+                    <strong>{e.tipo === 'partido' ? `Partido del ${fechaCorta(e.dato.fecha)}` : tituloElemento(e)}</strong>
+                    <small>{e.tipo === 'partido' ? 'Historial' : e.tipo === 'abierto' ? 'Partido abierto' : 'Torneo'} · se borra en {h} h</small>
+                  </span>
+                  <button className="btn sec peq" aria-label={`Restaurar ${tituloElemento(e)}`} onClick={() => { restaurarDePapelera(e.id); toast('Restaurado') }}>Restaurar</button>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </Tarjeta>
+
       <Tarjeta titulo="Cuenta">
         <div className="fila-sep"><small>Email</small><strong>{cuenta?.email}</strong></div>
         <div className="fila-sep"><small>Alta</small><strong>{cuenta ? fechaLarga(cuenta.creada) : ''}</strong></div>
@@ -115,6 +138,8 @@ function MiPerfil() {
           </div>
         ) : <button className="btn peligro" onClick={() => setConfirmar(true)}>Restablecer datos de prueba</button>}
       </Tarjeta>
+
+      <small className="version-app">Palazo v{__APP_VERSION__}</small>
     </>
   )
 }

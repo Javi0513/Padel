@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { avanzarSimulados } from './data/acciones'
+import { avanzarSimulados, eliminar, marcarHito, restaurarDePapelera } from './data/acciones'
+import { useToast } from './components/Toast'
+import type { TipoPapelera } from './data/types'
 import type { Coord } from './lib/distancia'
 import { useAuth, cuentaActual } from './data/authStore'
 import { useStore } from './data/store'
@@ -21,6 +23,7 @@ export function useUbicacion() {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setGps({ lat: pos.coords.latitude, lng: pos.coords.longitude })
+        marcarHito('ubicacion')
         setError(null)
       },
       () => setError('No se pudo obtener tu ubicación; usamos la de tu perfil.'),
@@ -50,4 +53,16 @@ export function useSimulacion(ms = 3000) {
     const t = setInterval(avanzarSimulados, ms)
     return () => clearInterval(t)
   }, [ms])
+}
+
+/** Elimina (a la papelera) y avisa con un toast de 5 s con «Deshacer». */
+export function useEliminar() {
+  const toast = useToast()
+  return useCallback((tipo: TipoPapelera, id: string, etiqueta: string) => {
+    eliminar(tipo, id)
+    toast(`${etiqueta} eliminado`, {
+      ms: 5000,
+      accion: { texto: 'Deshacer', onClick: () => { restaurarDePapelera(`${tipo}:${id}`); toast('Restaurado') } },
+    })
+  }, [toast])
 }

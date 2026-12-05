@@ -459,3 +459,78 @@ input[type='range'] { padding: 0; min-height: 44px; background: transparent; bor
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 .btn-punto small { color: inherit !important; font-family: var(--font-body); font-style: normal; font-weight: 600; font-size: 12.5px; text-transform: none; letter-spacing: 0; opacity: 0.85; }
+
+/* ==========================================================================
+   Mejoras: versión, primeros pasos, golpes, resumen, papelera
+   ========================================================================== */
+.aviso-version {
+  position: fixed; left: 50%; transform: translateX(-50%); width: min(448px, calc(100% - 24px)); z-index: 45;
+  bottom: calc(var(--nav-h) + 10px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; border-radius: 16px;
+  background: #0d110d; border: 1px solid var(--neon); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5), 0 0 18px var(--neon-glow); color: #EEF2EE; font-size: 14px; font-weight: 600;
+}
+.aviso-version span { flex: 1; min-width: 0; }
+.aviso-version .icono-btn { flex: none; color: #EEF2EE; }
+.version-app { text-align: center; color: var(--text-2); padding: 4px 0 8px; }
+
+.toast { display: flex; align-items: center; gap: 12px; pointer-events: auto; }
+.toast-accion { background: transparent; border: 0; color: var(--neon); font-weight: 800; min-height: 44px; min-width: 44px; padding: 0 6px; cursor: pointer; }
+
+.progreso { height: 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; }
+.progreso > div { height: 100%; background: linear-gradient(90deg, var(--neon-2), var(--neon)); box-shadow: 0 0 12px var(--neon-glow); transition: width 0.3s ease; }
+.pp-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.pp-paso { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; color: var(--text); font-weight: 600; border-bottom: 1px solid var(--border); }
+.pp-lista li:last-child .pp-paso { border-bottom: 0; }
+.pp-texto { flex: 1; min-width: 0; }
+.pp-flecha { color: var(--text-2); font-size: 22px; }
+.pp-paso.hecho .pp-texto { color: var(--text-2); text-decoration: line-through; font-weight: 500; }
+.pp-check { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--border-strong); display: grid; place-items: center; font-size: 15px; font-weight: 800; color: var(--on-neon); }
+.pp-paso.hecho .pp-check { background: var(--neon); border-color: var(--neon); }
+
+.opcion-grande {
+  min-height: 56px; border-radius: 16px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text);
+  font-weight: 700; font-size: 15px; padding: 8px 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0;
+  transition: background var(--t), border-color var(--t), transform var(--t);
+}
+.opcion-grande:active { transform: scale(0.97); }
+.opcion-grande.sel { background: var(--neon); color: var(--on-neon); border-color: var(--neon); box-shadow: 0 0 14px var(--neon-glow); }
+.opcion-grande:disabled { opacity: 0.4; cursor: not-allowed; }
+.opcion-grande.jugador span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.detalle-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.detalle-grupo { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.detalle-grupo > strong, .detalle-etiqueta { font-size: 13px; color: var(--text-2); font-weight: 700; }
+.rejilla-golpes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.rejilla-golpes .golpe { font-size: 14px; padding: 6px 4px; text-align: center; }
+
+.insignia-mvp { display: inline-block; background: var(--neon); color: var(--on-neon); font-family: var(--font-display); font-style: italic; font-weight: 800; letter-spacing: 0.06em; padding: 2px 10px; border-radius: 999px; font-size: 15px; box-shadow: 0 0 10px var(--neon-glow); }
+.insignia-mvp.peq { font-size: 11px; padding: 0 7px; margin-left: 6px; vertical-align: middle; }
+.fila-enlace-partido { color: inherit; font-weight: 400; min-height: 44px; }
+
+.resumen-fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--border); }
+.resumen-fila.gana { border-color: var(--neon); background: var(--accent-soft); }
+.resumen-nombres { font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.resumen-sets { display: flex; gap: 14px; flex: none; }
+.resumen-sets b { font-family: var(--font-display); font-style: italic; font-weight: 800; font-size: 44px; line-height: 1; min-width: 30px; text-align: center; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.resumen-sets b.g { color: var(--accent-text); }
+.sube { color: var(--ok); }
+.baja { color: var(--danger); }
+
+.tabla-golpes { display: flex; flex-direction: column; font-size: 13px; }
+.tabla-golpes > div { display: grid; grid-template-columns: minmax(0, 1.5fr) 0.7fr 0.7fr 1fr minmax(0, 1.4fr); gap: 6px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.tabla-golpes > div:last-child { border-bottom: 0; }
+.tabla-golpes .cab { color: var(--text-2); font-weight: 700; font-size: 11.5px; }
+.tabla-golpes .nom { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabla-golpes span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.barras-golpes { display: flex; flex-direction: column; gap: 6px; }
+.barra-fila { display: grid; grid-template-columns: 96px minmax(0, 1fr) 24px; gap: 8px; align-items: center; font-size: 13px; }
+.barra-pista { display: flex; height: 14px; background: var(--surface-2); border-radius: 7px; overflow: hidden; }
+.barra-pista i, .leyenda i { display: block; height: 100%; }
+.gan { background: var(--neon); }
+.err { background: var(--danger); }
+.leyenda { display: flex; gap: 16px; font-size: 12.5px; color: var(--text-2); }
+.leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.leyenda i { width: 12px; height: 12px; border-radius: 3px; }
+
+.imagen-compartir { width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--border); display: block; }
+a.btn.deshabilitado { opacity: 0.45; pointer-events: none; }
+.papelera .fila .btn { flex: none; }

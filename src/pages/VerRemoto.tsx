@@ -4,6 +4,8 @@ import { Icono } from '../components/Icono'
 import { Marcador } from '../components/Marcador'
 import { Tarjeta } from '../components/Tarjeta'
 import { useEspectador } from '../lib/directoP2P'
+import type { EstadoDirecto } from '../lib/directoMensajes'
+import { textoDetalle } from '../lib/golpes'
 import { registroPuntos, reproducir } from '../lib/puntuacion'
 
 type VideoIOS = HTMLVideoElement & { webkitEnterFullscreen?: () => void }
@@ -92,7 +94,7 @@ export function VerRemoto({ id }: { id: string }) {
               {registro.length === 0 && <Vacio>El partido aún no ha empezado.</Vacio>}
               <div className="registro">
                 {registro.slice(0, 40).map((r, i) => (
-                  <div key={registro.length - i}><span className="lado">{r.lado}</span><span className="reg-texto">Punto para {r.lado === 'A' ? nA : nB}</span><small>{r.marcador}</small></div>
+                  <div key={registro.length - i}><span className="lado">{r.lado}</span><span className="reg-texto">{textoRegistro(datos, registro.length - i - 1, r.lado === 'A' ? nA : nB)}</span><small>{r.marcador}</small></div>
                 ))}
               </div>
             </Tarjeta>
@@ -101,4 +103,11 @@ export function VerRemoto({ id }: { id: string }) {
       </div>
     </>
   )
+}
+
+/** «Remate ganador de Hugo M.» si el emisor envió detalle del punto; si no, «Punto para …». */
+function textoRegistro(datos: EstadoDirecto | null, idx: number, nombreLado: string): string {
+  const d = datos?.detalles?.[idx]
+  const jugador = d && datos?.jugadores?.[d.j]
+  return d && jugador ? textoDetalle(d.tipo, d.golpe, jugador) : `Punto para ${nombreLado}`
 }

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { generarSeed } from './seed'
+import { migrarEstado } from './migracion'
 import type { AppState } from './types'
 
 export const STORAGE_KEY = 'padel-v1'
@@ -8,8 +9,11 @@ function cargar(): AppState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
-      const s = JSON.parse(raw) as AppState
-      if (s && Array.isArray(s.players) && Array.isArray(s.matches)) return s
+      const s = migrarEstado(JSON.parse(raw))
+      if (s) {
+        guardar(s)
+        return s
+      }
     }
   } catch {
     /* datos corruptos: se regenera el seed */

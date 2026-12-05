@@ -14,6 +14,7 @@ const PATHS: Record<string, string> = {
   sincamara: 'M4 6h9a2 2 0 0 1 2 2v7M15 15v1a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2M17 10l5-3v10l-3-2M3 3l18 18',
   compartir: 'M12 3v12M7 8l5-5 5 5M5 14v6h14v-6',
   copiar: 'M9 9h11v11H9zM5 15V4h11',
+  papelera: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',
   undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
 }
 

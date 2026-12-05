@@ -256,7 +256,7 @@ export function useEspectador(idEmisor: string) {
         const m = validarMensaje(raw)
         if (!m || !vivo) return
         if (m.t === 'fin') { fin = true; setConexion('fin'); return }
-        setDatos({ nombreA: m.nombreA, nombreB: m.nombreB, puntoOro: m.puntoOro, puntos: m.puntos })
+        setDatos({ nombreA: m.nombreA, nombreB: m.nombreB, puntoOro: m.puntoOro, puntos: m.puntos, jugadores: m.jugadores, detalles: m.detalles })
       })
       conn.on('close', reintentar)
       conn.on('error', reintentar)

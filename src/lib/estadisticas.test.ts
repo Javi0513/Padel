@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Match, Player } from '../data/types'
-import { estadisticasGlobales, estadisticasJugador } from './estadisticas'
+import { estadisticasGlobales, estadisticasJugador, mvpDe } from './estadisticas'
 
 const P = (id: string, nivel: number): Player => ({
   id, nombre: id, avatar: { iniciales: id[0], color: '#000' }, nivel, posicion: 'drive', mano: 'diestro',
@@ -74,5 +74,26 @@ describe('estadisticasGlobales', () => {
     expect(g.topVictorias[0].id).toBe('b')
     expect(g.masActivo?.partidos).toBe(3)
     expect(g.mejorPareja).toEqual({ ids: ['a', 'b'], victorias: 2 })
+  })
+})
+
+describe('MVP', () => {
+  const base = M(['me', 'x'], ['y', 'z'], 'A')
+  it('sin votos no hay MVP', () => {
+    expect(mvpDe(base)).toBeNull()
+  })
+  it('gana el más votado; en empate, el que antes llegó', () => {
+    expect(mvpDe({ ...base, votosMvp: { u1: 'x', u2: 'me', u3: 'me' } })).toBe('me')
+    expect(mvpDe({ ...base, votosMvp: { u1: 'x', u2: 'me' } })).toBe('x')
+  })
+  it('ignora votos a quien no jugó', () => {
+    expect(mvpDe({ ...base, votosMvp: { u1: 'otro' } })).toBeNull()
+  })
+  it('cuenta los MVP del jugador', () => {
+    const a = { ...M(['me', 'x'], ['y', 'z'], 'A'), votosMvp: { u: 'me' } }
+    const b = { ...M(['me', 'x'], ['y', 'z'], 'B'), votosMvp: { u: 'x' } }
+    const c = M(['me', 'x'], ['y', 'z'], 'A')
+    expect(estadisticasJugador(P('me', 4), [a, b, c]).mvps).toBe(1)
+    expect(estadisticasJugador(P('x', 4), [a, b, c]).mvps).toBe(1)
   })
 })

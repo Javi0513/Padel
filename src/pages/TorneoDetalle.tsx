@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
-import { Cabecera, Hoja, Vacio } from '../components/Comunes'
+import { useNavigate, useParams } from 'react-router-dom'
+import { Cabecera, Hoja, HojaConfirmar, Vacio } from '../components/Comunes'
 import { EntradaSets } from '../components/EntradaSets'
 import { Tarjeta } from '../components/Tarjeta'
 import { useToast } from '../components/Toast'
 import { cancelarInscripcion, inscribirPareja, inscribirSuelto, iniciarTorneo, registrarResultadoTorneo } from '../data/acciones'
 import { useStore } from '../data/store'
-import { usePlayerMap, useYo } from '../hooks'
+import { useEliminar, usePlayerMap, useYo } from '../hooks'
 import { calcularClasificacion } from '../lib/clasificacion'
 import { fechaCorta, nombrePareja, textoSets } from '../lib/formato'
 import { formatoNivel } from '../lib/nivel'
@@ -25,6 +25,9 @@ function TorneoVista({ id }: { id?: string }) {
   const toast = useToast()
   const [editando, setEditando] = useState<PartidoTorneo | null>(null)
   const [inscribir, setInscribir] = useState(false)
+  const [confirmarElim, setConfirmarElim] = useState(false)
+  const eliminar = useEliminar()
+  const nav = useNavigate()
   const t = torneos.find((x) => x.id === id)
   if (!t) return <><Cabecera titulo="Torneo" atras="/torneos" /><Vacio>Torneo no encontrado.</Vacio></>
 
@@ -81,9 +84,18 @@ function TorneoVista({ id }: { id?: string }) {
 
         {t.estado !== 'inscripcion' && t.formato === 'eliminatoria' && <Cuadro t={t} nombreP={nombreP} onElegir={setEditando} />}
         {t.estado !== 'inscripcion' && t.formato === 'liguilla' && <Liguilla t={t} nombreP={nombreP} onElegir={setEditando} />}
+        {t.creador === yo.id && <button className="btn peligro" onClick={() => setConfirmarElim(true)}>Eliminar torneo</button>}
         {t.estado !== 'inscripcion' && t.sueltos.length > 0 && <small>Jugador sin pareja: {t.sueltos.map((s) => pm.get(s)?.nombre).join(', ')}</small>}
       </div>
 
+      {confirmarElim && (
+        <HojaConfirmar
+          titulo="Eliminar torneo"
+          texto="El torneo irá a la papelera durante 24 h y podrás restaurarlo desde tu perfil."
+          onConfirmar={() => { eliminar('torneo', t.id, 'Torneo'); nav('/torneos', { replace: true }) }}
+          onCerrar={() => setConfirmarElim(false)}
+        />
+      )}
       {inscribir && <ElegirCompanero t={t} onCerrar={() => setInscribir(false)} />}
       {editando && editando.a && editando.b && (
         <Hoja titulo="Resultado del partido" onCerrar={() => setEditando(null)}>

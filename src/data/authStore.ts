@@ -109,6 +109,8 @@ export interface DatosRegistro {
   ciudad: string
   lat: number
   lng: number
+  /** La ubicación se detectó por geolocalización */
+  gps?: boolean
 }
 
 const COLORES_AVATAR = ['#3B7500', '#2a7d6f', '#277da1', '#7a4cc2', '#b06f00', '#c9184a', '#d2561c', '#577590']
@@ -135,7 +137,11 @@ export async function registrar(d: DatosRegistro): Promise<{ ok: true } | { ok: 
     disponibilidad: 'Flexible',
     historialNivel: [{ fecha: new Date().toISOString(), nivel: d.nivel }],
   }
-  setState((s) => ({ ...s, players: [...s.players, player] }))
+  setState((s) => ({
+    ...s,
+    players: [...s.players, player],
+    hitos: d.gps ? { ...s.hitos, [player.id]: { ...s.hitos[player.id], ubicacion: true } } : s.hitos,
+  }))
   const cuenta: Cuenta = { id: `c${sufijo}`, email, salt, hash, playerId: player.id, creada: new Date().toISOString() }
   setAuth({ cuentas: [...auth.cuentas, cuenta], sesion: { cuentaId: cuenta.id } })
   return { ok: true }
@@ -161,6 +167,6 @@ export function restablecerDatos() {
     const nuevo = generarSeed()
     const ids = new Set(nuevo.players.map((p) => p.id))
     const extra = s.players.filter((p) => propios.has(p.id) && !ids.has(p.id))
-    return { ...nuevo, players: [...nuevo.players, ...extra] }
+    return { ...nuevo, players: [...nuevo.players, ...extra], hitos: { ...nuevo.hitos, ...s.hitos }, onboarding: s.onboarding }
   })
 }

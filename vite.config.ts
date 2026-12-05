@@ -1,10 +1,25 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { execSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { APP_DESCRIPTION, APP_NAME, APP_SHORT } from './src/brand.ts'
+
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
+
+/** Hash corto de git: GITHUB_SHA en CI, `git rev-parse` en local; 'local' si no hay ninguno. */
+function hashGit(): string {
+  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA.slice(0, 7)
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() || 'local'
+  } catch {
+    return 'local'
+  }
+}
 
 export default defineConfig({
   base: './',
+  define: { __APP_VERSION__: JSON.stringify(`${version} · ${hashGit()}`) },
   plugins: [
     react(),
     {
@@ -13,10 +28,20 @@ export default defineConfig({
         html.replaceAll('%APP_NAME%', APP_NAME).replaceAll('%APP_DESCRIPTION%', APP_DESCRIPTION),
     },
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['brand/icon-180.png', 'brand/favicon.svg'],
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,svg}'],
+        cleanupOutdatedCaches: true,
+        // La navegación (index.html) va primero a la red para no quedarse en una versión vieja
+        navigateFallback: null,
+        runtimeCaching: [
+          {
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: 'NetworkFirst',
+            options: { cacheName: 'palazo-paginas', networkTimeoutSeconds: 3 },
+          },
+        ],
       },
       manifest: {
         name: APP_NAME,

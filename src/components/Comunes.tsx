@@ -96,3 +96,22 @@ export function Estadistica({ valor, etiqueta }: { valor: ReactNode; etiqueta: s
     </div>
   )
 }
+
+/** Confirmación en hoja (en lugar de confirm()). */
+export function HojaConfirmar({ titulo, texto, confirmar = 'Eliminar', onConfirmar, onCerrar }: {
+  titulo: string
+  texto: ReactNode
+  confirmar?: string
+  onConfirmar: () => void
+  onCerrar: () => void
+}) {
+  return (
+    <Hoja titulo={titulo} onCerrar={onCerrar}>
+      <p>{texto}</p>
+      <div className="fila-botones">
+        <button className="btn peligro" onClick={onConfirmar}>{confirmar}</button>
+        <button className="btn sec" onClick={onCerrar}>Cancelar</button>
+      </div>
+    </Hoja>
+  )
+}

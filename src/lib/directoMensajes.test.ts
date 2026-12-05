@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  crearMensajeEstado, enlaceDirecto, esIdEmision, extraerCodigoDirecto, generarIdEmision, limpiarNombre,
+  crearMensajeEstado, detallesParaRed, enlaceDirecto, esIdEmision, extraerCodigoDirecto, generarIdEmision, limpiarNombre,
   MAX_NOMBRE, MAX_PUNTOS, servidorDesdeEntorno, validarMensaje,
 } from './directoMensajes'
 
@@ -67,5 +67,67 @@ describe('servidor de señalización', () => {
     expect(servidorDesdeEntorno({ VITE_PEER_HOST: 'localhost', VITE_PEER_PORT: '9000', VITE_PEER_PATH: '/palazo', VITE_PEER_SECURE: 'false' }))
       .toEqual({ host: 'localhost', port: 9000, path: '/palazo', secure: false })
     expect(servidorDesdeEntorno({ VITE_PEER_HOST: 'p.io', VITE_PEER_PORT: 'abc', VITE_PEER_SECURE: 'TRUE' })).toEqual({ host: 'p.io', secure: true })
+  })
+})
+
+describe('detalle de golpes en el directo', () => {
+  const jugadores = ['Ana L.', 'Luis P.', 'Eva R.', 'Pau M.']
+  const conDetalle = {
+    ...estado,
+    puntos: ['A', 'B', 'A'] as ('A' | 'B')[],
+    jugadores,
+    detalles: [
+      { tipo: 'ganador', j: 0, golpe: 'remate' },
+      { tipo: 'error', j: 1, golpe: 'volea' },
+      null,
+    ] as ({ tipo: 'ganador' | 'error'; j: 0 | 1 | 2 | 3; golpe: 'remate' | 'volea' } | null)[],
+  }
+  const base = () => JSON.parse(JSON.stringify({ t: 'estado', ...conDetalle }))
+  it('ida y vuelta con detalle', () => {
+    const m = validarMensaje(JSON.parse(JSON.stringify(crearMensajeEstado(conDetalle))))
+    expect(m).toEqual({ t: 'estado', ...conDetalle })
+  })
+  it('sin detalle sigue siendo válido (compatibilidad)', () => {
+    const m = validarMensaje({ t: 'estado', ...estado })
+    expect(m).toEqual({ t: 'estado', ...estado })
+    expect(m && 'detalles' in m).toBe(false)
+  })
+  it('rechaza enumeraciones e índices inválidos', () => {
+    for (const mal of [
+      { tipo: 'otro', j: 0, golpe: 'remate' },
+      { tipo: 'ganador', j: 0, golpe: 'patada' },
+      { tipo: 'ganador', j: 4, golpe: 'remate' },
+      { tipo: 'ganador', j: '0', golpe: 'remate' },
+      { tipo: 'ganador', j: -1, golpe: 'remate' },
+      'x',
+      [],
+    ]) {
+      const o = base()
+      o.detalles[0] = mal
+      expect(validarMensaje(o)).toBeNull()
+    }
+  })
+  it('rechaza detalles incoherentes con el lado del punto', () => {
+    const o = base()
+    o.detalles[0] = { tipo: 'ganador', j: 2, golpe: 'remate' } // punto de A, ganador de B
+    expect(validarMensaje(o)).toBeNull()
+    const p = base()
+    p.detalles[1] = { tipo: 'error', j: 3, golpe: 'volea' } // punto de B, error de B
+    expect(validarMensaje(p)).toBeNull()
+  })
+  it('rechaza longitudes y nombres inválidos', () => {
+    expect(validarMensaje({ ...base(), detalles: [null] })).toBeNull()
+    expect(validarMensaje({ ...base(), jugadores: ['a', 'b', 'c'] })).toBeNull()
+    expect(validarMensaje({ ...base(), jugadores: ['a', 'b', 'c', ''] })).toBeNull()
+    expect(validarMensaje({ ...base(), jugadores: undefined })).toBeNull()
+    expect(validarMensaje({ ...base(), detalles: undefined })).toBeNull()
+  })
+  it('detallesParaRed traduce ids a índices y omite lo desconocido', () => {
+    const ids = ['a1', 'a2', 'b1', 'b2']
+    expect(detallesParaRed(ids, undefined, 2)).toBeUndefined()
+    expect(detallesParaRed(ids, [null, null], 2)).toBeUndefined()
+    expect(
+      detallesParaRed(ids, [{ tipo: 'ganador', jugadorId: 'b1', golpe: 'fondo' }, { tipo: 'error', jugadorId: 'zz', golpe: 'fondo' }], 3),
+    ).toEqual([{ tipo: 'ganador', j: 2, golpe: 'fondo' }, null, null])
   })
 })

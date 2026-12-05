@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Avatar } from '../components/Avatar'
-import { Hoja, Vacio } from '../components/Comunes'
+import { Hoja, HojaConfirmar, Vacio } from '../components/Comunes'
 import { useToast } from '../components/Toast'
 import { apuntarse, crearAbierto, desapuntarse } from '../data/acciones'
 import { CLUBES } from '../data/seed'
 import { useStore } from '../data/store'
-import { useUbicacion, usePlayerMap, useYo } from '../hooks'
+import { useEliminar, useUbicacion, usePlayerMap, useYo } from '../hooks'
 import { haversineKm } from '../lib/distancia'
 import { aInputFecha, desdeInputs, fechaCorta, hora, km } from '../lib/formato'
 import { formatoNivel } from '../lib/nivel'
@@ -17,6 +17,8 @@ export function JugarAbiertos() {
   const toast = useToast()
   const { ubicacion } = useUbicacion()
   const [crear, setCrear] = useState(false)
+  const [aEliminar, setAEliminar] = useState<string | null>(null)
+  const eliminar = useEliminar()
   const lista = [...abiertos].sort((a, b) => a.fecha.localeCompare(b.fecha))
 
   return (
@@ -52,11 +54,20 @@ export function JugarAbiertos() {
                 }}>Apuntarme</button>
               )}
             </div>
+            {o.creador === yo.id && <button className="btn peligro peq" onClick={() => setAEliminar(o.id)}>Eliminar partido</button>}
             {!compatible && !dentro && <small>Tu nivel ({formatoNivel(yo.nivel)}) está fuera del rango.</small>}
           </article>
         )
       })}
       {crear && <FormularioAbierto onCerrar={() => setCrear(false)} />}
+      {aEliminar && (
+        <HojaConfirmar
+          titulo="Eliminar partido abierto"
+          texto="Dejará de verse para los demás jugadores. Irá a la papelera 24 h y podrás restaurarlo desde tu perfil."
+          onConfirmar={() => { eliminar('abierto', aEliminar, 'Partido abierto'); setAEliminar(null) }}
+          onCerrar={() => setAEliminar(null)}
+        />
+      )}
     </>
   )
 }

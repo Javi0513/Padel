@@ -3,17 +3,45 @@
  * Nada de lo que llega del otro extremo es de fiar: se validan tipos y longitudes
  * y se construye siempre un objeto nuevo con los campos conocidos.
  */
-import type { Lado } from '../data/types'
+import type { DetallePunto, Golpe, Lado, TipoPunto } from '../data/types'
+import { esGolpe, esTipoPunto } from './golpes'
 
 export const PREFIJO_EMISION = 'palazo-'
 export const MAX_NOMBRE = 60
 export const MAX_PUNTOS = 500
+
+/** Detalle de un punto por la red: el jugador va como índice 0-3 (A1, A2, B1, B2) dentro de `jugadores`. */
+export interface DetalleRed {
+  tipo: TipoPunto
+  j: 0 | 1 | 2 | 3
+  golpe: Golpe
+}
 
 export interface EstadoDirecto {
   nombreA: string
   nombreB: string
   puntoOro: boolean
   puntos: Lado[]
+  /** Nombres de los 4 jugadores (A1, A2, B1, B2); opcional (solo con detalle de golpes) */
+  jugadores?: string[]
+  /** Detalle por punto, misma longitud que `puntos`; opcional */
+  detalles?: (DetalleRed | null)[]
+}
+
+/** Convierte los detalles guardados (con ids) a los de red (con índice); descarta los de jugadores desconocidos. */
+export function detallesParaRed(ids: readonly string[], detalles: readonly (DetallePunto | null)[] | undefined, n: number): (DetalleRed | null)[] | undefined {
+  if (!detalles?.some((d) => d)) return undefined
+  return Array.from({ length: n }, (_, i) => {
+    const d = detalles[i]
+    const j = d ? ids.indexOf(d.jugadorId) : -1
+    return d && j >= 0 && j < 4 ? { tipo: d.tipo, j: j as 0 | 1 | 2 | 3, golpe: d.golpe } : null
+  })
+}
+
+/** ¿El índice de jugador es coherente con el lado que ganó el punto? (0,1 = A; 2,3 = B) */
+const coherenteRed = (d: DetalleRed, lado: Lado) => {
+  const ladoJ: Lado = d.j < 2 ? 'A' : 'B'
+  return d.tipo === 'ganador' ? ladoJ === lado : ladoJ !== lado
 }
 
 export type MensajeDirecto = ({ t: 'estado' } & EstadoDirecto) | { t: 'fin' }
@@ -27,7 +55,12 @@ export function limpiarNombre(valor: unknown): string | null {
 }
 
 export function crearMensajeEstado(e: EstadoDirecto): MensajeDirecto {
-  return { t: 'estado', nombreA: e.nombreA, nombreB: e.nombreB, puntoOro: e.puntoOro, puntos: [...e.puntos] }
+  const m: MensajeDirecto = { t: 'estado', nombreA: e.nombreA, nombreB: e.nombreB, puntoOro: e.puntoOro, puntos: [...e.puntos] }
+  if (e.jugadores && e.detalles) {
+    m.jugadores = [...e.jugadores]
+    m.detalles = e.detalles.map((d) => (d ? { ...d } : null))
+  }
+  return m
 }
 
 export const MENSAJE_FIN: MensajeDirecto = { t: 'fin' }
@@ -48,7 +81,30 @@ export function validarMensaje(x: unknown): MensajeDirecto | null {
     if (p !== 'A' && p !== 'B') return null
     puntos.push(p)
   }
-  return { t: 'estado', nombreA, nombreB, puntoOro: o.puntoOro, puntos }
+  const out: MensajeDirecto = { t: 'estado', nombreA, nombreB, puntoOro: o.puntoOro, puntos }
+  if (o.jugadores === undefined && o.detalles === undefined) return out
+  // Detalle de golpes: ambos campos o ninguno
+  if (!Array.isArray(o.jugadores) || o.jugadores.length !== 4) return null
+  const jugadores: string[] = []
+  for (const n of o.jugadores) {
+    const l = limpiarNombre(n)
+    if (l === null) return null
+    jugadores.push(l)
+  }
+  if (!Array.isArray(o.detalles) || o.detalles.length !== puntos.length) return null
+  const detalles: (DetalleRed | null)[] = []
+  for (let i = 0; i < o.detalles.length; i++) {
+    const raw: unknown = o.detalles[i]
+    if (raw === null) { detalles.push(null); continue }
+    if (typeof raw !== 'object' || Array.isArray(raw)) return null
+    const r = raw as Record<string, unknown>
+    if (!esTipoPunto(r.tipo) || !esGolpe(r.golpe)) return null
+    if (r.j !== 0 && r.j !== 1 && r.j !== 2 && r.j !== 3) return null
+    const d: DetalleRed = { tipo: r.tipo, j: r.j, golpe: r.golpe }
+    if (!coherenteRed(d, puntos[i])) return null
+    detalles.push(d)
+  }
+  return { ...out, jugadores, detalles }
 }
 
 const ALFABETO = 'abcdefghijkmnpqrstuvwxyz23456789'

@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest'
+import { migrarEstado } from './migracion'
+import { generarSeed } from './seed'
+import { VERSION_ESQUEMA } from './types'
+
+const AHORA = Date.parse('2026-12-04T12:00:00Z')
+
+describe('migración del store', () => {
+  it('un estado v1 (sin version/papelera/hitos) conserva todos sus datos', () => {
+    const { version: _v, papelera: _p, hitos: _h, onboarding: _o, ...v1 } = generarSeed(AHORA)
+    const m = migrarEstado(JSON.parse(JSON.stringify(v1)), AHORA)!
+    expect(m.version).toBe(VERSION_ESQUEMA)
+    expect(m.players).toEqual(v1.players)
+    expect(m.matches).toEqual(v1.matches)
+    expect(m.abiertos).toEqual(v1.abiertos)
+    expect(m.torneos).toEqual(v1.torneos)
+    expect(m.ligas).toEqual(v1.ligas)
+    expect(m.papelera).toEqual([])
+    expect(m.hitos.me?.ubicacion).toBe(true)
+  })
+  it('es idempotente con un estado actual', () => {
+    const s = generarSeed(AHORA)
+    expect(migrarEstado(s, AHORA)).toEqual(s)
+  })
+  it('purga la papelera caducada al cargar', () => {
+    const s = generarSeed(AHORA)
+    const m = s.matches[0]
+    const viejo = { id: `partido:${m.id}`, tipo: 'partido' as const, dato: m, por: 'me', eliminadoEn: new Date(AHORA - 25 * 3600000).toISOString() }
+    const nuevo = { ...viejo, id: 'partido:otro', eliminadoEn: new Date(AHORA - 3600000).toISOString() }
+    expect(migrarEstado({ ...s, papelera: [viejo, nuevo] }, AHORA)!.papelera.map((e) => e.id)).toEqual(['partido:otro'])
+  })
+  it('rechaza contenido irreconocible', () => {
+    for (const x of [null, 3, 'x', {}, { players: [] }]) expect(migrarEstado(x)).toBeNull()
+  })
+})

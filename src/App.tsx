@@ -17,6 +17,7 @@ import { EmitirConfig, EmitirPartido } from './pages/Emitir'
 import { VerDirecto } from './pages/VerDirecto'
 import { Perfil } from './pages/Perfil'
 import { JugadorPagina } from './pages/Jugador'
+import { Resumen } from './pages/Resumen'
 
 export function App() {
   const { pathname } = useLocation()
@@ -61,6 +62,7 @@ export function App() {
           <Route path="/directo/:id/emitir" element={<EmitirPartido />} />
           <Route path="/perfil" element={<Perfil />} />
           <Route path="/jugador/:id" element={<JugadorPagina />} />
+          <Route path="/partido/:id" element={<Resumen />} />
           <Route path="*" element={<Inicio />} />
         </Routes>
       </main>

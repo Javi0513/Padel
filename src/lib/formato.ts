@@ -29,3 +29,10 @@ export function nombrePareja(ids: readonly string[], players: Player[]) {
 export const aInputFecha = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 export const aInputHora = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 export const desdeInputs = (fecha: string, h: string) => new Date(`${fecha}T${h}:00`).toISOString()
+
+/** «Hugo M.»: nombre y inicial del primer apellido (sin «Tú»). */
+export const nombreAbreviado = (p?: Player) => {
+  if (!p) return '—'
+  const [n, a] = p.nombre.split(' ')
+  return a ? `${n} ${a[0]}.` : n
+}

@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Cabecera, Vacio } from '../components/Comunes'
+import { HojaDetallePunto } from '../components/HojaDetallePunto'
 import { CompartirDirecto } from '../components/CompartirDirecto'
 import { Icono } from '../components/Icono'
 import { Marcador } from '../components/Marcador'
 import { Tarjeta } from '../components/Tarjeta'
 import { useToast } from '../components/Toast'
+import type { DetallePunto, Lado } from '../data/types'
 import { crearDirecto, deshacerPuntoDirecto, eliminarDirecto, finalizarDirecto, sumarPuntoDirecto } from '../data/acciones'
 import { CLUBES } from '../data/seed'
 import { useStore } from '../data/store'
-import { nombrePareja, textoSets } from '../lib/formato'
-import { enlaceDirecto } from '../lib/directoMensajes'
+import { nombreAbreviado, nombrePareja, textoSets } from '../lib/formato'
+import { detallesParaRed, enlaceDirecto } from '../lib/directoMensajes'
 import { useEmision } from '../lib/directoP2P'
 import { reproducir } from '../lib/puntuacion'
 import { useYo } from '../hooks'
@@ -61,7 +63,15 @@ export function EmitirPartido() {
   const [sonido, setSonido] = useState(false)
   const nA = m ? nombrePareja(m.parejaA, players) : ''
   const nB = m ? nombrePareja(m.parejaB, players) : ''
-  const em = useEmision({ nombreA: nA || '-', nombreB: nB || '-', puntoOro: m?.directo?.puntoOro ?? false, puntos: m?.directo?.puntos ?? [] })
+  const [detallado, setDetallado] = useState(false)
+  const [pendiente, setPendiente] = useState<Lado | null>(null)
+  const ids = m ? [...m.parejaA, ...m.parejaB] : []
+  const puntos = m?.directo?.puntos ?? []
+  const detalles = detallesParaRed(ids, m?.directo?.detalles, puntos.length)
+  const em = useEmision({
+    nombreA: nA || '-', nombreB: nB || '-', puntoOro: m?.directo?.puntoOro ?? false, puntos,
+    ...(detalles ? { jugadores: ids.map((i) => nombreAbreviado(players.find((p) => p.id === i))), detalles } : {}),
+  })
 
   useEffect(() => {
     if (videoRef.current) videoRef.current.srcObject = em.stream
@@ -89,9 +99,13 @@ export function EmitirPartido() {
         {activo ? (
           <>
             <div className="botones-punto">
-              <button className="btn btn-punto" disabled={!!estado.ganador} onClick={() => sumarPuntoDirecto(m.id, 'A')}>+ Punto<small className="dark-text">{nA}</small></button>
-              <button className="btn btn-punto acento" disabled={!!estado.ganador} onClick={() => sumarPuntoDirecto(m.id, 'B')}>+ Punto<small style={{ color: 'inherit' }}>{nB}</small></button>
+              <button className="btn btn-punto" disabled={!!estado.ganador} onClick={() => (detallado ? setPendiente('A') : sumarPuntoDirecto(m.id, 'A'))}>+ Punto<small className="dark-text">{nA}</small></button>
+              <button className="btn btn-punto acento" disabled={!!estado.ganador} onClick={() => (detallado ? setPendiente('B') : sumarPuntoDirecto(m.id, 'B'))}>+ Punto<small style={{ color: 'inherit' }}>{nB}</small></button>
             </div>
+            <label className="fila-sep" style={{ cursor: 'pointer', minHeight: 44 }}>
+              <span><strong>Modo detallado</strong><br /><small>Al sumar un punto, anota quién y con qué golpe</small></span>
+              <input type="checkbox" role="switch" aria-label="Modo detallado" checked={detallado} onChange={(e) => setDetallado(e.target.checked)} style={{ width: 22, minHeight: 22 }} />
+            </label>
             <div className="fila-botones">
               <button className="btn sec" disabled={m.directo.puntos.length === 0} onClick={() => deshacerPuntoDirecto(m.id)}><Icono n="undo" size={18} /> Deshacer</button>
             </div>
@@ -122,12 +136,22 @@ export function EmitirPartido() {
               em.parar()
               finalizarDirecto(m.id)
               toast(estado.ganador ? 'Partido guardado y niveles actualizados' : 'Partido cerrado')
-              nav('/directo')
+              nav(`/partido/${m.id}`, { replace: true })
             }}>{estado.ganador ? 'Terminar y guardar' : 'Terminar partido'}</button>
             {m.directo.puntos.length === 0 && <button className="btn peligro" onClick={() => { em.parar(); eliminarDirecto(m.id); nav('/directo') }}>Cancelar partido</button>}
           </>
         ) : (
-          <Tarjeta><strong>Partido guardado: {textoSets(m.sets)}</strong></Tarjeta>
+          <Tarjeta><strong>Partido guardado: {textoSets(m.sets)}</strong><Link className="btn sec" to={`/partido/${m.id}`}>Ver resumen</Link></Tarjeta>
+        )}
+        {pendiente && (
+          <HojaDetallePunto
+            lado={pendiente}
+            nombrePareja={pendiente === 'A' ? nA : nB}
+            ganan={(pendiente === 'A' ? m.parejaA : m.parejaB).map((i) => players.find((p) => p.id === i)!)}
+            pierden={(pendiente === 'A' ? m.parejaB : m.parejaA).map((i) => players.find((p) => p.id === i)!)}
+            onCerrar={() => setPendiente(null)}
+            onElegir={(d: DetallePunto | null) => { sumarPuntoDirecto(m.id, pendiente, d); setPendiente(null) }}
+          />
         )}
       </div>
     </>
