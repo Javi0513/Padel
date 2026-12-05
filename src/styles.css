@@ -598,3 +598,19 @@ a.btn.deshabilitado { opacity: 0.45; pointer-events: none; }
 .sin-clasificar { border-top: 1px solid var(--border); padding-top: 8px; }
 .sin-clasificar summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
 .solicitud .fila-texto strong { white-space: normal; overflow: visible; }
+
+/* Torneos sociales (americano, mexicano, rey de la pista) */
+.pista-partido { display: flex; flex-direction: column; background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; width: 100%; text-align: left; cursor: pointer; padding: 0; color: var(--text); transition: border-color var(--t); }
+.pista-partido:hover:not(:disabled) { border-color: var(--border-strong); }
+.pista-partido:disabled { cursor: default; }
+.pista-num { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-text); padding: 6px 10px 0; }
+.pista-lado { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; font-size: 14px; min-height: 40px; align-items: center; }
+.pista-lado + .pista-lado { border-top: 1px solid var(--border); }
+.pista-lado.gana { font-weight: 700; background: var(--accent-soft); }
+.pista-lado em { font-style: normal; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.descansan { font-size: 13.5px; color: var(--text-2); }
+.podio { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.podio li { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 8px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+.podio li.podio-1 { border-color: var(--neon); box-shadow: 0 0 18px var(--neon-glow); }
+.podio-pos { font-family: var(--font-display); font-style: italic; font-weight: 800; font-size: 26px; color: var(--accent-text); }
+details > summary { cursor: pointer; font-weight: 600; min-height: 36px; display: flex; align-items: center; }

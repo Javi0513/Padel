@@ -3,14 +3,16 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { Cabecera, Hoja, HojaConfirmar, Vacio } from '../components/Comunes'
 import { EntradaSets } from '../components/EntradaSets'
 import { Tarjeta } from '../components/Tarjeta'
+import { TorneoSocial } from '../components/TorneoSocial'
 import { useToast } from '../components/Toast'
-import { cancelarInscripcion, inscribirPareja, inscribirSuelto, iniciarTorneo, registrarResultadoTorneo } from '../data/acciones'
+import { cancelarInscripcion, inscribirJugador, inscribirPareja, inscribirSuelto, iniciarTorneo, quitarInscrito, registrarResultadoTorneo } from '../data/acciones'
 import { useStore } from '../data/store'
 import { useEliminar, usePlayerMap, useYo } from '../hooks'
 import { calcularClasificacion } from '../lib/clasificacion'
-import { fechaCorta, nombrePareja, textoSets } from '../lib/formato'
+import { fechaCorta, nombreCorto, nombrePareja, textoSets } from '../lib/formato'
 import { formatoNivel } from '../lib/nivel'
 import { campeon, nombreRonda } from '../lib/torneo'
+import { NOMBRE_FORMATO, esFormatoSocial, maxParticipantes, pistasEfectivas, validarParticipantes } from '../lib/formatosSociales'
 import type { PartidoTorneo, Tournament } from '../data/types'
 
 export function TorneoDetalle() {
@@ -25,6 +27,7 @@ function TorneoVista({ id }: { id?: string }) {
   const toast = useToast()
   const [editando, setEditando] = useState<PartidoTorneo | null>(null)
   const [inscribir, setInscribir] = useState(false)
+  const [anadir, setAnadir] = useState(false)
   const [confirmarElim, setConfirmarElim] = useState(false)
   const eliminar = useEliminar()
   const nav = useNavigate()
@@ -36,6 +39,12 @@ function TorneoVista({ id }: { id?: string }) {
     const p = t.parejas.find((x) => x.id === pid)
     return p ? nombrePareja(p.jugadores, players) : null
   }
+  const social = esFormatoSocial(t.formato)
+  const individual = t.formato === 'americano' || t.formato === 'mexicano'
+  const jugadoresInscritos = [...t.sueltos, ...t.parejas.flatMap((p) => p.jugadores)]
+  const nombreSocial = (pid: string) => (individual ? nombreCorto(players.find((p) => p.id === pid)) : (nombreP(pid) ?? pid))
+  const nParticipantes = individual ? jugadoresInscritos.length : t.parejas.length + Math.floor(t.sueltos.length / 2)
+  const errorSocial = social && t.configSocial ? validarParticipantes(t.formato as 'americano', t.configSocial, nParticipantes) : null
   const yoInscrito = t.sueltos.includes(yo.id) || t.parejas.some((p) => p.jugadores.includes(yo.id))
   const ganadorFinal = t.formato === 'eliminatoria' ? campeon(t.partidos) : null
 
@@ -44,28 +53,35 @@ function TorneoVista({ id }: { id?: string }) {
       <Cabecera titulo={t.nombre} atras="/torneos" />
       <div className="pagina">
         <Tarjeta>
-          <div className="fila-sep"><span className="etiqueta">{t.formato === 'eliminatoria' ? 'Eliminatoria' : 'Liguilla'}</span>
+          <div className="fila-sep"><span className="etiqueta">{NOMBRE_FORMATO[t.formato]}</span>
             <span className={`etiqueta${t.estado === 'finalizado' ? ' amarilla' : ''}`}>{t.estado === 'inscripcion' ? 'Inscripción abierta' : t.estado === 'en_curso' ? 'En curso' : 'Finalizado'}</span></div>
           <small>{fechaCorta(t.fecha)} · {t.club}</small>
           <small>Nivel {formatoNivel(t.nivelMin)}–{formatoNivel(t.nivelMax)}</small>
+          {t.configSocial && <small>{t.configSocial.pistas} {t.configSocial.pistas === 1 ? 'pista' : 'pistas'} · partidos a {t.configSocial.puntos} puntos · {t.configSocial.rondas} rondas</small>}
           {ganadorFinal && <strong>Campeones: {nombreP(ganadorFinal)}</strong>}
         </Tarjeta>
 
         {t.estado === 'inscripcion' && (
           <>
-            <Tarjeta titulo={`Inscritos (${t.parejas.length} parejas, ${t.sueltos.length} sueltos)`}>
+            <Tarjeta titulo={individual ? `Inscritos (${t.sueltos.length} jugadores)` : `Inscritos (${t.parejas.length} parejas, ${t.sueltos.length} sueltos)`}>
               {t.parejas.length + t.sueltos.length === 0 && <Vacio>Nadie inscrito todavía.</Vacio>}
               <div className="lista">
                 {t.parejas.map((p) => (
                   <div className="fila" key={p.id}><div className="fila-main"><span className="fila-texto"><strong>{nombrePareja(p.jugadores, players)}</strong><small>Nivel medio {formatoNivel(p.nivel)}</small></span></div></div>
                 ))}
                 {t.sueltos.map((s) => (
-                  <div className="fila" key={s}><div className="fila-main"><span className="fila-texto"><strong>{pm.get(s)?.nombre}</strong><small>Jugador suelto · nivel {formatoNivel(pm.get(s)!.nivel)}</small></span></div></div>
+                  <div className="fila" key={s}><div className="fila-main"><span className="fila-texto"><strong>{pm.get(s)?.nombre}</strong><small>{individual ? 'Jugador' : 'Jugador suelto'} · nivel {formatoNivel(pm.get(s)!.nivel)}</small></span>{individual && <button className="btn peq sec" onClick={() => quitarInscrito(t.id, s)} aria-label={`Quitar a ${pm.get(s)?.nombre}`}>Quitar</button>}</div></div>
                 ))}
               </div>
             </Tarjeta>
             <div className="fila-botones">
-              {yoInscrito ? (
+              {individual ? (
+                <>
+                  {!yoInscrito && <button className="btn" onClick={() => { inscribirSuelto(t.id); toast('Te has inscrito') }}>Inscribirme</button>}
+                  {yoInscrito && <button className="btn sec" onClick={() => { cancelarInscripcion(t.id); toast('Inscripción cancelada') }}>Cancelar mi inscripción</button>}
+                  <button className="btn sec" onClick={() => setAnadir(true)}>Añadir jugador</button>
+                </>
+              ) : yoInscrito ? (
                 <button className="btn sec" onClick={() => { cancelarInscripcion(t.id); toast('Inscripción cancelada') }}>Cancelar mi inscripción</button>
               ) : (
                 <>
@@ -77,11 +93,21 @@ function TorneoVista({ id }: { id?: string }) {
             <button className="btn acento" onClick={() => {
               iniciarTorneo(t.id)
               toast('Torneo iniciado: sueltos emparejados')
-            }} disabled={t.parejas.length + Math.floor(t.sueltos.length / 2) < 2}>Cerrar inscripción e iniciar torneo</button>
+            }} disabled={social ? !!errorSocial : nParticipantes < 2}>Cerrar inscripción e iniciar torneo</button>
+            {social && t.configSocial && (
+              <small role={errorSocial ? 'alert' : undefined}>
+                {errorSocial ?? (() => {
+                  const pistas = pistasEfectivas(t.formato as 'americano', t.configSocial, nParticipantes)
+                  const juegan = pistas * (individual ? 4 : 2)
+                  return `${nParticipantes} ${individual ? 'jugadores' : 'parejas'} en ${pistas} ${pistas === 1 ? 'pista' : 'pistas'}${nParticipantes > juegan ? ` · descansan ${nParticipantes - juegan} por ronda, por turnos` : ''}. Máximo ${maxParticipantes(t.formato as 'americano', t.configSocial.pistas)}.`
+                })()}
+              </small>
+            )}
             <small>Prototipo: el organizador cierra la inscripción desde aquí. Los jugadores sueltos se emparejan por nivel (el más alto con el más bajo).</small>
           </>
         )}
 
+        {t.estado !== 'inscripcion' && social && <TorneoSocial t={t} nombre={nombreSocial} />}
         {t.estado !== 'inscripcion' && t.formato === 'eliminatoria' && <Cuadro t={t} nombreP={nombreP} onElegir={setEditando} />}
         {t.estado !== 'inscripcion' && t.formato === 'liguilla' && <Liguilla t={t} nombreP={nombreP} onElegir={setEditando} />}
         {t.creador === yo.id && <button className="btn peligro" onClick={() => setConfirmarElim(true)}>Eliminar torneo</button>}
@@ -96,6 +122,7 @@ function TorneoVista({ id }: { id?: string }) {
           onCerrar={() => setConfirmarElim(false)}
         />
       )}
+      {anadir && <AnadirJugador t={t} onCerrar={() => setAnadir(false)} />}
       {inscribir && <ElegirCompanero t={t} onCerrar={() => setInscribir(false)} />}
       {editando && editando.a && editando.b && (
         <Hoja titulo="Resultado del partido" onCerrar={() => setEditando(null)}>
@@ -125,6 +152,22 @@ function ElegirCompanero({ t, onCerrar }: { t: Tournament; onCerrar: () => void 
           {libres.map((p) => <option key={p.id} value={p.id}>{p.nombre} · {formatoNivel(p.nivel)}</option>)}
         </select></label>
       <button className="btn" disabled={!c} onClick={() => { inscribirPareja(t.id, c); toast('Pareja inscrita'); onCerrar() }}>Inscribir pareja</button>
+    </Hoja>
+  )
+}
+
+function AnadirJugador({ t, onCerrar }: { t: Tournament; onCerrar: () => void }) {
+  const { players } = useStore()
+  const toast = useToast()
+  const libres = players.filter((p) => !t.sueltos.includes(p.id))
+  const [c, setC] = useState(libres[0]?.id ?? '')
+  return (
+    <Hoja titulo="Añadir jugador" onCerrar={onCerrar}>
+      <label className="campo"><span>Jugador</span>
+        <select value={c} onChange={(e) => setC(e.target.value)}>
+          {libres.map((p) => <option key={p.id} value={p.id}>{p.nombre} · {formatoNivel(p.nivel)}</option>)}
+        </select></label>
+      <button className="btn" disabled={!c} onClick={() => { inscribirJugador(t.id, c); toast('Jugador inscrito'); onCerrar() }}>Añadir</button>
     </Hoja>
   )
 }

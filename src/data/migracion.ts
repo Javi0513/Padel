@@ -1,7 +1,19 @@
 import { franjasDesdeTexto } from '../lib/compatibilidad'
 import { fiabilidadJugador } from '../lib/fiabilidad'
 import { purgar } from '../lib/papelera'
-import { VERSION_ESQUEMA, type AppState, type Match } from './types'
+import { FORMATOS, configSocialPorDefecto, esFormatoSocial } from '../lib/formatosSociales'
+import { VERSION_ESQUEMA, type AppState, type Match, type Tournament } from './types'
+
+function migrarTorneo(t: Tournament): Tournament {
+  const formato = FORMATOS.includes(t.formato) ? t.formato : 'liguilla'
+  if (!esFormatoSocial(formato)) return { ...t, formato }
+  return {
+    ...t,
+    formato,
+    configSocial: { ...configSocialPorDefecto(formato), ...t.configSocial },
+    rondasSociales: Array.isArray(t.rondasSociales) ? t.rondasSociales : [],
+  }
+}
 
 /**
  * Convierte lo guardado en localStorage (cualquier versión anterior) al esquema actual sin perder datos.
@@ -9,6 +21,8 @@ import { VERSION_ESQUEMA, type AppState, type Match } from './types'
  * v2: + version, papelera, hitos, onboarding. Además purga lo que lleve más de 24 h en la papelera.
  * v3: jugadores con `franjas` (rejilla de disponibilidad, derivada del texto, que queda como nota) y `fiabilidad` (calculada con sus partidos competitivos).
  *     Los partidos sin `tipo` se tratan como competitivos y los abiertos nuevos campos son opcionales.
+ * v4: torneos con formatos sociales (americano, mexicano, rey de la pista): `configSocial`, `rondasSociales`, `participantesSociales`.
+ *     Los torneos antiguos no cambian; se normaliza un formato desconocido a liguilla y se completan los ajustes sociales que falten.
  * Devuelve null si el contenido no es un estado reconocible.
  */
 export function migrarEstado(raw: unknown, ahora = Date.now()): AppState | null {
@@ -28,7 +42,7 @@ export function migrarEstado(raw: unknown, ahora = Date.now()): AppState | null 
     })),
     matches: o.matches,
     abiertos: Array.isArray(o.abiertos) ? o.abiertos : [],
-    torneos: Array.isArray(o.torneos) ? o.torneos : [],
+    torneos: Array.isArray(o.torneos) ? o.torneos.map(migrarTorneo) : [],
     ligas: Array.isArray(o.ligas) ? o.ligas : [],
     papelera: Array.isArray(o.papelera) ? o.papelera : [],
     hitos,

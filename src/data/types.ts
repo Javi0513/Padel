@@ -101,7 +101,36 @@ export interface PartidoTorneo {
   bye?: boolean
 }
 
-export type FormatoTorneo = 'eliminatoria' | 'liguilla'
+export type FormatoTorneo = 'eliminatoria' | 'liguilla' | 'americano' | 'mexicano' | 'rey'
+export type FormatoSocial = 'americano' | 'mexicano' | 'rey'
+
+/** Ajustes de los formatos sociales con varias pistas. */
+export interface ConfigSocial {
+  /** Pistas disponibles (1..N) */
+  pistas: number
+  /** Puntos por partido (16, 21, 24, 32…): referencia para el resultado */
+  puntos: number
+  /** Rondas previstas */
+  rondas: number
+  /** Mexicano: la primera ronda se agrupa por nivel en vez de al azar */
+  primeraPorNivel?: boolean
+}
+
+/** Partido de una ronda social. En americano/mexicano `a` y `b` son 2 jugadores; en rey, 1 pareja fija. */
+export interface PartidoSocial {
+  pista: number
+  a: string[]
+  b: string[]
+  pa: number | null
+  pb: number | null
+}
+
+export interface RondaSocial {
+  numero: number
+  partidos: PartidoSocial[]
+  /** Participantes que descansan en la ronda */
+  descansan: string[]
+}
 export type EstadoTorneo = 'inscripcion' | 'en_curso' | 'finalizado'
 
 export interface Tournament {
@@ -118,6 +147,14 @@ export interface Tournament {
   parejas: Pareja[]
   sueltos: string[]
   partidos: PartidoTorneo[]
+  /** Solo formatos sociales: ajustes elegidos al crear el torneo */
+  configSocial?: ConfigSocial
+  /** Solo formatos sociales: rondas generadas hasta ahora */
+  rondasSociales?: RondaSocial[]
+  /** Solo formatos sociales: jugadores (americano/mexicano) o parejas (rey) que participan */
+  participantesSociales?: string[]
+  /** Semilla para que el sorteo de rondas sea reproducible */
+  semillaSocial?: number
 }
 
 export interface Equipo {
@@ -163,7 +200,7 @@ export interface EstadoOnboarding {
   celebrado?: boolean
 }
 
-export const VERSION_ESQUEMA = 3
+export const VERSION_ESQUEMA = 4
 
 export interface AppState {
   /** Versión del esquema guardado (ver migrarEstado) */
