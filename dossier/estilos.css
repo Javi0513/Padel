@@ -1,0 +1,90 @@
+@page { size: A4; margin: 0 }
+* { box-sizing: border-box; margin: 0; padding: 0 }
+html, body { background: #fff }
+body { font-family: "Liberation Sans", Arial, Helvetica, sans-serif; color: #1a1d21; font-size: 9.6pt; line-height: 1.42; -webkit-print-color-adjust: exact; print-color-adjust: exact }
+:root { --verde: #3FA21A; --neon: #A6F800; --negro: #050605; --gris: #4a5058; --caja: #EEF1F6 }
+.pagina { position: relative; width: 210mm; height: 297mm; overflow: hidden; page-break-after: always; break-after: page; background: #fff }
+.pagina:last-child { page-break-after: auto; break-after: auto }
+
+/* Portada */
+.portada { background: var(--negro); color: #fff }
+.portada .logo { position: absolute; left: 14mm; top: 11mm; width: 112mm; height: 112mm; object-fit: cover }
+.portada .bloque { position: absolute; left: 18mm; right: 18mm; top: 119mm }
+.portada .rotulo { color: var(--neon); font-size: 8pt; font-weight: 700; letter-spacing: .09em; text-transform: uppercase }
+.portada h1 { font-size: 27pt; line-height: 1.18; margin-top: 8mm; font-weight: 700; color: #fff }
+.portada .icono { position: absolute; right: 0; top: 4mm; width: 34mm; height: 34mm; border-radius: 7mm }
+.portada .desc { margin-top: 14mm; width: 148mm; color: #d7dbe0; font-size: 10pt; line-height: 1.55 }
+.portada .barra { width: 131mm; height: 1.7mm; background: var(--neon); border-radius: 1mm; margin-top: 1mm }
+.portada .linea { margin-top: 4.5mm; font-size: 10pt; color: #fff }
+.portada .linea b { color: var(--neon) }
+.portada .datos { position: absolute; left: 18mm; right: 18mm; top: 249mm; display: flex; font-size: 8pt }
+.portada .datos div:nth-child(1) { width: 54mm } .portada .datos div:nth-child(2) { width: 42mm } .portada .datos div:nth-child(3) { width: 42mm }
+.portada .datos b { display: block; color: #fff; margin-bottom: 4mm }
+.portada .datos span { color: #c4c9cf }
+
+/* Cabecera y pie */
+.cab { position: absolute; left: 0; top: 0; width: 100%; height: 15mm; background: #000; display: flex; align-items: center }
+.cab::before { content: ""; position: absolute; left: 0; top: 0; width: 1.6mm; height: 100%; background: var(--verde) }
+.cab img { height: 15mm; width: 15mm; object-fit: cover; margin-left: 2mm; background: #000 }
+.cab .t1 { color: #7fe04a; font-size: 7.6pt; font-weight: 700; letter-spacing: .06em; margin-left: 9mm }
+.cab .t2 { margin-left: auto; margin-right: 12mm; color: #fff; font-size: 7.4pt }
+.pie { position: absolute; left: 16mm; right: 16mm; bottom: 8mm; border-top: .3mm solid #cfd4da; padding-top: 2.4mm; display: flex; justify-content: space-between; color: #8a9097; font-size: 7pt }
+.cont { position: absolute; left: 16mm; right: 16mm; top: 22mm; bottom: 15mm }
+
+.seccion { color: var(--verde); font-size: 7pt; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-top: 2mm }
+h2 { font-size: 20pt; line-height: 1.15; margin-top: 6.5mm; font-weight: 700; color: #000 }
+.entradilla { color: #2f343a; font-size: 10.4pt; line-height: 1.55; margin-top: 3mm }
+h3 { color: var(--verde); font-size: 7.4pt; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin: 4.5mm 0 1.8mm }
+ul { list-style: none }
+li { position: relative; padding-left: 4.2mm; margin-bottom: 1.5mm; font-size: 8.6pt; line-height: 1.38 }
+li::before { content: ""; position: absolute; left: .8mm; top: 1.6mm; width: 1.1mm; height: 1.1mm; border-radius: 50%; background: #1a1d21 }
+.cols { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8mm; margin-top: 4mm }
+.cols h3:first-child { margin-top: 0 }
+.nuevo { display: inline-block; background: #6fe03a; color: #0a1a05; font-size: 6pt; font-weight: 700; padding: .5mm 2.4mm; border-radius: 3mm; letter-spacing: .04em; vertical-align: 1px; margin-left: 1mm }
+.prop { display: inline-block; background: #fff3c4; color: #6b4e00; font-size: 6.4pt; font-weight: 700; padding: .6mm 2.6mm; border-radius: 3mm; letter-spacing: .05em }
+
+.cajas { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm 5mm; margin-top: 5mm }
+.caja { background: var(--caja); border-top: .9mm solid var(--verde); padding: 3.4mm 5mm 3.6mm; height: 28mm }
+.caja b { display: block; font-size: 9.6pt; margin-bottom: 1.8mm }
+.caja p { font-size: 8.3pt; color: #3a4047; line-height: 1.45 }
+.dest { background: var(--caja); border-left: 1mm solid var(--verde); padding: 4mm 5mm; margin-top: 5mm }
+.dest > b { display: block; font-size: 9.2pt; margin-bottom: 1.6mm }
+.dest p, .dest li { font-size: 8.5pt; color: #2f343a }
+
+.fotos { display: grid; gap: 3.2mm; margin-top: 5mm; align-items: start }
+.fotos.c4 { grid-template-columns: repeat(4, 1fr) }
+.fotos.c3 { grid-template-columns: repeat(3, 1fr) }
+.fotos figure { text-align: center }
+.fotos img { width: 100%; display: block; border-radius: 3.2mm; object-fit: cover; object-position: top; background: #0a0f0a }
+.fotos img { height: auto }
+.fotos.corto img { height: 64mm }
+.fotos img.contener { height: 88.7mm; object-fit: contain; object-position: center }
+.fotos.c4 { gap: 4mm; margin-top: 7mm }
+.fotos figcaption { color: #6b7178; font-size: 7.2pt; margin-top: 1.8mm }
+
+.indice { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5mm 5mm; margin-top: 5mm }
+.indice div { border-top: .3mm solid #cfd4da; padding-top: 1.6mm }
+.indice i { font-style: normal; color: var(--verde); font-weight: 700; font-size: 8pt; display: block }
+.indice b { font-size: 8.8pt; display: block }
+.indice span { font-size: 7.8pt; color: #4a5058; line-height: 1.3 }
+
+table { width: 100%; border-collapse: collapse; margin-top: 5mm; font-size: 8.4pt }
+th { text-align: left; color: var(--verde); font-size: 7.4pt; letter-spacing: .07em; text-transform: uppercase; padding: 2mm 3mm; border-bottom: .4mm solid var(--verde) }
+td { padding: 2.7mm 3mm; border-bottom: .25mm solid #dde1e6; vertical-align: top; line-height: 1.38 }
+td:first-child { font-weight: 700; white-space: nowrap }
+tr.palazo td { background: #f0f9ea }
+td.pz { color: #2a7a0f; font-weight: 700 }
+.pasos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; margin-top: 3mm }
+.paso { display: flex; gap: 2.5mm } .paso i { font-style: normal; color: var(--verde); font-size: 19pt; font-weight: 700; line-height: 1 }
+.paso b { font-size: 8.6pt; display: block } .paso span { font-size: 7.8pt; color: #3a4047; line-height: 1.35; display: block }
+.planes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4.5mm; margin-top: 4mm }
+.plan { background: var(--caja); border-top: .9mm solid var(--verde); padding: 4mm; height: 52mm }
+.plan.neg { background: #101512; color: #fff; border-top-color: var(--neon) }
+.plan small { display: block; font-size: 6.4pt; letter-spacing: .08em; font-weight: 700; text-transform: uppercase }
+.plan h4 { font-size: 10.6pt; margin: 2mm 0 1.5mm } .plan .pr { font-size: 15pt; font-weight: 700 } .plan.neg .pr { color: var(--neon) }
+.plan .sub { font-size: 7pt; color: #6b7178; margin-bottom: 2mm } .plan.neg .sub { color: #aab0b6 }
+.plan li { font-size: 7.6pt; margin-bottom: 1mm } .plan.neg li::before { background: #fff }
+.banda { background: #101512; color: #fff; border-left: 1mm solid var(--neon); padding: 4mm 5mm; display: flex; align-items: center; margin-top: 4mm }
+.banda small { display: block; color: var(--neon); font-size: 6.6pt; font-weight: 700; letter-spacing: .08em; margin-bottom: 1mm }
+.banda div:nth-child(1) { width: 98mm } .banda b { font-size: 9pt }
+.sepa { border-top: .3mm solid #cfd4da; margin-top: 4mm; padding-top: 2mm }

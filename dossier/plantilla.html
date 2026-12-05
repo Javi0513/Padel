@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Dossier de producto - Palazo</title>
+<link rel="stylesheet" href="estilos.css"></head><body>
+<!-- Variables: FECHA, MES y VERSION entre llaves dobles; CAB y PIE (cabecera y pie con numeración) los rellena generar.mjs (cabecera y pie con numeración). -->
+
+<!-- 1. PORTADA -->
+<section class="pagina portada">
+  <img class="logo" src="assets/logo-javiai.webp" alt="JaviAI">
+  <div class="bloque">
+    <div class="rotulo">Dossier de producto · Temporada 2026-27</div>
+    <h1>Palazo<br>Tu pádel, en una app</h1>
+    <img class="icono" src="assets/icono-palazo.png" alt="Palazo">
+    <p class="desc">La app para jugadores de pádel: encuentra partido a tu nivel, marca el partido en directo con vídeo, consulta tus estadísticas y organiza torneos y ligas. Y para que familia y amigos sigan el partido desde casa con un simple enlace.</p>
+    <div class="barra"></div>
+    <p class="linea"><b>Contacto:</b> javiai322026@gmail.com</p>
+    <p class="linea"><b>Disponible en:</b> javi0513.github.io/Padel (iPhone, Android y ordenador)</p>
+  </div>
+  <div class="datos">
+    <div><b>Producto</b><span>javi0513.github.io/Padel</span></div>
+    <div><b>Fecha</b><span>{{FECHA}}</span></div>
+    <div><b>Versión de la app</b><span>{{VERSION}}</span></div>
+    <div><b>Preparado por</b><span>JAVI AI</span></div>
+  </div>
+</section>
+
+<!-- 2. QUÉ ES -->
+<section class="pagina">{{CAB}}
+  <div class="cont">
+    <div class="seccion">Qué es</div>
+    <h2>Una sola app para todo tu pádel</h2>
+    <p class="entradilla">Palazo sustituye al grupo de WhatsApp, la libreta de resultados y las hojas de cálculo del torneo. Encuentras jugadores y partidos cerca de ti, apuntas el marcador en directo (con vídeo si quieres), ves tus estadísticas y tu nivel (con su fiabilidad), y organizas torneos y ligas. Todo desde el móvil, sin instalar nada: es una app web (PWA) que funciona en iPhone, Android y ordenador.</p>
+    <div class="cajas">
+      <div class="caja"><b>Para jugadores</b><p>Encuentra partido a tu nivel, con emparejamiento equilibrado y probabilidad de victoria. Tu nivel (1.0–7.0) arranca con un cuestionario de 8 preguntas y se ajusta con cada partido competitivo. Tienes estadísticas, golpes, rankings y ficha pública.</p></div>
+      <div class="caja"><b>Para organizadores de torneos y ligas</b><p>Crea eliminatorias con cabezas de serie y byes, o liguillas, abre la inscripción (con pareja o suelto) y sigue el cuadro y la clasificación en la misma app.</p></div>
+      <div class="caja"><b>Para familias y amigos que siguen el partido</b><p>Reciben un enlace o un QR y ven el marcador (y el vídeo) en directo desde su móvil, sin cuenta y sin instalar nada.</p></div>
+      <div class="caja"><b>Para clubes</b><p>Una forma moderna de animar a los socios: partidos abiertos, torneos y ligas con cuadro visual y marcador estilo TV para los partidos importantes.</p></div>
+    </div>
+    <div class="fotos c4 corto">
+      <figure><img src="capturas/inicio.jpg"><figcaption>Pantalla de Inicio</figcaption></figure>
+      <figure><img src="capturas/jugar-cerca.jpg"><figcaption>Jugar: Cerca de ti</figcaption></figure>
+      <figure><img src="capturas/emitir-marcador.jpg"><figcaption>Directo: marcador</figcaption></figure>
+      <figure><img src="capturas/perfil.jpg"><figcaption>Perfil</figcaption></figure>
+    </div>
+    <div class="indice">
+      <div><i>3</i><b>Jugar</b><span>Cerca de ti, partidos abiertos y emparejamiento.</span></div>
+      <div><i>4</i><b>Tu nivel y rankings</b><span>Cuestionario, fiabilidad, amistosos y rankings.</span></div>
+      <div><i>5</i><b>El día de partido</b><span>Marcador, vídeo en directo, QR y golpes.</span></div>
+      <div><i>6</i><b>Análisis</b><span>Estadísticas, resumen, MVP e imagen para compartir.</span></div>
+      <div><i>7</i><b>Competición</b><span>Torneos, ligas, cuadro y clasificación.</span></div>
+      <div><i>8</i><b>Cuenta y seguridad</b><span>Registro, primeros pasos, papelera y datos.</span></div>
+      <div><i>9</i><b>Por qué Palazo</b><span>Comparativa con otras apps de pádel.</span></div>
+      <div><i>10</i><b>Lo que viene</b><span>Hoja de ruta, planes (propuesta) y contacto.</span></div>
+    </div>
+  </div>{{PIE}}
+</section>
+
+<!-- 3. JUGAR -->
+<section class="pagina">{{CAB}}
+  <div class="cont">
+    <div class="seccion">Jugar</div>
+    <h2>Encuentra partido a tu nivel</h2>
+    <p class="entradilla">Palazo te enseña quién juega cerca de ti, qué partidos abiertos tienen hueco y cómo formar parejas equilibradas, para que cada partido sea igualado y divertido.</p>
+    <div class="cols">
+      <div>
+        <h3>Cerca de ti</h3>
+        <ul>
+          <li>Jugadores por distancia, nivel o compatibilidad, con filtro de radio (5, 10, 25 o 50 km) y de nivel mínimo y máximo.</li>
+          <li><b>Compatibilidad</b> <span class="nuevo">NUEVO</span>: un porcentaje que combina nivel, distancia, <b>horarios en común</b> y <b>lado de la pista</b> (drive con revés), con etiquetas «Compañero ideal» y «Rival ideal».</li>
+          <li>Filtra por <b>día y franja</b> de disponibilidad (mañana, mediodía, tarde, noche) e invita con un toque.</li>
+        </ul>
+        <h3>Emparejamiento equilibrado</h3>
+        <ul>
+          <li>Elige cuatro jugadores y pulsa «Sugerir»: Palazo propone las parejas más igualadas, con el nivel medio y la <b>probabilidad de victoria</b> de cada lado.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Partidos abiertos</h3>
+        <ul>
+          <li>Crea un partido con fecha, club, rango de nivel, <b>duración</b> y <b>precio de la pista</b> <span class="nuevo">NUEVO</span>: la app calcula lo que paga <b>cada persona</b> (total entre 4).</li>
+          <li>Elige si es <b>amistoso o competitivo</b> <span class="nuevo">NUEVO</span> y filtra la lista por tipo, fecha, distancia o por los que caben en tu nivel.</li>
+          <li>Si tu nivel cae dentro del rango, «Apuntarme»; si queda fuera, <b>solicitas plaza</b> <span class="nuevo">NUEVO</span> y el creador acepta o rechaza desde el detalle del partido.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="fotos c4 alto">
+      <figure><img src="capturas/jugar-cerca.jpg"><figcaption>Compatibilidad <span class="nuevo">NUEVO</span></figcaption></figure>
+      <figure><img src="capturas/jugar-abiertos.jpg"><figcaption>Partidos abiertos <span class="nuevo">NUEVO</span></figcaption></figure>
+      <figure><img src="capturas/abierto-detalle.jpg"><figcaption>Detalle del partido <span class="nuevo">NUEVO</span></figcaption></figure>
+      <figure><img src="capturas/abierto-crear.jpg"><figcaption>Crear partido <span class="nuevo">NUEVO</span></figcaption></figure>
+    </div>
+    <div class="dest"><b>Para el jugador</b><p>Dejas de organizar partidos por mensajes sueltos: ves quién está libre, cuándo y en qué lado juega, a qué nivel, cuánto cuesta la pista por persona y qué pareja hace el partido más igualado.</p></div>
+  </div>{{PIE}}
+</section>
+
+<!-- 4. TU NIVEL Y RANKINGS -->
+<section class="pagina">{{CAB}}
+  <div class="cont">
+    <div class="seccion">Tu nivel</div>
+    <h2>Nivel fiable y rankings</h2>
+    <p class="entradilla">Tu nivel (de 1.0 a 7.0) empieza con un cuestionario y se afina con tus partidos competitivos. La app te dice cuánto puede fiarse de ese nivel y te coloca en los rankings de tu ciudad y tu club.</p>
+    <div class="cols">
+      <div>
+        <h3>Cuestionario de nivel <span class="nuevo">NUEVO</span></h3>
+        <ul>
+          <li><b>8 preguntas</b>, una por pantalla, al registrarte: años y frecuencia de juego, competición, bandeja y víbora, salida de pared, red, torneos y otros deportes de raqueta.</li>
+          <li>Te da un nivel inicial con su <b>rango</b> (de Iniciación a Competición) y puedes cambiar tus respuestas antes de crear la cuenta.</li>
+          <li>Puedes <b>rehacerlo</b> desde el Perfil mientras tengas menos de 5 partidos competitivos.</li>
+        </ul>
+        <h3>Fiabilidad del nivel <span class="nuevo">NUEVO</span></h3>
+        <ul>
+          <li>Indicador de 0 a 100 % (Baja, Media o Alta) en tu perfil y en tu ficha pública, con la ayuda «¿Cómo funciona el nivel?».</li>
+          <li>Sube con tus partidos competitivos y, un poco, con la variedad de rivales.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Amistoso o competitivo <span class="nuevo">NUEVO</span></h3>
+        <ul>
+          <li>Solo los partidos <b>competitivos</b> cambian tu nivel y tu fiabilidad; los amistosos no.</li>
+          <li>Con fiabilidad baja tu nivel se mueve más tras cada partido; con fiabilidad alta se mueve poco y con más precisión (sistema Elo).</li>
+        </ul>
+        <h3>Rankings por nivel <span class="nuevo">NUEVO</span></h3>
+        <ul>
+          <li>Ranking <b>global</b>, por <b>ciudad</b> y por <b>club</b> (donde has jugado al menos 2 partidos).</li>
+          <li>Te dice tu puesto y cuántos puntos de nivel te faltan para subir uno.</li>
+          <li>Se entra con una fiabilidad del 30 %; el resto aparece como «sin clasificar».</li>
+        </ul>
+      </div>
+    </div>
+    <div class="fotos c4 alto">
+      <figure><img src="capturas/registro-cuestionario.jpg"><figcaption>Cuestionario de nivel <span class="nuevo">NUEVO</span></figcaption></figure>
+      <figure><img src="capturas/registro-nivel.jpg"><figcaption>Tu nivel inicial <span class="nuevo">NUEVO</span></figcaption></figure>
+      <figure><img src="capturas/perfil.jpg"><figcaption>Fiabilidad del nivel <span class="nuevo">NUEVO</span></figcaption></figure>
+      <figure><img src="capturas/ranking.jpg"><figcaption>Ranking por ciudad <span class="nuevo">NUEVO</span></figcaption></figure>
+    </div>
+    <div class="dest"><b>Para el jugador</b><p>Empiezas con un nivel razonable desde el primer día, ves cuánto puedes fiarte de él y compites en los rankings de tu ciudad y tu club sin que un amistoso te lo desordene.</p></div>
+  </div>{{PIE}}
+</section>
+
+<!-- 4. EL DÍA DE PARTIDO -->
+<section class="pagina">{{CAB}}
+  <div class="cont">
+    <div class="seccion">El día de partido</div>
+    <h2>Partido en directo con vídeo</h2>
+    <p class="entradilla">Apunta el partido con dos toques por punto y deja que familia y amigos lo vean desde casa, con el vídeo de tu móvil y un marcador estilo televisión.</p>
+    <div class="cols">
+      <div>
+        <h3>Marcador completo</h3>
+        <ul>
+          <li>Puntuación de pádel real: 15-30-40, ventaja o <b>punto de oro</b> (a elegir), juegos, sets y <b>tie-break</b>.</li>
+          <li>Botón <b>Deshacer</b> para corregir el último punto sin liarla.</li>
+          <li>Registro de todos los puntos del partido, uno a uno.</li>
+          <li><b>Amistoso o competitivo</b> <span class="nuevo">NUEVO</span>: eliges el tipo al empezar; un amistoso no cambia el nivel de nadie.</li>
+        </ul>
+        <h3>Modo detallado de golpes</h3>
+        <ul>
+          <li>Al sumar un punto, anota en dos toques quién lo gana o lo falla y con qué golpe (remate, bandeja, víbora, volea, globo, dejada, salida de pared, fondo, saque).</li>
+          <li>Si no te da tiempo, «Saltar (sin detalle)» y sigues.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Emisión con cámara</h3>
+        <ul>
+          <li>Con «Empezar a emitir», tu móvil envía el vídeo de la cámara (y el sonido, si quieres) con el <b>marcador TV superpuesto</b>.</li>
+          <li>Directo entre móviles, sin servidor de vídeo: funciona mejor con buena conexión y pocos espectadores.</li>
+        </ul>
+        <h3>Enlace y QR</h3>
+        <ul>
+          <li>Compartes un enlace o un código QR y quien lo abra ve el partido al momento.</li>
+          <li><b>Espectadores sin cuenta</b>: no hay que registrarse ni instalar nada, y ves cuántos te están mirando.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="fotos c4 alto">
+      <figure><img src="capturas/emitir-config.jpg"><figcaption>Configurar el partido</figcaption></figure>
+      <figure><img src="capturas/emitir-marcador.jpg"><figcaption>Marcador y emisión</figcaption></figure>
+      <figure><img src="capturas/hoja-golpes.jpg"><figcaption>Hoja de golpes</figcaption></figure>
+      <figure><img src="capturas/ver-directo.jpg"><figcaption>Ver el directo (simulado)</figcaption></figure>
+    </div>
+  </div>{{PIE}}
+</section>
+
+<!-- 5. ANÁLISIS -->
+<section class="pagina">{{CAB}}
+  <div class="cont">
+    <div class="seccion">Análisis</div>
+    <h2>Estadísticas, resumen y MVP</h2>
+    <p class="entradilla">Cada partido termina con un resumen claro: quién ha ganado, cómo ha cambiado tu nivel, qué golpe te ha dado más puntos y quién ha sido el MVP.</p>
+    <div class="cols">
+      <div>
+        <h3>Estadísticas por jugador y globales</h3>
+        <ul>
+          <li>Partidos, victorias, % de victorias, racha actual y mejor racha, sets y juegos, MVP.</li>
+          <li>Compañero habitual, mejor compañero y rival más frecuente; evolución de tu nivel en una gráfica.</li>
+          <li>Estadísticas globales de la comunidad: distribución de niveles y rankings por nivel, ciudad y club <span class="nuevo">NUEVO</span>.</li>
+        </ul>
+        <h3>Golpes</h3>
+        <ul>
+          <li>Ganadores y errores por jugador y <b>golpe estrella</b>, a partir del modo detallado.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Resumen del partido</h3>
+        <ul>
+          <li>Resultado por sets, cambio de nivel de cada jugador y registro de puntos. En un amistoso, la app avisa de que el nivel no cambia <span class="nuevo">NUEVO</span>.</li>
+          <li><b>Voto MVP</b>: los jugadores eligen al mejor del partido</li>
+        </ul>
+        <h3>Imagen para compartir</h3>
+        <ul>
+          <li>La app genera una imagen con el resultado, lista para enviar por WhatsApp o redes con «Compartir» o «Descargar».</li>
+        </ul>
+      </div>
+    </div>
+    <div class="fotos c4 alto">
+      <figure><img src="capturas/resumen.jpg"><figcaption>Resumen del partido</figcaption></figure>
+      <figure><img src="capturas/compartir.png" class="contener"><figcaption>Imagen para compartir</figcaption></figure>
+      <figure><img src="capturas/estadisticas-globales.jpg"><figcaption>Estadísticas globales</figcaption></figure>
+      <figure><img src="capturas/ficha-jugador.jpg"><figcaption>Ficha del jugador</figcaption></figure>
+    </div>
+    <div class="dest"><b>Para el jugador</b><p>Ves en qué mejoras partido a partido, presumes de tu MVP y compartes el resultado con una imagen cuidada en un toque.</p></div>
+  </div>{{PIE}}
+</section>
+
+<!-- 6. COMPETICIÓN -->
+<section class="pagina">{{CAB}}
+  <div class="cont">
+    <div class="seccion">Competición</div>
+    <h2>Torneos y ligas</h2>
+    <p class="entradilla">Organiza una competición entre amigos o en tu club sin hojas de cálculo: inscripciones, cuadro, resultados y clasificación se actualizan solos.</p>
+    <div class="cols">
+      <div>
+        <h3>Torneos</h3>
+        <ul>
+          <li><b>Eliminatoria</b> con cabezas de serie y byes cuando faltan parejas, o <b>liguilla</b> todos contra todos.</li>
+          <li>Inscripción con pareja o como jugador <b>suelto</b>: Palazo forma las parejas por nivel al cerrar la inscripción.</li>
+          <li><b>Cuadro visual</b>: introduces el resultado de cada cruce y el ganador avanza solo.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Ligas</h3>
+        <ul>
+          <li><b>Clasificación</b> con puntos, partidos ganados y perdidos, sets y juegos.</li>
+          <li>Calendario de <b>jornadas</b>, con tus próximos partidos y resultados.</li>
+          <li><b>Ficha del rival</b> con su nivel y su <b>racha</b> reciente, para saber a quién te enfrentas.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="fotos c3">
+      <figure><img src="capturas/torneos-lista.jpg"><figcaption>Lista de torneos</figcaption></figure>
+      <figure><img src="capturas/torneo-cuadro.jpg"><figcaption>Cuadro de eliminatoria</figcaption></figure>
+      <figure><img src="capturas/liga.jpg"><figcaption>Liga: clasificación</figcaption></figure>
+    </div>
+    <div class="dest"><b>Para el organizador</b><p>Creas el torneo en un minuto, los jugadores se apuntan solos y el cuadro se rellena según avanzan los resultados.</p></div>
+  </div>{{PIE}}
+</section>
+
+<!-- 7. CUENTA Y SEGURIDAD -->
+<section class="pagina">{{CAB}}
+  <div class="cont">
+    <div class="seccion">Cuenta y seguridad</div>
+    <h2>Tu cuenta y tus datos</h2>
+    <p class="entradilla">Crear la cuenta es rápido y tus datos están protegidos. Palazo se estrena como prototipo: de momento los datos se guardan en tu propio dispositivo.</p>
+    <div class="cols">
+      <div>
+        <h3>Registro y primeros pasos</h3>
+        <ul>
+          <li>Registro en <b>2 pasos</b>: cuenta (nombre, correo, contraseña) y perfil de jugador, con el <b>cuestionario de nivel</b> de 8 preguntas <span class="nuevo">NUEVO</span>, posición y ubicación.</li>
+          <li><b>Disponibilidad semanal</b> <span class="nuevo">NUEVO</span>: marca en una rejilla de día y franja cuándo puedes jugar, para la compatibilidad.</li>
+          <li><b>Primeros pasos</b>: lista en Inicio con lo que te falta (perfil, ubicación, primer partido, torneo…) y barra de progreso.</li>
+          <li>Modo <b>oscuro y claro</b>, según tu dispositivo.</li>
+        </ul>
+        <h3>Papelera de 24 h</h3>
+        <ul>
+          <li>Lo que eliminas (partidos, torneos…) va a la papelera durante 24 horas y lo restauras desde tu Perfil.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Seguridad y privacidad</h3>
+        <ul>
+          <li>Las contraseñas no se guardan en claro: se protegen con <b>PBKDF2</b>.</li>
+          <li><b>Datos en el dispositivo</b> (prototipo): no se envían a ningún servidor; puedes restablecerlos cuando quieras.</li>
+          <li>Términos de uso y política de privacidad accesibles desde la app.</li>
+        </ul>
+        <h3>Aviso de versión nueva</h3>
+        <ul>
+          <li>Cuando hay una versión publicada, la app te lo avisa para actualizar con un toque.</li>
+        </ul>
+        <h3>Firma</h3>
+        <ul><li>Palazo, by JaviAI: app creada y mantenida por JAVI AI.</li></ul>
+      </div>
+    </div>
+    <div class="fotos c4 alto">
+      <figure><img src="capturas/bienvenida.jpg"><figcaption>Bienvenida</figcaption></figure>
+      <figure><img src="capturas/registro.jpg"><figcaption>Registro</figcaption></figure>
+      <figure><img src="capturas/inicio.jpg"><figcaption>Primeros pasos</figcaption></figure>
+      <figure><img src="capturas/papelera.jpg"><figcaption>Papelera</figcaption></figure>
+    </div>
+  </div>{{PIE}}
+</section>
+
+<!-- 8. COMPARATIVA -->
+<section class="pagina">{{CAB}}
+  <div class="cont">
+    <div class="seccion">Comparativa</div>
+    <h2>Por qué Palazo</h2>
+    <p class="entradilla">Hay muy buenas apps de pádel, cada una centrada en lo suyo. Palazo junta en una sola lo que normalmente necesitas tres o cuatro para hacer.</p>
+    <table>
+      <tr><th style="width:30mm">App</th><th style="width:70mm">Lo mejor</th><th>Palazo</th></tr>
+      <tr><td>Playtomic</td><td>Reserva de pistas y partidos abiertos con nivel, muy extendida.</td><td class="pz">Directo con vídeo, golpes y torneos en la misma app; partidos abiertos con precio por persona.</td></tr>
+      <tr><td>WhatPadel / Padel Players App</td><td>Comunidad de jugadores y búsqueda de partidos.</td><td class="pz">Además marcador en directo, resumen con MVP y competiciones.</td></tr>
+      <tr><td>Padlr</td><td>Organizar partidos y grupos de jugadores.</td><td class="pz">Emparejamiento equilibrado con probabilidad de victoria y partidos amistosos o competitivos.</td></tr>
+      <tr><td>Padel Mates</td><td>Encontrar compañeros de juego cerca.</td><td class="pz">Nivel con fiabilidad, compatibilidad de horarios y lado, rankings y ficha del jugador.</td></tr>
+      <tr><td>Padelino / PadelDraw</td><td>Cuadros y sorteo de torneos.</td><td class="pz">Cuadro visual más ligas, inscripción y partidos en directo.</td></tr>
+      <tr><td>Pelota / Traicker</td><td>Marcador y estadísticas de partido.</td><td class="pz">Marcador con vídeo, enlace, QR y espectadores sin cuenta.</td></tr>
+      <tr><td>MATCHi</td><td>Reservas en clubes y gestión de instalaciones.</td><td class="pz">Pensada para el jugador: comunidad, partido y competición.</td></tr>
+    </table>
+    <p style="font-size:7pt;color:#8a9097;margin-top:2mm">Comparativa orientativa, basada en las funciones principales de cada app. Cada una puede ofrecer más; marcas citadas solo a título informativo.</p>
+    <div class="dest" style="margin-top:7mm"><b>Lo que solo tiene Palazo</b>
+      <ul style="margin-top:2mm">
+        <li><b>Directo con vídeo entre móviles</b> y marcador TV superpuesto, sin instalar nada para quien mira.</li>
+        <li><b>Golpes jugada a jugada</b>: ganadores, errores y golpe estrella de cada jugador.</li>
+        <li><b>Resumen con MVP e imagen</b> para compartir el resultado en un toque.</li>
+        <li><b>Torneos y ligas en la misma app</b>, junto a partidos abiertos y estadísticas.</li>
+      </ul>
+    </div>
+  </div>{{PIE}}
+</section>
+
+<!-- 9. PRÓXIMAMENTE -->
+<section class="pagina">{{CAB}}
+  <div class="cont">
+    <div class="seccion">Próximamente</div>
+    <h2>Lo que viene</h2>
+    <p class="entradilla" style="margin-top:2mm">Esto todavía no está publicado: es la hoja de ruta de Palazo a partir de la versión {{VERSION}}.</p>
+    <div class="cols" style="margin-top:2mm">
+      <div>
+        <h3>En desarrollo</h3>
+        <ul>
+          <li><b>Americano, mexicano y rey de la pista</b> en varias pistas.</li>
+          <li><b>Grabar el directo completo</b> con el marcador incrustado: pausar, reanudar y guardar cuando quieras.</li>
+          <li><b>Jugadas de 15 s</b>.</li>
+          <li><b>Grabación para espectadores</b>.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Después</h3>
+        <ul>
+          <li><b>Servidor</b>: cuentas reales, datos compartidos entre dispositivos y notificaciones push.</li>
+          <li><b>Tiendas</b>: Google Play y App Store.</li>
+        </ul>
+        <h3>Planes <span class="prop">PROPUESTA · precios por confirmar</span></h3>
+        <p style="font-size:8.2pt;color:#3a4047">Palazo es gratis mientras es prototipo. Esta es la idea de planes para cuando haya servidor.</p>
+      </div>
+    </div>
+    <div class="planes">
+      <div class="plan"><small>Plan gratuito</small><h4>Para probar</h4><div class="pr">0 €</div><div class="sub">Con topes de uso</div>
+        <ul><li>Partidos, nivel y estadísticas básicas</li><li>Topes en partidos y emisiones</li></ul></div>
+      <div class="plan"><small>Plan Pro</small><h4>Todo ilimitado</h4><div class="pr">4,99 €/mes</div><div class="sub">o 39,99 € al año</div>
+        <ul><li>Todo sin límites</li><li>Grabación y vídeo para más espectadores</li><li>Estadísticas avanzadas</li></ul></div>
+      <div class="plan neg"><small>Plan para clubes</small><h4>Todo el club</h4><div class="pr">A medida</div><div class="sub">según el tamaño del club</div>
+        <ul><li>Torneos y ligas del club</li><li>Condiciones a consultar</li></ul></div>
+    </div>
+    <div class="sepa"><div class="seccion" style="margin:0 0 2mm">Próximos pasos</div>
+      <div class="pasos">
+        <div class="paso"><i>1</i><div><b>Pruébala gratis</b><span>Entra en javi0513.github.io/Padel desde tu móvil u ordenador.</span></div></div>
+        <div class="paso"><i>2</i><div><b>Cuéntanos qué te falta</b><span>Tu opinión decide qué hacemos primero.</span></div></div>
+        <div class="paso"><i>3</i><div><b>Únete a la beta</b><span>Te avisamos cuando lleguen las cuentas reales y el vídeo ampliado.</span></div></div>
+      </div></div>
+    <div class="banda"><div><small>CONTACTO</small><b>¿Dudas o quieres probar Palazo con tu grupo o club?</b></div><div><small>CORREO</small><b>javiai322026@gmail.com</b></div></div>
+  </div>{{PIE}}
+</section>
+</body></html>

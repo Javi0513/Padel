@@ -1,0 +1,145 @@
+// Saca las capturas de la app (viewport móvil 390x844 @2x) en dossier/capturas/.
+// Se importa desde generar.mjs; también se puede ejecutar solo: node dossier/capturas.mjs [URL]
+import { createRequire } from 'node:module'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const require = createRequire(import.meta.url)
+const { chromium } = require('playwright')
+const AQUI = dirname(fileURLToPath(import.meta.url))
+export const DIR_CAPTURAS = join(AQUI, 'capturas')
+
+export async function sacarCapturas(base = 'http://localhost:4180/') {
+  mkdirSync(DIR_CAPTURAS, { recursive: true })
+  const f = (n) => join(DIR_CAPTURAS, n)
+  const jpg = (p, n) => p.screenshot({ path: f(n + '.jpg'), type: 'jpeg', quality: 82 })
+  const browser = await chromium.launch({
+    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+  })
+  const nuevo = async () => {
+    const ctx = await browser.newContext({
+      viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: 'dark',
+      permissions: ['camera', 'microphone'],
+    })
+    return { ctx, p: await ctx.newPage() }
+  }
+  const ir = async (p, ruta, ms = 700) => { await p.goto(base + '#/' + ruta); await p.waitForTimeout(ms) }
+
+  // Sin sesión: bienvenida y registro
+  {
+    const { ctx, p } = await nuevo()
+    await ir(p, 'bienvenida', 900); await jpg(p, 'bienvenida')
+    await ir(p, 'registro'); await jpg(p, 'registro')
+    // Paso 2: cuestionario de nivel (8 preguntas)
+    await p.fill('#nombre', 'Lucía'); await p.fill('#apellidos', 'Marín'); await p.fill('#email', 'lucia@example.com')
+    await p.fill('#password', 'Padel2026x'); await p.fill('#password2', 'Padel2026x')
+    await p.check('#terminos'); await p.getByRole('button', { name: 'Continuar' }).click(); await p.waitForTimeout(500)
+    for (const i of [2, 2, 1, 2]) { await p.getByRole('radio').nth(i).click(); await p.waitForTimeout(250) }
+    await jpg(p, 'registro-cuestionario')
+    for (const i of [2, 1, 1, 1]) { await p.getByRole('radio').nth(i).click(); await p.waitForTimeout(250) }
+    await p.waitForTimeout(400); await jpg(p, 'registro-nivel')
+    await ctx.close()
+  }
+
+  // Con sesión demo
+  const { ctx, p } = await nuevo()
+  await ir(p, 'entrar', 500)
+  await p.fill('#email', 'demo@palazo.app'); await p.fill('#password', 'Padel2026')
+  await p.click('button[type=submit]'); await p.waitForTimeout(1500)
+
+  await p.addStyleTag({ content: '.toasts{display:none!important}' })
+  await jpg(p, 'inicio')
+  await p.evaluate(() => window.scrollTo(0, 0))
+
+  // Jugar
+  await ir(p, 'jugar'); await jpg(p, 'jugar-cerca')
+  await p.getByRole('button', { name: 'Partidos abiertos' }).or(p.getByText('Partidos abiertos', { exact: true })).first().click()
+  await p.waitForTimeout(500); await jpg(p, 'jugar-abiertos')
+  await p.getByRole('button', { name: /^Ver detalle/ }).first().click(); await p.waitForTimeout(500); await jpg(p, 'abierto-detalle')
+  await p.getByRole('button', { name: 'Cerrar', exact: true }).click(); await p.waitForTimeout(300)
+  await p.getByRole('button', { name: '+ Crear partido abierto' }).click(); await p.waitForTimeout(500)
+  await p.getByPlaceholder('Ej.: 36').fill('36'); await p.waitForTimeout(300); await jpg(p, 'abierto-crear')
+  await p.getByRole('button', { name: 'Cerrar', exact: true }).click(); await p.waitForTimeout(300)
+  await p.getByText('Emparejar', { exact: true }).first().click()
+  await p.waitForTimeout(600); await jpg(p, 'jugar-emparejar')
+  await p.getByRole('button', { name: 'Sugerir' }).click(); await p.waitForTimeout(700)
+  await p.getByText('Parejas equilibradas').scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await jpg(p, 'jugar-emparejar-2')
+
+  // Directo: lista y ver partido simulado
+  await ir(p, 'directo'); await jpg(p, 'directo-lista')
+  await ir(p, 'directo/d0', 1500); await jpg(p, 'ver-directo')
+
+  // Emitir: configurar y empezar
+  await ir(p, 'directo/emitir'); await jpg(p, 'emitir-config')
+  await p.getByRole('button', { name: 'Empezar partido' }).click(); await p.waitForTimeout(800)
+  await p.getByRole('button', { name: /^\+ Punto/ }).first().click()
+  await p.getByRole('button', { name: /^\+ Punto/ }).nth(1).click()
+  await p.getByRole('button', { name: /^\+ Punto/ }).first().click()
+  await p.waitForTimeout(300)
+  // (El directo P2P necesita red: se muestra el marcador del anotador sin emitir)
+  await p.evaluate(() => window.scrollTo(0, 0)); await jpg(p, 'emitir-marcador')
+
+  // Modo detallado -> hoja de golpes
+  await p.getByRole('switch', { name: 'Modo detallado' }).check({ force: true })
+  await p.getByRole('button', { name: /^\+ Punto/ }).first().click(); await p.waitForTimeout(500)
+  await jpg(p, 'hoja-golpes')
+  await p.getByRole('button', { name: 'Saltar (sin detalle)' }).click(); await p.waitForTimeout(300)
+
+  // Termina un partido corto: puntos hasta que haya ganador
+  await p.getByRole('switch', { name: 'Modo detallado' }).uncheck({ force: true })
+  const botonA = p.getByRole('button', { name: /^\+ Punto/ }).first()
+  for (let i = 0; i < 140; i++) {
+    if (await botonA.isDisabled()) break
+    await botonA.click({ noWaitAfter: true })
+  }
+  await p.waitForTimeout(400)
+  await p.getByRole('button', { name: /Terminar/ }).click(); await p.waitForTimeout(1800)
+  await jpg(p, 'resumen')
+  // Imagen para compartir: blob del canvas como PNG
+  const blob = await p.evaluate(async () => {
+    const img = document.querySelector('img.imagen-compartir')
+    if (!img) return null
+    const b = await (await fetch(img.src)).blob()
+    const buf = new Uint8Array(await b.arrayBuffer()); let s = ''
+    for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000))
+    return btoa(s)
+  })
+  if (blob) writeFileSync(f('compartir.png'), Buffer.from(blob, 'base64'))
+  await p.locator('.imagen-compartir').scrollIntoViewIfNeeded().catch(() => {})
+  await p.waitForTimeout(300); await jpg(p, 'resumen-compartir')
+
+  // Estadísticas globales y ficha de jugador
+  await ir(p, 'perfil'); await jpg(p, 'perfil')
+  await p.getByRole('button', { name: '¿Cómo funciona el nivel?' }).click(); await p.waitForTimeout(500); await jpg(p, 'nivel-info')
+  await p.getByRole('button', { name: 'Cerrar', exact: true }).click(); await p.waitForTimeout(300)
+  await p.getByText('Estadísticas globales', { exact: true }).first().click(); await p.waitForTimeout(600)
+  await jpg(p, 'estadisticas-globales')
+  await p.getByRole('button', { name: 'Mi ciudad' }).click(); await p.waitForTimeout(400)
+  await p.getByText('Ranking por nivel', { exact: true }).evaluate((e) => { e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -16) }); await p.waitForTimeout(300)
+  await jpg(p, 'ranking')
+  await ir(p, 'jugador/me', 900); await jpg(p, 'ficha-jugador')
+
+  // Competición
+  await ir(p, 'torneos'); await jpg(p, 'torneos-lista')
+  await ir(p, 'torneos/t1', 900); await jpg(p, 'torneo-cuadro')
+  await p.evaluate(() => window.scrollBy(0, 500)); await p.waitForTimeout(300); await jpg(p, 'torneo-cuadro-2')
+  await ir(p, 'torneos/t2', 900); await jpg(p, 'torneo-inscripcion')
+  await ir(p, 'liga/liga1', 900); await jpg(p, 'liga')
+  await p.evaluate(() => window.scrollBy(0, 600)); await p.waitForTimeout(300); await jpg(p, 'liga-2')
+
+  // Papelera: crea un torneo propio y lo elimina (no se deshace); se ve en el Perfil
+  await ir(p, 'torneos')
+  await p.getByRole('button', { name: '+ Crear' }).click()
+  await p.getByPlaceholder('Ej. Torneo de primavera').fill('Torneo de primavera')
+  await p.getByRole('button', { name: 'Crear torneo' }).click(); await p.waitForTimeout(900)
+  await p.getByRole('button', { name: 'Eliminar torneo' }).click(); await p.waitForTimeout(400)
+  await p.getByRole('button', { name: 'Eliminar', exact: true }).click(); await p.waitForTimeout(700)
+  await ir(p, 'perfil')
+  await p.evaluate(() => { const el = document.querySelector('.papelera'); if (el) el.scrollIntoView({ block: 'center' }) })
+  await p.waitForTimeout(400); await jpg(p, 'papelera')
+  await ctx.close()
+  await browser.close()
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) await sacarCapturas(process.argv[2])
