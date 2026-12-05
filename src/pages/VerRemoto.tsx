@@ -3,6 +3,9 @@ import { Cabecera, Vacio } from '../components/Comunes'
 import { Icono } from '../components/Icono'
 import { Marcador } from '../components/Marcador'
 import { Tarjeta } from '../components/Tarjeta'
+import { ControlesGrabacion } from '../components/ControlesGrabacion'
+import { datosMarcador } from '../lib/grabacion'
+import { useGrabacion } from '../lib/useGrabacion'
 import { useEspectador } from '../lib/directoP2P'
 import type { EstadoDirecto } from '../lib/directoMensajes'
 import { textoDetalle } from '../lib/golpes'
@@ -49,6 +52,12 @@ export function VerRemoto({ id }: { id: string }) {
   const nA = datos?.nombreA ?? 'Pareja A'
   const nB = datos?.nombreB ?? 'Pareja B'
 
+  const g = useGrabacion({
+    origen: conVideo ? stream : null,
+    video,
+    marcador: estado ? datosMarcador(estado, nA, nB) : null,
+  })
+
   let mensaje = ''
   if (conexion === 'conectando') mensaje = 'Conectando…'
   else if (conexion === 'no-disponible') mensaje = 'El emisor no está disponible o ha terminado'
@@ -85,6 +94,8 @@ export function VerRemoto({ id }: { id: string }) {
           <div className="fila-botones"><button className="btn sec" onClick={reintentarAhora}>Reintentar</button></div>
         )}
         {mensaje && conVideo === false && conexion !== 'conectando' && <p role="alert" className={`aviso${terminado ? '' : ' error'}`}>{mensaje}</p>}
+
+        {conVideo && <ControlesGrabacion g={g} titulo="Grabar lo que ves" />}
 
         {estado && (
           <>

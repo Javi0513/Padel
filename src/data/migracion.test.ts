@@ -29,6 +29,20 @@ describe('migración del store', () => {
     const nuevo = { ...viejo, id: 'partido:otro', eliminadoEn: new Date(AHORA - 3600000).toISOString() }
     expect(migrarEstado({ ...s, papelera: [viejo, nuevo] }, AHORA)!.papelera.map((e) => e.id)).toEqual(['partido:otro'])
   })
+  it('v3 -> v4: conserva los torneos y completa los ajustes de los formatos sociales', () => {
+    const s = generarSeed(AHORA)
+    const v3 = JSON.parse(JSON.stringify({ ...s, version: 3 }))
+    v3.torneos.push({ id: 'x', nombre: 'Social', formato: 'americano', fecha: '', club: '', nivelMin: 1, nivelMax: 7, estado: 'inscripcion', parejas: [], sueltos: ['me'], partidos: [] })
+    v3.torneos.push({ id: 'y', nombre: 'Raro', formato: 'desconocido', fecha: '', club: '', nivelMin: 1, nivelMax: 7, estado: 'inscripcion', parejas: [], sueltos: [], partidos: [] })
+    const m = migrarEstado(v3, AHORA)!
+    expect(m.version).toBe(4)
+    expect(m.torneos.slice(0, s.torneos.length)).toEqual(s.torneos)
+    const x = m.torneos.find((t) => t.id === 'x')!
+    expect(x.configSocial).toMatchObject({ pistas: 2, puntos: 24 })
+    expect(x.rondasSociales).toEqual([])
+    expect(m.torneos.find((t) => t.id === 'y')!.formato).toBe('liguilla')
+    expect(migrarEstado(m, AHORA)).toEqual(m)
+  })
   it('rechaza contenido irreconocible', () => {
     for (const x of [null, 3, 'x', {}, { players: [] }]) expect(migrarEstado(x)).toBeNull()
   })

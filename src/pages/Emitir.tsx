@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Cabecera, Vacio } from '../components/Comunes'
+import { Cabecera, Hoja, Vacio } from '../components/Comunes'
 import { HojaDetallePunto } from '../components/HojaDetallePunto'
 import { CompartirDirecto } from '../components/CompartirDirecto'
 import { Icono } from '../components/Icono'
 import { Marcador } from '../components/Marcador'
 import { SelectorTipo } from '../components/SelectorTipo'
 import { Tarjeta } from '../components/Tarjeta'
+import { ControlesGrabacion } from '../components/ControlesGrabacion'
+import { datosMarcador, guardarArchivo, formatoTiempo, tamanoLegible } from '../lib/grabacion'
+import { useGrabacion } from '../lib/useGrabacion'
 import { useToast } from '../components/Toast'
 import type { DetallePunto, Lado } from '../data/types'
 import { crearDirecto, deshacerPuntoDirecto, eliminarDirecto, finalizarDirecto, fijarTipoDirecto, sumarPuntoDirecto } from '../data/acciones'
@@ -78,11 +81,32 @@ export function EmitirPartido() {
     if (videoRef.current) videoRef.current.srcObject = em.stream
   }, [em.stream, em.fase])
 
+  const estadoMarcador = m?.directo ? reproducir({ puntoOro: m.directo.puntoOro }, m.directo.puntos) : null
+  const [preguntarGrabacion, setPreguntarGrabacion] = useState(false)
+  const g = useGrabacion({
+    origen: em.stream,
+    video: videoRef,
+    marcador: estadoMarcador ? datosMarcador(estadoMarcador, nA, nB) : null,
+  })
+
   if (!m || !m.directo) return <><Cabecera titulo="Emitir" atras="/directo" /><Vacio>No se encuentra el partido.</Vacio></>
   const estado = reproducir({ puntoOro: m.directo.puntoOro }, m.directo.puntos)
   const activo = m.estado === 'en_directo'
   const emitiendo = em.fase === 'emitiendo'
   const conVideo = em.stream !== null
+  const terminar = () => {
+    em.parar()
+    finalizarDirecto(m.id)
+    toast(estado.ganador ? (m.tipo === 'amistoso' ? 'Amistoso guardado (el nivel no cambia)' : 'Partido guardado y niveles actualizados') : 'Partido cerrado')
+    nav(`/partido/${m.id}`, { replace: true })
+  }
+  /** Con grabación en marcha o sin guardar: se para, se guarda si el usuario quiere y se termina el partido. */
+  const terminarConGrabacion = async (guardar: boolean) => {
+    const r = g.estado !== 'inactivo' ? await g.parar() : g.terminada
+    if (guardar && r) await guardarArchivo(r.blob, r.nombre).catch(() => undefined)
+    setPreguntarGrabacion(false)
+    terminar()
+  }
 
   return (
     <>
@@ -134,16 +158,23 @@ export function EmitirPartido() {
 
             {estado.ganador && <p><strong>¡Partido terminado! Ganan {estado.ganador === 'A' ? nA : nB}.</strong></p>}
             <SelectorTipo valor={m.tipo ?? 'competitivo'} onChange={(t) => fijarTipoDirecto(m.id, t)} />
+            {conVideo && <ControlesGrabacion g={g} />}
             <button className="btn" onClick={() => {
-              em.parar()
-              finalizarDirecto(m.id)
-              toast(estado.ganador ? (m.tipo === 'amistoso' ? 'Amistoso guardado (el nivel no cambia)' : 'Partido guardado y niveles actualizados') : 'Partido cerrado')
-              nav(`/partido/${m.id}`, { replace: true })
+              if (g.estado !== 'inactivo' || g.terminada) setPreguntarGrabacion(true)
+              else terminar()
             }}>{estado.ganador ? 'Terminar y guardar' : 'Terminar partido'}</button>
             {m.directo.puntos.length === 0 && <button className="btn peligro" onClick={() => { em.parar(); eliminarDirecto(m.id); nav('/directo') }}>Cancelar partido</button>}
           </>
         ) : (
           <Tarjeta><strong>Partido guardado: {textoSets(m.sets)}</strong><Link className="btn sec" to={`/partido/${m.id}`}>Ver resumen</Link></Tarjeta>
+        )}
+        {preguntarGrabacion && (
+          <Hoja titulo="Guardar la grabación" onCerrar={() => setPreguntarGrabacion(false)}>
+            <p>Has grabado el partido{g.terminada ? ` (${formatoTiempo(g.terminada.duracionMs)}, ${tamanoLegible(g.terminada.blob.size)})` : ` (${formatoTiempo(g.duracionMs)})`}. Si sales sin guardarla, se perderá.</p>
+            <button className="btn" disabled={g.ocupado} onClick={() => void terminarConGrabacion(true)}>Guardar vídeo y terminar</button>
+            <button className="btn peligro" onClick={() => void terminarConGrabacion(false)}>Terminar sin guardar</button>
+            <button className="btn sec" onClick={() => setPreguntarGrabacion(false)}>Seguir con el partido</button>
+          </Hoja>
         )}
         {pendiente && (
           <HojaDetallePunto
