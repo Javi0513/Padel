@@ -13,7 +13,9 @@ Reglas:
 
 # Dossier de Palazo (obligatorio)
 
-Cada vez que cambie algo de la app y se publique, actualiza el documento "Dossier Palazo"
-(https://claude.ai/artifact/PFRErqiZyfCGgEc263xKnp) con el conector Claude Docs: funcionalidades,
-comparativa, limitaciones, hoja de ruta y una fila nueva en el historial de versiones.
+Cada vez que cambie algo de la app y se publique, actualiza el dossier en PDF con formato
+de presupuesto JAVI AI (carpeta `dossier/`, ver `dossier/README.md`): edita `dossier/plantilla.html`
+(versión, funcionalidades, etiquetas NUEVO, comparativa, "Lo que viene"), añade capturas en
+`dossier/capturas.mjs` si hay pantallas nuevas y regenera con `node dossier/generar.mjs`.
+Revisa las páginas, sube `dossier/Dossier-Palazo.pdf` y envíaselo al usuario.
 El dossier debe describir siempre todo lo que tiene la app en ese momento.
