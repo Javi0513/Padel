@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { modoRemoto } from '../lib/supabase'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Cabecera, Hoja, HojaConfirmar, Vacio } from '../components/Comunes'
 import { EntradaSets } from '../components/EntradaSets'
@@ -13,7 +14,7 @@ import { fechaCorta, nombreCorto, nombrePareja, textoSets } from '../lib/formato
 import { formatoNivel } from '../lib/nivel'
 import { campeon, nombreRonda } from '../lib/torneo'
 import { NOMBRE_FORMATO, esFormatoSocial, maxParticipantes, pistasEfectivas, validarParticipantes } from '../lib/formatosSociales'
-import type { PartidoTorneo, Tournament } from '../data/types'
+import { esReal, type PartidoTorneo, type Tournament } from '../data/types'
 
 export function TorneoDetalle() {
   const { id } = useParams()
@@ -46,6 +47,8 @@ function TorneoVista({ id }: { id?: string }) {
   const nParticipantes = individual ? jugadoresInscritos.length : t.parejas.length + Math.floor(t.sueltos.length / 2)
   const errorSocial = social && t.configSocial ? validarParticipantes(t.formato as 'americano', t.configSocial, nParticipantes) : null
   const yoInscrito = t.sueltos.includes(yo.id) || t.parejas.some((p) => p.jugadores.includes(yo.id))
+  // Con servidor solo el organizador gestiona el torneo (lo imponen las políticas RLS); en local, cualquiera.
+  const puedeGestionar = !modoRemoto || t.creador === yo.id
   const ganadorFinal = t.formato === 'eliminatoria' ? campeon(t.partidos) : null
 
   return (
@@ -70,7 +73,7 @@ function TorneoVista({ id }: { id?: string }) {
                   <div className="fila" key={p.id}><div className="fila-main"><span className="fila-texto"><strong>{nombrePareja(p.jugadores, players)}</strong><small>Nivel medio {formatoNivel(p.nivel)}</small></span></div></div>
                 ))}
                 {t.sueltos.map((s) => (
-                  <div className="fila" key={s}><div className="fila-main"><span className="fila-texto"><strong>{pm.get(s)?.nombre}</strong><small>{individual ? 'Jugador' : 'Jugador suelto'} · nivel {formatoNivel(pm.get(s)!.nivel)}</small></span>{individual && <button className="btn peq sec" onClick={() => quitarInscrito(t.id, s)} aria-label={`Quitar a ${pm.get(s)?.nombre}`}>Quitar</button>}</div></div>
+                  <div className="fila" key={s}><div className="fila-main"><span className="fila-texto"><strong>{pm.get(s)?.nombre}</strong><small>{individual ? 'Jugador' : 'Jugador suelto'} · nivel {formatoNivel(pm.get(s)!.nivel)}</small></span>{individual && puedeGestionar && <button className="btn peq sec" onClick={() => quitarInscrito(t.id, s)} aria-label={`Quitar a ${pm.get(s)?.nombre}`}>Quitar</button>}</div></div>
                 ))}
               </div>
             </Tarjeta>
@@ -79,7 +82,7 @@ function TorneoVista({ id }: { id?: string }) {
                 <>
                   {!yoInscrito && <button className="btn" onClick={() => { inscribirSuelto(t.id); toast('Te has inscrito') }}>Inscribirme</button>}
                   {yoInscrito && <button className="btn sec" onClick={() => { cancelarInscripcion(t.id); toast('Inscripción cancelada') }}>Cancelar mi inscripción</button>}
-                  <button className="btn sec" onClick={() => setAnadir(true)}>Añadir jugador</button>
+                  {puedeGestionar && <button className="btn sec" onClick={() => setAnadir(true)}>Añadir jugador</button>}
                 </>
               ) : yoInscrito ? (
                 <button className="btn sec" onClick={() => { cancelarInscripcion(t.id); toast('Inscripción cancelada') }}>Cancelar mi inscripción</button>
@@ -90,10 +93,12 @@ function TorneoVista({ id }: { id?: string }) {
                 </>
               )}
             </div>
-            <button className="btn acento" onClick={() => {
-              iniciarTorneo(t.id)
-              toast('Torneo iniciado: sueltos emparejados')
-            }} disabled={social ? !!errorSocial : nParticipantes < 2}>Cerrar inscripción e iniciar torneo</button>
+            {puedeGestionar ? (
+              <button className="btn acento" onClick={() => {
+                iniciarTorneo(t.id)
+                toast('Torneo iniciado: sueltos emparejados')
+              }} disabled={social ? !!errorSocial : nParticipantes < 2}>Cerrar inscripción e iniciar torneo</button>
+            ) : <small>Solo el organizador puede iniciar el torneo.</small>}
             {social && t.configSocial && (
               <small role={errorSocial ? 'alert' : undefined}>
                 {errorSocial ?? (() => {
@@ -107,9 +112,10 @@ function TorneoVista({ id }: { id?: string }) {
           </>
         )}
 
-        {t.estado !== 'inscripcion' && social && <TorneoSocial t={t} nombre={nombreSocial} />}
-        {t.estado !== 'inscripcion' && t.formato === 'eliminatoria' && <Cuadro t={t} nombreP={nombreP} onElegir={setEditando} />}
-        {t.estado !== 'inscripcion' && t.formato === 'liguilla' && <Liguilla t={t} nombreP={nombreP} onElegir={setEditando} />}
+        {t.estado !== 'inscripcion' && social && <TorneoSocial t={t} nombre={nombreSocial} puedeGestionar={puedeGestionar} />}
+        {t.estado !== 'inscripcion' && t.formato === 'eliminatoria' && <Cuadro t={t} nombreP={nombreP} onElegir={puedeGestionar ? setEditando : undefined} />}
+        {t.estado !== 'inscripcion' && t.formato === 'liguilla' && <Liguilla t={t} nombreP={nombreP} onElegir={puedeGestionar ? setEditando : undefined} />}
+        {t.estado !== 'inscripcion' && !puedeGestionar && !social && <small>Solo el organizador puede anotar resultados.</small>}
         {t.creador === yo.id && <button className="btn peligro" onClick={() => setConfirmarElim(true)}>Eliminar torneo</button>}
         {t.estado !== 'inscripcion' && t.sueltos.length > 0 && <small>Jugador sin pareja: {t.sueltos.map((s) => pm.get(s)?.nombre).join(', ')}</small>}
       </div>
@@ -143,7 +149,7 @@ function ElegirCompanero({ t, onCerrar }: { t: Tournament; onCerrar: () => void 
   const toast = useToast()
   const yo = useYo()
   const ocupados = new Set(t.parejas.flatMap((p) => p.jugadores))
-  const libres = players.filter((p) => p.id !== yo.id && !ocupados.has(p.id) && p.nivel >= t.nivelMin - 0.5 && p.nivel <= t.nivelMax + 0.5)
+  const libres = players.filter((p) => esReal(p) && p.id !== yo.id && !ocupados.has(p.id) && p.nivel >= t.nivelMin - 0.5 && p.nivel <= t.nivelMax + 0.5)
   const [c, setC] = useState(libres[0]?.id ?? '')
   return (
     <Hoja titulo="Elige a tu compañero" onCerrar={onCerrar}>
@@ -159,7 +165,7 @@ function ElegirCompanero({ t, onCerrar }: { t: Tournament; onCerrar: () => void 
 function AnadirJugador({ t, onCerrar }: { t: Tournament; onCerrar: () => void }) {
   const { players } = useStore()
   const toast = useToast()
-  const libres = players.filter((p) => !t.sueltos.includes(p.id))
+  const libres = players.filter((p) => esReal(p) && !t.sueltos.includes(p.id))
   const [c, setC] = useState(libres[0]?.id ?? '')
   return (
     <Hoja titulo="Añadir jugador" onCerrar={onCerrar}>
@@ -172,7 +178,7 @@ function AnadirJugador({ t, onCerrar }: { t: Tournament; onCerrar: () => void })
   )
 }
 
-interface VistaProps { t: Tournament; nombreP: (id: string | null) => string | null; onElegir: (p: PartidoTorneo) => void }
+interface VistaProps { t: Tournament; nombreP: (id: string | null) => string | null; onElegir?: (p: PartidoTorneo) => void }
 
 function Cuadro({ t, nombreP, onElegir }: VistaProps) {
   const total = Math.max(...t.partidos.map((p) => p.ronda)) + 1
@@ -187,7 +193,7 @@ function Cuadro({ t, nombreP, onElegir }: VistaProps) {
             {ps.map((p) => {
               const listo = !!(p.a && p.b) && !p.bye
               return (
-                <button key={p.id} className={`cruce${p.bye ? ' bye' : ''}`} disabled={!listo} onClick={() => onElegir(p)}
+                <button key={p.id} className={`cruce${p.bye ? ' bye' : ''}`} disabled={!listo || !onElegir} onClick={() => onElegir?.(p)}
                   aria-label={`${nombreP(p.a) ?? 'Por decidir'} contra ${nombreP(p.b) ?? 'Por decidir'}`}>
                   <span className={`lado${p.ganador === 'A' ? ' gana' : ''}`}><span>{nombreP(p.a) ?? (p.bye ? 'Descansa' : 'Por decidir')}</span><em>{p.sets.map((s) => s[0]).join(' ')}</em></span>
                   <span className={`lado${p.ganador === 'B' ? ' gana' : ''}`}><span>{nombreP(p.b) ?? (p.bye ? 'Descansa' : 'Por decidir')}</span><em>{p.sets.map((s) => s[1]).join(' ')}</em></span>
@@ -223,7 +229,7 @@ function Liguilla({ t, nombreP, onElegir }: VistaProps) {
           <div className="lista">
             {t.partidos.filter((p) => p.ronda === j).map((p) => (
               <div className="fila" key={p.id}>
-                <button className="fila-main" onClick={() => onElegir(p)} aria-label={`${nombreP(p.a)} contra ${nombreP(p.b)}`}>
+                <button className="fila-main" disabled={!onElegir} onClick={() => onElegir?.(p)} aria-label={`${nombreP(p.a)} contra ${nombreP(p.b)}`}>
                   <span className="fila-texto"><strong>{nombreP(p.a)}</strong><small>vs {nombreP(p.b)}</small></span>
                   <strong>{p.ganador ? textoSets(p.sets) : 'Añadir'}</strong>
                 </button>

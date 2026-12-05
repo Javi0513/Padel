@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { suscribirAvisos } from '../data/avisos'
 
 export interface OpcionesToast {
   /** Botón de acción (p. ej. «Deshacer») */
@@ -25,6 +26,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setMsgs((m) => [...m, { id, texto, accion: opciones?.accion }])
     setTimeout(() => quitar(id), opciones?.ms ?? 2800)
   }, [quitar])
+  useEffect(() => suscribirAvisos((m) => mostrar(m, { ms: 5000 })), [mostrar])
   return (
     <Ctx.Provider value={mostrar}>
       {children}

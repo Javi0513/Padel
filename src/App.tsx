@@ -1,7 +1,10 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useEffect } from 'react'
 import { BottomNav } from './components/BottomNav'
-import { cuentaActual, useAuth } from './data/authStore'
+import { cerrarSesion, cuentaActual, useAuth, useRemoto } from './data/authStore'
+import { modoRemoto } from './lib/supabase'
+import { NuevaPassword } from './pages/NuevaPassword'
+import { programarRefresco } from './data/sync'
 import { useStore } from './data/store'
 import { Bienvenida } from './pages/Bienvenida'
 import { Entrar } from './pages/Entrar'
@@ -25,7 +28,23 @@ export function App() {
   const auth = useAuth()
   useStore() // re-evalúa la sesión si cambia el store de jugadores
   const sesion = cuentaActual(auth)
+  const remoto = useRemoto()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+
+  if (modoRemoto) {
+    if (!remoto.listo) return <div className="app sin-nav"><main><p className="aviso" role="status">Cargando…</p></main></div>
+    if (remoto.recuperando && auth.sesion) return <div className="app sin-nav"><main><NuevaPassword /></main></div>
+    if (auth.sesion && !sesion) {
+      // Hay sesión pero no se pudo cargar el perfil (sin conexión o error): reintentar o salir.
+      return (
+        <div className="app sin-nav"><main><div className="auth-pagina">
+          <p className="aviso error" role="alert">No se pudieron cargar tus datos. Comprueba tu conexión.</p>
+          <button className="btn block grande" onClick={() => programarRefresco(0)}>Reintentar</button>
+          <button className="btn sec block" onClick={cerrarSesion}>Cerrar sesión</button>
+        </div></main></div>
+      )
+    }
+  }
 
   if (!sesion) {
     return (

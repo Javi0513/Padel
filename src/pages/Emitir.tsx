@@ -11,7 +11,7 @@ import { ControlesGrabacion } from '../components/ControlesGrabacion'
 import { datosMarcador, guardarArchivo, formatoTiempo, tamanoLegible } from '../lib/grabacion'
 import { useGrabacion } from '../lib/useGrabacion'
 import { useToast } from '../components/Toast'
-import type { DetallePunto, Lado } from '../data/types'
+import { esReal, type DetallePunto, type Lado } from '../data/types'
 import { crearDirecto, deshacerPuntoDirecto, eliminarDirecto, finalizarDirecto, fijarTipoDirecto, sumarPuntoDirecto } from '../data/acciones'
 import { CLUBES } from '../data/seed'
 import { useStore } from '../data/store'
@@ -38,7 +38,7 @@ export function EmitirConfig() {
           {etiquetas.map((e, i) => (
             <label className="campo" key={e}><span>{e}</span>
               <select value={sel[i]} onChange={(ev) => setSel((s) => s.map((x, k) => (k === i ? ev.target.value : x)))}>
-                {players.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+                {players.filter(esReal).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
               </select></label>
           ))}
           <label className="campo"><span>Club</span><select value={club} onChange={(e) => setClub(e.target.value)}>{CLUBES.map((c) => <option key={c.nombre}>{c.nombre}</option>)}</select></label>

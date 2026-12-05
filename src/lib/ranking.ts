@@ -1,4 +1,4 @@
-import type { Match, Player } from '../data/types'
+import { esReal, type Match, type Player } from '../data/types'
 import { FIABILIDAD_MIN_RANKING } from './fiabilidad'
 import { redondear2 } from './nivel'
 
@@ -23,7 +23,7 @@ export function clubesDeJugador(id: string, matches: Match[], min = PARTIDOS_CLU
 /** Todos los clubes con al menos un jugador perteneciente. */
 export function clubesConJugadores(players: Player[], matches: Match[]): string[] {
   const s = new Set<string>()
-  for (const p of players) clubesDeJugador(p.id, matches).forEach((c) => s.add(c))
+  for (const p of players.filter(esReal)) clubesDeJugador(p.id, matches).forEach((c) => s.add(c))
   return [...s].sort((a, b) => a.localeCompare(b))
 }
 
@@ -49,7 +49,7 @@ export function enAmbito(p: Player, ambito: Ambito, matches: Match[]): boolean {
 
 /** Ranking por nivel dentro de un ámbito. Solo clasifica con fiabilidad ≥ 30 %; empates: más fiabilidad, luego nombre. */
 export function rankingPor(players: Player[], matches: Match[], ambito: Ambito): Ranking {
-  const enc = players.filter((p) => enAmbito(p, ambito, matches))
+  const enc = players.filter((p) => esReal(p) && enAmbito(p, ambito, matches))
   const ok = enc
     .filter((p) => p.fiabilidad >= FIABILIDAD_MIN_RANKING)
     .sort((a, b) => b.nivel - a.nivel || b.fiabilidad - a.fiabilidad || a.nombre.localeCompare(b.nombre))

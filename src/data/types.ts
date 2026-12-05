@@ -217,3 +217,12 @@ export interface AppState {
 
 /** Id del jugador demo creado por el seed (vinculado a la cuenta demo). */
 export const DEMO_ID = 'me'
+
+/** Jugador fantasma que sustituye a las cuentas borradas en partidos y torneos que se conservan (modo servidor). */
+export const ELIMINADO_ID = 'eliminado'
+export const JUGADOR_ELIMINADO: Player = {
+  id: ELIMINADO_ID, nombre: 'Jugador eliminado', avatar: { iniciales: '?', color: '#5c6370' }, nivel: 1, posicion: 'indiferente',
+  mano: 'diestro', ciudad: '', lat: 0, lng: 0, disponibilidad: '', franjas: [], fiabilidad: 0, historialNivel: [],
+}
+/** Jugadores reales (excluye al fantasma de las cuentas borradas) para listas, rankings y estadísticas. */
+export const esReal = (p: { id: string }) => p.id !== ELIMINADO_ID

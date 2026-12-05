@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { Campo } from '../components/Campo'
 import { FirmaAutor } from '../components/FirmaAutor'
 import { Logo, Marca } from '../components/Marca'
-import { DEMO_EMAIL, DEMO_PASSWORD, iniciarSesion } from '../data/authStore'
+import { DEMO_EMAIL, DEMO_PASSWORD, entrar, recuperarPassword } from '../data/authStore'
+import { modoRemoto } from '../lib/supabase'
 import { validarEmail } from '../lib/auth'
 
 export function Entrar() {
@@ -12,6 +13,7 @@ export function Entrar() {
   const [errores, setErrores] = useState<{ email?: string; password?: string }>({})
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
   const [cargando, setCargando] = useState(false)
+  const [info, setInfo] = useState<string | null>(null)
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault()
@@ -20,9 +22,22 @@ export function Entrar() {
     setErrorGeneral(null)
     if (errs.email || errs.password) return
     setCargando(true)
-    const ok = await iniciarSesion(email, password)
+    const r = await entrar(email, password)
     setCargando(false)
-    if (!ok) setErrorGeneral('Email o contraseña incorrectos.')
+    if (!r.ok) setErrorGeneral(r.error)
+  }
+
+  const olvidada = async () => {
+    const e = validarEmail(email)
+    setErrores({ email: e ?? undefined })
+    setErrorGeneral(null)
+    setInfo(null)
+    if (e) return
+    setCargando(true)
+    const r = await recuperarPassword(email)
+    setCargando(false)
+    if (r.ok) setInfo('Si el email tiene cuenta, te hemos enviado un enlace para restablecer la contraseña.')
+    else setErrorGeneral(r.error)
   }
 
   return (
@@ -33,12 +48,14 @@ export function Entrar() {
         <Campo id="email" etiqueta="Email" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => { setEmail(e.target.value); setErrores((x) => ({ ...x, email: undefined })) }} error={errores.email} />
         <Campo id="password" etiqueta="Contraseña" type="password" autoComplete="current-password" value={password} onChange={(e) => { setPassword(e.target.value); setErrores((x) => ({ ...x, password: undefined })) }} error={errores.password} />
         {errorGeneral && <p className="aviso error" role="alert">{errorGeneral}</p>}
+        {info && <p className="aviso" role="status">{info}</p>}
         <button className="btn block grande" type="submit" disabled={cargando}>{cargando ? 'Entrando…' : 'Entrar'}</button>
+        {modoRemoto && <button type="button" className="btn sec peq" onClick={olvidada} disabled={cargando}>He olvidado mi contraseña</button>}
       </form>
-      <div className="demo-caja">
+      {!modoRemoto && <div className="demo-caja">
         <small>¿Solo quieres probar? Entra con la cuenta demo</small>
         <button type="button" className="btn sec peq" onClick={() => { setEmail(DEMO_EMAIL); setPassword(DEMO_PASSWORD); setErrores({}); setErrorGeneral(null) }}>Rellenar cuenta demo</button>
-      </div>
+      </div>}
       <p className="auth-pie">¿No tienes cuenta? <Link to="/registro">Crear cuenta</Link></p>
       <FirmaAutor />
     </div>

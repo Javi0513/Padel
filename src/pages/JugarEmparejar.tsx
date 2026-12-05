@@ -14,7 +14,7 @@ import { mejorDivision } from '../lib/emparejamiento'
 import { nombrePareja, pct } from '../lib/formato'
 import { formatoNivel } from '../lib/nivel'
 import { ganadorDeSets } from '../lib/torneo'
-import type { SetScore, TipoPartido } from '../data/types'
+import { esReal, type SetScore, type TipoPartido } from '../data/types'
 
 export function JugarEmparejar() {
   const { players } = useStore()
@@ -63,7 +63,7 @@ export function JugarEmparejar() {
           <button className="btn acento peq" onClick={sugerir}>Sugerir</button>
         </div>
         <div className="lista" style={{ maxHeight: 280, overflow: 'auto' }}>
-          {[...players].sort((a, b) => (a.id === yo.id ? -1 : b.id === yo.id ? 1 : a.nombre.localeCompare(b.nombre))).map((p) => {
+          {[...players].filter(esReal).sort((a, b) => (a.id === yo.id ? -1 : b.id === yo.id ? 1 : a.nombre.localeCompare(b.nombre))).map((p) => {
             const on = ids.includes(p.id)
             return (
               <label key={p.id} className="fila" style={{ cursor: 'pointer' }}>

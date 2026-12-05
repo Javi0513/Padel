@@ -1,9 +1,16 @@
 import { useSyncExternalStore } from 'react'
 import { generarSeed } from './seed'
 import { migrarEstado } from './migracion'
-import type { AppState } from './types'
+import { modoRemoto } from '../lib/supabase'
+import { VERSION_ESQUEMA, type AppState } from './types'
 
-export const STORAGE_KEY = 'padel-v1'
+/** Con servidor se usa otra clave: así los datos demo de una versión local anterior no se mezclan. */
+export const STORAGE_KEY = modoRemoto ? 'padel-remoto-v1' : 'padel-v1'
+
+/** Estado sin datos (modo con servidor: nada de datos demo). */
+export const estadoVacio = (): AppState => ({
+  version: VERSION_ESQUEMA, players: [], matches: [], abiertos: [], torneos: [], ligas: [], papelera: [], hitos: {}, onboarding: {},
+})
 
 function cargar(): AppState {
   try {
@@ -18,7 +25,7 @@ function cargar(): AppState {
   } catch {
     /* datos corruptos: se regenera el seed */
   }
-  const s = generarSeed()
+  const s = modoRemoto ? estadoVacio() : generarSeed()
   guardar(s)
   return s
 }

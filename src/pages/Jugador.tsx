@@ -1,3 +1,4 @@
+import { modoRemoto } from '../lib/supabase'
 import { Link, useParams } from 'react-router-dom'
 import { Avatar } from '../components/Avatar'
 import { Cabecera, Vacio } from '../components/Comunes'
@@ -39,7 +40,7 @@ export function JugadorPagina() {
             {p.disponibilidad && <small>Nota: {p.disponibilidad}</small>}
           </div>
           {esYo ? <Link className="btn sec" to="/perfil">Editar perfil</Link> : (
-            <button className="btn" onClick={() => toast(`Invitación enviada a ${p.nombre.split(' ')[0]} (simulada)`)}>Invitar a jugar</button>
+            <button className="btn" onClick={() => toast(modoRemoto ? 'Comparte el enlace de la app con esta persona para quedar.' : `Invitación enviada a ${p.nombre.split(' ')[0]} (simulada)`)}>Invitar a jugar</button>
           )}
         </Tarjeta>
         <PanelJugador player={p} />

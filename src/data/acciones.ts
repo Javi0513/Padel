@@ -11,14 +11,20 @@ import {
 import { moverAPapelera, restaurar } from '../lib/papelera'
 import { getState, setState } from './store'
 import { idActual } from './authStore'
+import { modoRemoto } from '../lib/supabase'
+import { encolar, encolarPerfil, programarRefresco } from './sync'
+import { avisar } from './avisos'
 import {
   type AppState, type DetallePunto, type FormatoTorneo, type Hitos, type Lado, type Match, type OpenMatch, type ConfigSocial, type Pareja, type Player, type SetScore, type TipoPapelera, type TipoPartido, type Tournament,
 } from './types'
 
-export const uid = (prefijo: string) => `${prefijo}${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`
+/** Id nuevo. Con servidor son UUID (columnas uuid de la base de datos). */
+export const uid = (prefijo: string) =>
+  modoRemoto ? crypto.randomUUID() : `${prefijo}${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`
 
 export function actualizarPerfil(patch: Partial<Player>) {
   setState((s) => ({ ...s, players: s.players.map((p) => (p.id === idActual() ? { ...p, ...patch } : p)) }))
+  encolarPerfil(idActual(), patch)
 }
 
 /* ---------- Partidos abiertos ---------- */
@@ -31,6 +37,7 @@ export function apuntarse(id: string) {
       o.id === id && o.jugadores.length < 4 && !o.jugadores.includes(ME_ID) ? { ...o, jugadores: [...o.jugadores, ME_ID] } : o,
     ),
   }))
+  encolar({ t: 'abierto.apuntarse', id })
 }
 
 export function desapuntarse(id: string) {
@@ -41,11 +48,14 @@ export function desapuntarse(id: string) {
       .map((o) => (o.id === id ? { ...o, jugadores: o.jugadores.filter((j) => j !== ME_ID) } : o))
       .filter((o) => o.jugadores.length > 0),
   }))
+  encolar({ t: 'abierto.salir', id })
 }
 
 export function crearAbierto(datos: Omit<OpenMatch, 'id' | 'creador' | 'jugadores' | 'solicitudes'>) {
   const ME_ID = idActual()
-  setState((s) => ({ ...s, abiertos: [{ ...datos, id: uid('o'), creador: ME_ID, jugadores: [ME_ID], solicitudes: [] }, ...s.abiertos] }))
+  const nuevo: OpenMatch = { ...datos, id: uid('o'), creador: ME_ID, jugadores: [ME_ID], solicitudes: [] }
+  setState((s) => ({ ...s, abiertos: [nuevo, ...s.abiertos] }))
+  encolar({ t: 'abierto.crear', abierto: nuevo })
 }
 
 /** Solicita plaza en un partido fuera de tu rango de nivel; queda pendiente hasta que el creador responda. */
@@ -59,6 +69,7 @@ export function solicitarPlaza(id: string) {
         : o,
     ),
   }))
+  encolar({ t: 'abierto.solicitar', id, jugador: ME_ID })
 }
 
 export function cancelarSolicitud(id: string) {
@@ -67,6 +78,7 @@ export function cancelarSolicitud(id: string) {
     ...s,
     abiertos: s.abiertos.map((o) => (o.id === id ? { ...o, solicitudes: (o.solicitudes ?? []).filter((x) => x !== ME_ID) } : o)),
   }))
+  encolar({ t: 'abierto.cancelarSolicitud', id, jugador: ME_ID })
 }
 
 /** El creador acepta (si queda plaza) o rechaza una solicitud pendiente. Devuelve false si no había plaza. */
@@ -82,6 +94,7 @@ export function resolverSolicitud(id: string, jugadorId: string, aceptar: boolea
       return { ...o, solicitudes, jugadores: [...o.jugadores, jugadorId] }
     }),
   }))
+  if (ok) encolar({ t: 'abierto.resolver', id, jugador: jugadorId, aceptar })
   return ok
 }
 
@@ -119,6 +132,8 @@ export function registrarPartido(datos: Omit<Match, 'id' | 'estado'>, conNiveles
     match = { ...match, cambioNivel: cambio }
     return { ...s, matches: [...s.matches, match], players }
   })
+  // El servidor aplica los niveles de forma autoritativa (registrar_partido) y el refresco sustituye lo optimista.
+  encolar({ t: 'partido.registrar', partido: match })
   return match
 }
 
@@ -130,6 +145,7 @@ export function rehacerNivel(nivel: number) {
       p.id === idActual() ? { ...p, nivel, historialNivel: [...p.historialNivel, { fecha: new Date().toISOString(), nivel }] } : p,
     ),
   }))
+  encolar({ t: 'nivel', nivel })
 }
 
 /** Anota un hito del jugador actual (hechos sin rastro en los datos). */
@@ -149,6 +165,7 @@ export function votarMvp(matchId: string, jugadorId: string) {
     ...s,
     matches: s.matches.map((m) => (m.id === matchId ? { ...m, votosMvp: { ...m.votosMvp, [yo]: jugadorId } } : m)),
   }))
+  encolar({ t: 'partido.mvp', id: matchId, jugador: jugadorId })
 }
 
 /* ---------- Directo ---------- */
@@ -213,6 +230,8 @@ export function finalizarDirecto(id: string) {
     fin = { ...fin, cambioNivel: cambio }
     return { ...s, players, matches: matches.map((x) => (x.id === id ? fin : x)) }
   })
+  const cerrado = getState().matches.find((x) => x.id === id)
+  if (modoRemoto && cerrado && cerrado.estado === 'finalizado' && !cerrado.directo?.simulado) encolar({ t: 'partido.registrar', partido: cerrado })
 }
 
 /** Cambia el tipo (amistoso/competitivo) de un partido en directo antes de terminarlo. */
@@ -242,11 +261,24 @@ export function avanzarSimulados() {
 export function crearTorneo(datos: { nombre: string; formato: FormatoTorneo; fecha: string; club: string; nivelMin: number; nivelMax: number; configSocial?: ConfigSocial }) {
   const t: Tournament = { ...datos, id: uid('t'), creador: idActual(), estado: 'inscripcion', parejas: [], sueltos: [], partidos: [] }
   setState((s) => ({ ...s, torneos: [t, ...s.torneos] }))
+  encolar({ t: 'torneo.crear', torneo: t })
   return t
 }
 
 const actualizarTorneo = (id: string, fn: (t: Tournament, s: AppState) => Tournament) =>
   setState((s) => ({ ...s, torneos: s.torneos.map((t) => (t.id === id ? fn(t, s) : t)) }))
+
+/** Sube el estado del torneo al servidor. Solo el organizador puede modificarlo; si no, se avisa y se deshace. */
+function subirTorneo(id: string) {
+  if (!modoRemoto) return
+  const t = getState().torneos.find((x) => x.id === id)
+  if (t && t.creador !== idActual()) {
+    avisar('Solo el organizador puede modificar el torneo.')
+    programarRefresco(0)
+    return
+  }
+  encolar({ t: 'torneo.empujar', id })
+}
 
 export function inscribirPareja(torneoId: string, companeroId: string) {
   const ME_ID = idActual()
@@ -255,11 +287,13 @@ export function inscribirPareja(torneoId: string, companeroId: string) {
     const p: Pareja = { id: `t-${ME_ID}-${companeroId}`, jugadores: [ME_ID, companeroId], nivel: nivelPareja(lv(ME_ID), lv(companeroId)) }
     return { ...t, parejas: [...t.parejas, p], sueltos: t.sueltos.filter((x) => x !== companeroId && x !== ME_ID) }
   })
+  encolar({ t: 'torneo.inscribir', id: torneoId, jugador: ME_ID, companero: companeroId })
 }
 
 export function inscribirSuelto(torneoId: string) {
   const ME_ID = idActual()
   actualizarTorneo(torneoId, (t) => (t.sueltos.includes(ME_ID) ? t : { ...t, sueltos: [...t.sueltos, ME_ID] }))
+  encolar({ t: 'torneo.inscribir', id: torneoId, jugador: ME_ID, companero: null })
 }
 
 /** Inscribe a un jugador cualquiera como suelto (el organizador apunta a los demás). */
@@ -268,6 +302,7 @@ export function inscribirJugador(torneoId: string, jugadorId: string) {
     t.estado !== 'inscripcion' || t.sueltos.includes(jugadorId) || t.parejas.some((p) => p.jugadores.includes(jugadorId))
       ? t
       : { ...t, sueltos: [...t.sueltos, jugadorId] })
+  encolar({ t: 'torneo.inscribir', id: torneoId, jugador: jugadorId, companero: null })
 }
 
 export function quitarInscrito(torneoId: string, jugadorId: string) {
@@ -276,6 +311,7 @@ export function quitarInscrito(torneoId: string, jugadorId: string) {
     sueltos: t.sueltos.filter((x) => x !== jugadorId),
     parejas: t.parejas.filter((p) => !p.jugadores.includes(jugadorId)),
   }))
+  encolar({ t: 'torneo.quitar', id: torneoId, jugador: jugadorId })
 }
 
 export function cancelarInscripcion(torneoId: string) {
@@ -285,6 +321,7 @@ export function cancelarInscripcion(torneoId: string) {
     sueltos: t.sueltos.filter((x) => x !== ME_ID),
     parejas: t.parejas.filter((p) => !p.jugadores.includes(ME_ID)),
   }))
+  encolar({ t: 'torneo.quitar', id: torneoId, jugador: ME_ID })
 }
 
 /** Empareja a los sueltos y genera el cuadro/calendario. */
@@ -303,6 +340,7 @@ export function iniciarTorneo(torneoId: string) {
     const partidos = t.formato === 'eliminatoria' ? generarEliminatoria(parejas, t.id) : generarPartidosLiguilla(parejas, t.id)
     return { ...t, parejas, sueltos: sobrante ? [sobrante.id] : [], partidos, estado: 'en_curso' }
   })
+  subirTorneo(torneoId)
 }
 
 /** Arranca un torneo social con los participantes dados (jugadores, o ids de pareja en rey) y genera la ronda 1. */
@@ -335,6 +373,7 @@ export function registrarResultadoSocial(torneoId: string, ronda: number, pista:
   const error = validarResultado(t.formato, t.configSocial, pa, pb)
   if (error) return error
   actualizarTorneo(torneoId, (x) => ({ ...x, rondasSociales: aplicarResultado(x.rondasSociales ?? [], ronda, pista, pa, pb) }))
+  subirTorneo(torneoId)
   return null
 }
 
@@ -346,11 +385,13 @@ export function siguienteRondaSocial(torneoId: string) {
     if (!e || t.estado !== 'en_curso' || !rondas.length || !rondaCompleta(rondas[rondas.length - 1]) || rondas.length >= e.config.rondas) return t
     return { ...t, rondasSociales: [...rondas, generarSiguienteRonda(e)] }
   })
+  subirTorneo(torneoId)
 }
 
 /** Cierra el torneo social (la ronda sin resultados completos no puntúa). */
 export function terminarSocial(torneoId: string) {
   actualizarTorneo(torneoId, (t) => (t.estado === 'en_curso' && esFormatoSocial(t.formato) ? { ...t, estado: 'finalizado' } : t))
+  subirTorneo(torneoId)
 }
 
 export function registrarResultadoTorneo(torneoId: string, partidoId: string, sets: SetScore[]) {
@@ -369,6 +410,7 @@ export function registrarResultadoTorneo(torneoId: string, partidoId: string, se
     })
     return { ...t, partidos, estado: partidos.every((p) => p.ganador) ? 'finalizado' : 'en_curso' }
   })
+  subirTorneo(torneoId)
 }
 
 /* ---------- Papelera ---------- */
@@ -376,8 +418,11 @@ export function registrarResultadoTorneo(torneoId: string, partidoId: string, se
 /** Mueve un partido, partido abierto o torneo a la papelera (24 h). No recalcula niveles. */
 export function eliminar(tipo: TipoPapelera, id: string) {
   setState((s) => moverAPapelera(s, tipo, id, idActual()))
+  encolar({ t: 'eliminado', tipo, id, eliminado: true })
 }
 
 export function restaurarDePapelera(idPapelera: string) {
   setState((s) => restaurar(s, idPapelera))
+  const [tipo, ...resto] = idPapelera.split(':')
+  if (tipo === 'abierto' || tipo === 'partido' || tipo === 'torneo') encolar({ t: 'eliminado', tipo, id: resto.join(':'), eliminado: false })
 }

@@ -1,4 +1,4 @@
-import type { Match, Player } from '../data/types'
+import { ELIMINADO_ID, esReal, type Match, type Player } from '../data/types'
 
 export interface ResultadoJugador {
   match: Match
@@ -144,17 +144,20 @@ export interface EstadisticasGlobales {
   mejorPareja: { ids: [string, string]; victorias: number } | null
 }
 
-export function estadisticasGlobales(players: Player[], matches: Match[], top = 5): EstadisticasGlobales {
+export function estadisticasGlobales(todos: Player[], matches: Match[], top = 5): EstadisticasGlobales {
+  const players = todos.filter(esReal)
   const fin = matches.filter(finalizado)
   const victorias = new Map<string, number>()
   const partidos = new Map<string, number>()
   const parejas = new Map<string, number>()
   for (const m of fin) {
     const ganadores = m.ganador === 'A' ? m.parejaA : m.parejaB
-    for (const id of [...m.parejaA, ...m.parejaB]) partidos.set(id, (partidos.get(id) ?? 0) + 1)
-    for (const id of ganadores) victorias.set(id, (victorias.get(id) ?? 0) + 1)
-    const key = [...ganadores].sort().join('|')
-    parejas.set(key, (parejas.get(key) ?? 0) + 1)
+    for (const id of [...m.parejaA, ...m.parejaB].filter((i) => i !== ELIMINADO_ID)) partidos.set(id, (partidos.get(id) ?? 0) + 1)
+    for (const id of ganadores.filter((i) => i !== ELIMINADO_ID)) victorias.set(id, (victorias.get(id) ?? 0) + 1)
+    if (!ganadores.includes(ELIMINADO_ID)) {
+      const key = [...ganadores].sort().join('|')
+      parejas.set(key, (parejas.get(key) ?? 0) + 1)
+    }
   }
   const distribucion = [1, 2, 3, 4, 5, 6].map((min) => ({
     etiqueta: `${min}–${min + 1}`,

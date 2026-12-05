@@ -8,6 +8,7 @@ import { MADRID } from '../data/seed'
 import type { Mano, Posicion } from '../data/types'
 import { CuestionarioNivel } from '../components/CuestionarioNivel'
 import { fortaleza, validarEmail, validarPassword } from '../lib/auth'
+import { modoRemoto } from '../lib/supabase'
 
 type Errores = Record<string, string | undefined>
 
@@ -21,6 +22,7 @@ export function Registro() {
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
   const [avisoGeo, setAvisoGeo] = useState<string | null>(null)
   const [cargando, setCargando] = useState(false)
+  const [confirmar, setConfirmar] = useState(false)
   const f = fortaleza(d.password)
   const limpiar = (k: string) => setErrores((e) => (e[k] ? { ...e, [k]: undefined } : e))
   const campoD = (k: 'nombre' | 'apellidos' | 'email' | 'password' | 'password2') => ({
@@ -32,7 +34,7 @@ export function Registro() {
   const validar1 = (): Errores => ({
     nombre: d.nombre.trim() ? undefined : 'Introduce tu nombre.',
     apellidos: d.apellidos.trim() ? undefined : 'Introduce tus apellidos.',
-    email: validarEmail(d.email) ?? (emailExiste(d.email) ? 'Ya existe una cuenta con este email.' : undefined),
+    email: validarEmail(d.email) ?? (!modoRemoto && emailExiste(d.email) ? 'Ya existe una cuenta con este email.' : undefined),
     password: validarPassword(d.password) ?? undefined,
     password2: d.password2 ? (d.password2 === d.password ? undefined : 'Las contraseñas no coinciden.') : 'Repite la contraseña.',
     terminos: d.terminos ? undefined : 'Debes aceptar los términos para continuar.',
@@ -72,6 +74,7 @@ export function Registro() {
     setCargando(true)
     const r = await registrar({ ...d, ...p, nivel, lat: coords.lat, lng: coords.lng, gps: coords.gps })
     setCargando(false)
+    if (r.ok && r.confirmar) { setConfirmar(true); return }
     if (!r.ok) {
       setErrorGeneral(r.error)
       setErrores({ email: r.error })
@@ -80,10 +83,22 @@ export function Registro() {
     }
   }
 
+  if (confirmar) {
+    return (
+      <div className="auth-pagina">
+        <div className="auth-marca"><Logo size={44} /><Marca /></div>
+        <h1 className="auth-titulo">Confirma tu correo</h1>
+        <p className="aviso" role="status">Te hemos enviado un enlace a <strong>{d.email.trim()}</strong>. Ábrelo para activar tu cuenta y vuelve a entrar. Si no lo ves, mira en spam.</p>
+        <Link className="btn block grande" to="/entrar">Ir a entrar</Link>
+        <FirmaAutor />
+      </div>
+    )
+  }
+
   return (
     <div className="auth-pagina">
       <div className="auth-marca"><Logo size={44} /><Marca /></div>
-      <p className="aviso" role="note">Prototipo: tu cuenta se guarda solo en este dispositivo</p>
+      {!modoRemoto && <p className="aviso" role="note">Prototipo: tu cuenta se guarda solo en este dispositivo</p>}
       <h1 className="auth-titulo">Crear cuenta</h1>
       <div className="pasos" role="group" aria-label={`Paso ${paso} de 2`}>
         <span className={paso >= 1 ? 'on' : ''} /><span className={paso >= 2 ? 'on' : ''} />

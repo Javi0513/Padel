@@ -1,0 +1,495 @@
+/**
+ * Capa remota (Supabase): mapeos filas ⇄ tipos de la app y funciones tipadas de lectura/escritura.
+ * Los mapeos son puros (se testean sin red). Las funciones async usan el cliente de lib/supabase.
+ */
+import { supabase } from '../lib/supabase'
+import type {
+  Match, OpenMatch, Pareja, PartidoTorneo, Player, Posicion, Mano, RondaSocial, SetScore, Tournament, TipoPartido,
+  ConfigSocial, FormatoTorneo, EstadoTorneo, Lado, Avatar,
+} from './types'
+import { ELIMINADO_ID, JUGADOR_ELIMINADO } from './types'
+
+/* ---------- Filas de la base de datos ---------- */
+
+type Num = number | string
+
+export interface PerfilFila {
+  id: string
+  nombre: string
+  apellidos: string
+  ciudad: string
+  lat: Num
+  lon: Num
+  nivel: Num
+  fiabilidad: number
+  partidos_competitivos?: number
+  posicion: string
+  mano: string
+  disponibilidad: { franjas?: string[]; nota?: string } | null
+  avatar_color: string
+  historial_nivel: { fecha: string; nivel: number }[] | null
+}
+
+export interface AbiertoFila {
+  id: string
+  creador: string
+  fecha: string
+  club: string
+  lat: Num
+  lon: Num
+  nivel_min: Num
+  nivel_max: Num
+  tipo: string
+  precio: Num | null
+  duracion_min: number | null
+}
+
+export interface JugadorAbiertoFila {
+  partido_id: string
+  jugador_id: string
+  estado: 'jugador' | 'solicitud'
+  creado?: string
+}
+
+export interface PartidoFila {
+  id: string
+  fecha: string
+  /** null = jugador cuya cuenta se borró */
+  a1: string | null
+  a2: string | null
+  b1: string | null
+  b2: string | null
+  sets: SetScore[] | null
+  ganador: string | null
+  tipo: string
+  club: string | null
+  pista: string | null
+  competicion_id: string | null
+  duracion_min: number | null
+  cambio_nivel: Record<string, number> | null
+  golpes: Match['directo'] | null
+  votos_mvp: Record<string, string> | null
+}
+
+export interface TorneoFila {
+  id: string
+  creador: string
+  nombre: string
+  formato: string
+  fecha: string
+  club: string
+  nivel_min: Num
+  nivel_max: Num
+  estado: string
+  config: TorneoConfig | null
+  cuadro: TorneoCuadro | null
+}
+
+export interface InscripcionFila {
+  torneo_id: string
+  jugador_id: string
+  companero_id: string | null
+  creado?: string
+}
+
+export interface RondaFila {
+  torneo_id: string
+  numero: number
+  datos: { partidos?: RondaSocial['partidos']; descansan?: string[] } | null
+}
+
+interface TorneoConfig {
+  configSocial?: ConfigSocial
+  semillaSocial?: number
+  participantesSociales?: string[]
+}
+interface TorneoCuadro {
+  parejas?: Pareja[]
+  sueltos?: string[]
+  partidos?: PartidoTorneo[]
+}
+
+/* ---------- Utilidades ---------- */
+
+export const redondear2 = (n: number) => Math.round(n * 100) / 100
+
+/** Separa "Nombre Apellidos" en [nombre, apellidos] (primera palabra / resto). */
+export function partirNombre(completo: string): [string, string] {
+  const t = completo.trim().replace(/\s+/g, ' ')
+  const i = t.indexOf(' ')
+  return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 1)]
+}
+
+export function iniciales(nombre: string, apellidos: string): string {
+  return [nombre.trim()[0], apellidos.trim()[0]].filter(Boolean).join('').toUpperCase() || '?'
+}
+
+/* ---------- Perfiles ⇄ Player ---------- */
+
+export function perfilAPlayer(f: PerfilFila): Player {
+  const avatar: Avatar = { iniciales: iniciales(f.nombre, f.apellidos), color: f.avatar_color }
+  return {
+    id: f.id,
+    nombre: [f.nombre, f.apellidos].filter(Boolean).join(' '),
+    avatar,
+    nivel: Number(f.nivel),
+    posicion: f.posicion as Posicion,
+    mano: f.mano as Mano,
+    ciudad: f.ciudad,
+    lat: Number(f.lat),
+    lng: Number(f.lon),
+    disponibilidad: f.disponibilidad?.nota ?? '',
+    franjas: Array.isArray(f.disponibilidad?.franjas) ? f.disponibilidad!.franjas! : [],
+    fiabilidad: f.fiabilidad,
+    historialNivel: Array.isArray(f.historial_nivel) ? f.historial_nivel.map((h) => ({ fecha: h.fecha, nivel: Number(h.nivel) })) : [],
+  }
+}
+
+/** Cambios de perfil (solo columnas editables por el usuario). `actual` completa la disponibilidad. */
+export function playerAParche(patch: Partial<Player>, actual: Player): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  if (patch.nombre !== undefined) {
+    const [n, a] = partirNombre(patch.nombre)
+    out.nombre = n || actual.nombre.split(' ')[0] || '?'
+    out.apellidos = a
+  }
+  if (patch.ciudad !== undefined) out.ciudad = patch.ciudad.trim()
+  if (patch.lat !== undefined) out.lat = redondear2(patch.lat)
+  if (patch.lng !== undefined) out.lon = redondear2(patch.lng)
+  if (patch.posicion !== undefined) out.posicion = patch.posicion
+  if (patch.mano !== undefined) out.mano = patch.mano
+  if (patch.avatar?.color) out.avatar_color = patch.avatar.color
+  if (patch.franjas !== undefined || patch.disponibilidad !== undefined) {
+    out.disponibilidad = { franjas: patch.franjas ?? actual.franjas, nota: patch.disponibilidad ?? actual.disponibilidad }
+  }
+  return out
+}
+
+/* ---------- Partidos abiertos ---------- */
+
+export function abiertoDesdeFilas(f: AbiertoFila, jugadores: JugadorAbiertoFila[]): OpenMatch {
+  const propios = jugadores.filter((j) => j.partido_id === f.id)
+  const orden = (a: JugadorAbiertoFila, b: JugadorAbiertoFila) => (a.creado ?? '').localeCompare(b.creado ?? '')
+  const jug = propios.filter((j) => j.estado === 'jugador').sort(orden).map((j) => j.jugador_id)
+  const sol = propios.filter((j) => j.estado === 'solicitud').sort(orden).map((j) => j.jugador_id)
+  return {
+    id: f.id,
+    creador: f.creador,
+    fecha: f.fecha,
+    club: f.club,
+    lat: Number(f.lat),
+    lng: Number(f.lon),
+    nivelMin: Number(f.nivel_min),
+    nivelMax: Number(f.nivel_max),
+    jugadores: jug,
+    tipo: f.tipo as TipoPartido,
+    ...(f.precio !== null && f.precio !== undefined ? { precio: Number(f.precio) } : {}),
+    ...(f.duracion_min ? { duracionMin: f.duracion_min } : {}),
+    solicitudes: sol,
+  }
+}
+
+export function abiertoAFila(o: OpenMatch): Record<string, unknown> {
+  return {
+    id: o.id,
+    creador: o.creador,
+    fecha: o.fecha,
+    club: o.club,
+    lat: o.lat,
+    lon: o.lng,
+    nivel_min: o.nivelMin,
+    nivel_max: o.nivelMax,
+    tipo: o.tipo ?? 'competitivo',
+    precio: o.precio ?? null,
+    duracion_min: o.duracionMin ?? null,
+  }
+}
+
+/* ---------- Partidos ---------- */
+
+export function partidoDesdeFila(f: PartidoFila): Match {
+  const sets = Array.isArray(f.sets) ? f.sets : []
+  return {
+    id: f.id,
+    fecha: f.fecha,
+    parejaA: [f.a1 ?? ELIMINADO_ID, f.a2 ?? ELIMINADO_ID],
+    parejaB: [f.b1 ?? ELIMINADO_ID, f.b2 ?? ELIMINADO_ID],
+    sets,
+    ganador: (f.ganador as Lado | null) ?? null,
+    estado: 'finalizado',
+    tipo: f.tipo as TipoPartido,
+    ...(f.competicion_id ? { competitionId: f.competicion_id } : {}),
+    ...(f.club ? { club: f.club } : {}),
+    ...(f.pista ? { pista: f.pista } : {}),
+    ...(f.golpes ? { directo: f.golpes } : {}),
+    ...(f.duracion_min ? { duracionMin: f.duracion_min } : {}),
+    cambioNivel: f.cambio_nivel ?? {},
+    ...(f.votos_mvp && Object.keys(f.votos_mvp).length ? { votosMvp: f.votos_mvp } : {}),
+  }
+}
+
+/** Parámetros de la función SQL registrar_partido. */
+export function partidoARpc(m: Match): Record<string, unknown> {
+  return {
+    p_id: m.id,
+    p_fecha: m.fecha,
+    p_a1: m.parejaA[0],
+    p_a2: m.parejaA[1],
+    p_b1: m.parejaB[0],
+    p_b2: m.parejaB[1],
+    p_sets: m.sets,
+    p_ganador: m.ganador,
+    p_tipo: m.tipo ?? 'competitivo',
+    p_club: m.club ?? null,
+    p_pista: m.pista ?? null,
+    p_golpes: m.directo ? { puntoOro: m.directo.puntoOro, puntos: m.directo.puntos, ...(m.directo.detalles ? { detalles: m.directo.detalles } : {}) } : null,
+    p_duracion_min: m.duracionMin ?? null,
+    p_competicion_id: m.competitionId ?? null,
+  }
+}
+
+/* ---------- Torneos ---------- */
+
+export function torneoDesdeFilas(
+  f: TorneoFila,
+  inscripciones: InscripcionFila[],
+  rondas: RondaFila[],
+  nivelDe: (id: string) => number,
+): Tournament {
+  const config = f.config ?? {}
+  const cuadro = f.cuadro ?? {}
+  const estado = f.estado as EstadoTorneo
+  let parejas: Pareja[]
+  let sueltos: string[]
+  if (estado === 'inscripcion') {
+    const mias = inscripciones.filter((i) => i.torneo_id === f.id)
+    parejas = mias
+      .filter((i) => i.companero_id)
+      .map((i) => ({
+        id: `t-${i.jugador_id}-${i.companero_id}`,
+        jugadores: [i.jugador_id, i.companero_id!] as [string, string],
+        nivel: (nivelDe(i.jugador_id) + nivelDe(i.companero_id!)) / 2,
+      }))
+    const enPareja = new Set(parejas.flatMap((p) => p.jugadores))
+    sueltos = mias.filter((i) => !i.companero_id && !enPareja.has(i.jugador_id)).map((i) => i.jugador_id)
+  } else {
+    parejas = cuadro.parejas ?? []
+    sueltos = cuadro.sueltos ?? []
+  }
+  const rondasSociales = rondas
+    .filter((r) => r.torneo_id === f.id)
+    .sort((a, b) => a.numero - b.numero)
+    .map((r) => ({ numero: r.numero, partidos: r.datos?.partidos ?? [], descansan: r.datos?.descansan ?? [] }))
+  return {
+    id: f.id,
+    nombre: f.nombre,
+    formato: f.formato as FormatoTorneo,
+    fecha: f.fecha,
+    club: f.club,
+    nivelMin: Number(f.nivel_min),
+    nivelMax: Number(f.nivel_max),
+    estado,
+    creador: f.creador,
+    parejas,
+    sueltos,
+    partidos: cuadro.partidos ?? [],
+    ...(config.configSocial ? { configSocial: config.configSocial } : {}),
+    ...(config.configSocial ? { rondasSociales } : {}),
+    ...(config.participantesSociales ? { participantesSociales: config.participantesSociales } : {}),
+    ...(config.semillaSocial !== undefined ? { semillaSocial: config.semillaSocial } : {}),
+  }
+}
+
+export function torneoAConfig(t: Tournament): TorneoConfig {
+  return {
+    ...(t.configSocial ? { configSocial: t.configSocial } : {}),
+    ...(t.semillaSocial !== undefined ? { semillaSocial: t.semillaSocial } : {}),
+    ...(t.participantesSociales ? { participantesSociales: t.participantesSociales } : {}),
+  }
+}
+
+export function torneoACuadro(t: Tournament): TorneoCuadro {
+  return { parejas: t.parejas, sueltos: t.sueltos, partidos: t.partidos }
+}
+
+export function torneoAFilaInsert(t: Tournament): Record<string, unknown> {
+  return {
+    id: t.id,
+    creador: t.creador,
+    nombre: t.nombre,
+    formato: t.formato,
+    fecha: t.fecha,
+    club: t.club,
+    nivel_min: t.nivelMin,
+    nivel_max: t.nivelMax,
+    estado: 'inscripcion',
+    config: torneoAConfig(t),
+  }
+}
+
+export function rondaAFila(torneoId: string, r: RondaSocial): Record<string, unknown> {
+  return { torneo_id: torneoId, numero: r.numero, datos: { partidos: r.partidos, descansan: r.descansan }, actualizado: new Date().toISOString() }
+}
+
+/**
+ * Sustituye por el jugador fantasma («Jugador eliminado») los ids de jugadores que ya no existen
+ * (cuentas borradas) en partidos abiertos y torneos, para que la interfaz nunca busque un perfil inexistente.
+ */
+export function sanearReferencias(abiertos: OpenMatch[], torneos: Tournament[], conocidos: Set<string>) {
+  const fix = (id: string) => (conocidos.has(id) ? id : ELIMINADO_ID)
+  const fixList = (ids: string[]) => [...new Set(ids.map(fix))]
+  return {
+    abiertos: abiertos.map((o) => ({ ...o, jugadores: fixList(o.jugadores), solicitudes: fixList(o.solicitudes ?? []).filter((x) => x !== ELIMINADO_ID) })),
+    torneos: torneos.map((t) => {
+      const rey = t.formato === 'rey' // en rey los participantes son ids de pareja
+      return {
+        ...t,
+        parejas: t.parejas.map((p) => ({ ...p, jugadores: p.jugadores.map(fix) as [string, string] })),
+        sueltos: t.sueltos.map(fix),
+        participantesSociales: t.participantesSociales && !rey ? t.participantesSociales.map(fix) : t.participantesSociales,
+        rondasSociales: t.rondasSociales?.map((r) => rey ? r : {
+          ...r,
+          descansan: r.descansan.map(fix),
+          partidos: r.partidos.map((m) => ({ ...m, a: m.a.map(fix), b: m.b.map(fix) })),
+        }),
+      }
+    }),
+  }
+}
+
+/* ---------- Acceso a Supabase ---------- */
+
+function cliente() {
+  if (!supabase) throw new Error('Supabase no está configurado')
+  return supabase
+}
+
+function ok<T>(r: { data: T | null; error: unknown }): T {
+  if (r.error) throw r.error
+  return r.data as T
+}
+
+export interface DatosRemotos {
+  players: Player[]
+  matches: Match[]
+  abiertos: OpenMatch[]
+  torneos: Tournament[]
+}
+
+/** Lee todo lo visible para el usuario (RLS filtra lo demás). */
+export async function cargarTodo(): Promise<DatosRemotos> {
+  const sb = cliente()
+  const desde = new Date(Date.now() - 24 * 3600 * 1000).toISOString()
+  const [perfiles, abiertos, jugadores, partidos, torneos, inscripciones, rondas] = await Promise.all([
+    sb.from('profiles').select('*').limit(5000),
+    sb.from('open_matches').select('*').is('eliminado_en', null).gte('fecha', desde).order('fecha').limit(500),
+    sb.from('open_match_players').select('*').limit(5000),
+    sb.from('matches').select('*').is('eliminado_en', null).order('fecha', { ascending: false }).limit(1000),
+    sb.from('tournaments').select('*').is('eliminado_en', null).order('fecha', { ascending: false }).limit(200),
+    sb.from('tournament_entries').select('*').limit(5000),
+    sb.from('tournament_rounds').select('*').limit(5000),
+  ])
+  const players = ok<PerfilFila[]>(perfiles).map(perfilAPlayer)
+  const nivel = new Map(players.map((p) => [p.id, p.nivel]))
+  const jug = ok<JugadorAbiertoFila[]>(jugadores)
+  const insc = ok<InscripcionFila[]>(inscripciones)
+  const rond = ok<RondaFila[]>(rondas)
+  const conocidos = new Set(players.map((p) => p.id))
+  const saneado = sanearReferencias(
+    ok<AbiertoFila[]>(abiertos).map((f) => abiertoDesdeFilas(f, jug)),
+    ok<TorneoFila[]>(torneos).map((f) => torneoDesdeFilas(f, insc, rond, (id) => nivel.get(id) ?? 0)),
+    conocidos,
+  )
+  return {
+    // El fantasma permite mostrar «Jugador eliminado» en lo que se conserva de cuentas borradas.
+    players: [...players, JUGADOR_ELIMINADO],
+    matches: ok<PartidoFila[]>(partidos).map(partidoDesdeFila),
+    ...saneado,
+  }
+}
+
+/** Actualiza una fila y comprueba que la política RLS la dejó modificar (si no, 0 filas sin error). */
+async function actualizarUna(tabla: string, valores: Record<string, unknown>, clave: Record<string, string>) {
+  let q = cliente().from(tabla).update(valores)
+  for (const [k, v] of Object.entries(clave)) q = q.eq(k, v)
+  const filas = ok<unknown[]>(await q.select())
+  if (!filas.length) throw { message: 'no_creador', code: '42501' }
+}
+
+export async function guardarPerfil(id: string, parche: Record<string, unknown>) {
+  if (Object.keys(parche).length) await actualizarUna('profiles', parche, { id })
+}
+
+export async function fijarNivelInicial(nivel: number) {
+  ok(await cliente().rpc('fijar_nivel_inicial', { p_nivel: nivel }))
+}
+
+export async function crearAbiertoRemoto(o: OpenMatch) {
+  const r = await cliente().from('open_matches').upsert(abiertoAFila(o), { onConflict: 'id', ignoreDuplicates: true })
+  ok(r)
+}
+
+export async function apuntarseRemoto(id: string) {
+  ok(await cliente().rpc('apuntarse_partido', { p_partido: id }))
+}
+
+export async function salirRemoto(id: string) {
+  ok(await cliente().rpc('salir_partido', { p_partido: id }))
+}
+
+export async function solicitarRemoto(id: string, jugadorId: string) {
+  ok(await cliente().from('open_match_players').upsert({ partido_id: id, jugador_id: jugadorId, estado: 'solicitud' }, { onConflict: 'partido_id,jugador_id', ignoreDuplicates: true }))
+}
+
+export async function cancelarSolicitudRemoto(id: string, jugadorId: string) {
+  ok(await cliente().from('open_match_players').delete().eq('partido_id', id).eq('jugador_id', jugadorId).eq('estado', 'solicitud'))
+}
+
+export async function resolverRemoto(id: string, jugadorId: string, aceptar: boolean) {
+  ok(await cliente().rpc('resolver_solicitud', { p_partido: id, p_jugador: jugadorId, p_aceptar: aceptar }))
+}
+
+export async function marcarEliminado(tabla: 'open_matches' | 'matches' | 'tournaments', id: string, eliminado: boolean) {
+  await actualizarUna(tabla, { eliminado_en: eliminado ? new Date().toISOString() : null }, { id })
+}
+
+export async function registrarPartidoRemoto(m: Match) {
+  ok(await cliente().rpc('registrar_partido', partidoARpc(m)))
+}
+
+export async function votarMvpRemoto(partidoId: string, jugadorId: string) {
+  ok(await cliente().rpc('votar_mvp', { p_partido: partidoId, p_jugador: jugadorId }))
+}
+
+export async function crearTorneoRemoto(t: Tournament) {
+  ok(await cliente().from('tournaments').upsert(torneoAFilaInsert(t), { onConflict: 'id', ignoreDuplicates: true }))
+}
+
+export async function inscribirRemoto(torneoId: string, jugadorId: string, companeroId: string | null) {
+  ok(await cliente().from('tournament_entries').upsert(
+    { torneo_id: torneoId, jugador_id: jugadorId, companero_id: companeroId },
+    { onConflict: 'torneo_id,jugador_id', ignoreDuplicates: true },
+  ))
+}
+
+export async function quitarInscritoRemoto(torneoId: string, jugadorId: string) {
+  const sb = cliente()
+  ok(await sb.from('tournament_entries').delete().eq('torneo_id', torneoId).eq('jugador_id', jugadorId))
+  ok(await sb.from('tournament_entries').delete().eq('torneo_id', torneoId).eq('companero_id', jugadorId))
+}
+
+/** Sube el estado actual de un torneo (organizador): estado, cuadro, ajustes y rondas sociales. */
+export async function empujarTorneoRemoto(t: Tournament) {
+  await actualizarUna('tournaments', { estado: t.estado, cuadro: torneoACuadro(t), config: torneoAConfig(t) }, { id: t.id })
+  const rondas = (t.rondasSociales ?? []).map((r) => rondaAFila(t.id, r))
+  if (rondas.length) ok(await cliente().from('tournament_rounds').upsert(rondas, { onConflict: 'torneo_id,numero' }))
+}
+
+/** Borra de forma definitiva lo propio que lleva más de 24 h en la papelera. */
+export async function purgarPapeleraRemota() {
+  ok(await cliente().rpc('purgar_papelera'))
+}
+
+export async function borrarCuentaRemoto() {
+  ok(await cliente().rpc('borrar_mi_cuenta'))
+}

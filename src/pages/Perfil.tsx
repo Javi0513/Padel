@@ -14,7 +14,8 @@ import { Tarjeta } from '../components/Tarjeta'
 import { useToast } from '../components/Toast'
 import { actualizarPerfil, rehacerNivel, restaurarDePapelera } from '../data/acciones'
 import { useStore } from '../data/store'
-import { cerrarSesion, cuentaActual, restablecerDatos, useAuth } from '../data/authStore'
+import { borrarCuenta, cerrarSesion, cuentaActual, restablecerDatos, useAuth } from '../data/authStore'
+import { modoRemoto } from '../lib/supabase'
 import type { Mano, Posicion } from '../data/types'
 import { useUbicacion, useYo } from '../hooks'
 import { estadisticasGlobales } from '../lib/estadisticas'
@@ -143,6 +144,17 @@ function MiPerfil() {
         <button className="btn sec" onClick={() => { cerrarSesion() }}>Cerrar sesión</button>
       </Tarjeta>
 
+      {modoRemoto ? (
+        <Tarjeta titulo="Borrar mi cuenta">
+          <small>Se borran para siempre tu cuenta, tu perfil, tus inscripciones, los partidos abiertos que creaste y los torneos que organizas (también para sus inscritos). Los partidos que ya jugaste se conservan para los demás jugadores con tu nombre anonimizado como «Jugador eliminado». No se puede deshacer.</small>
+          {confirmar ? (
+            <div className="fila-botones">
+              <button className="btn peligro" onClick={async () => { const r = await borrarCuenta(); if (!r.ok) toast(r.error) }}>Sí, borrar todo</button>
+              <button className="btn sec" onClick={() => setConfirmar(false)}>Cancelar</button>
+            </div>
+          ) : <button className="btn peligro" onClick={() => setConfirmar(true)}>Borrar mi cuenta</button>}
+        </Tarjeta>
+      ) : (
       <Tarjeta titulo="Datos de prueba">
         <small>Todos los datos se guardan solo en este dispositivo (localStorage). Restablecer conserva tus cuentas.</small>
         {confirmar ? (
@@ -152,6 +164,7 @@ function MiPerfil() {
           </div>
         ) : <button className="btn peligro" onClick={() => setConfirmar(true)}>Restablecer datos de prueba</button>}
       </Tarjeta>
+      )}
 
       <Tarjeta titulo="Acerca de Palazo">
         <FirmaAutor variante="completa" />

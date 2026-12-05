@@ -1,6 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import { generarSeed } from './seed'
 import { generarSalt, hashPassword, normalizarEmail, verificarPassword } from '../lib/auth'
+import { modoRemoto, supabase, urlBase } from '../lib/supabase'
+import { traducirErrorAuth } from '../lib/errores'
+import { borrarCuentaRemoto, redondear2 } from './remoto'
 import { getState, setState } from './store'
 import type { Mano, Player, Posicion } from './types'
 import { DEMO_ID } from './types'
@@ -41,6 +44,7 @@ function authSeed(): AuthState {
 }
 
 function cargar(): AuthState {
+  if (modoRemoto) return { cuentas: [], sesion: null } // la sesión la gestiona Supabase
   try {
     const raw = localStorage.getItem(AUTH_KEY)
     if (raw) {
@@ -61,6 +65,7 @@ function cargar(): AuthState {
 }
 
 function guardar(s: AuthState) {
+  if (modoRemoto) return
   try {
     localStorage.setItem(AUTH_KEY, JSON.stringify(s))
   } catch {
@@ -83,6 +88,33 @@ const subscribe = (l: () => void) => {
 
 export function useAuth(): AuthState {
   return useSyncExternalStore(subscribe, getAuth, getAuth)
+}
+
+/* ---------- Estado de la sesión con servidor ---------- */
+
+export interface EstadoRemoto {
+  /** Ya se conoce la sesión (y se cargó el perfil); en modo local siempre true */
+  listo: boolean
+  /** Se llegó desde el enlace «recuperar contraseña» y falta fijar la nueva */
+  recuperando: boolean
+}
+let remoto: EstadoRemoto = { listo: !modoRemoto, recuperando: false }
+export const useRemoto = (): EstadoRemoto => useSyncExternalStore(subscribe, () => remoto, () => remoto)
+export function marcarRemoto(patch: Partial<EstadoRemoto>) {
+  remoto = { ...remoto, ...patch }
+  listeners.forEach((l) => l())
+}
+
+/** Refleja la sesión de Supabase en el estado de auth (null = sin sesión). */
+export function aplicarSesionRemota(user: { id: string; email?: string; created_at?: string } | null) {
+  setAuth(
+    user
+      ? {
+          cuentas: [{ id: user.id, email: user.email ?? '', salt: '', hash: '', playerId: user.id, creada: user.created_at ?? new Date().toISOString() }],
+          sesion: { cuentaId: user.id },
+        }
+      : { cuentas: [], sesion: null },
+  )
 }
 
 /** Cuenta de la sesión activa, solo si su jugador existe en el store. */
@@ -115,7 +147,30 @@ export interface DatosRegistro {
 
 const COLORES_AVATAR = ['#3B7500', '#2a7d6f', '#277da1', '#7a4cc2', '#b06f00', '#c9184a', '#d2561c', '#577590']
 
-export async function registrar(d: DatosRegistro): Promise<{ ok: true } | { ok: false; error: string }> {
+export type ResultadoRegistro = { ok: true; confirmar?: boolean } | { ok: false; error: string }
+
+async function registrarRemoto(d: DatosRegistro): Promise<ResultadoRegistro> {
+  const color = COLORES_AVATAR[Math.floor(Math.random() * COLORES_AVATAR.length)]
+  const { data, error } = await supabase!.auth.signUp({
+    email: d.email.trim(),
+    password: d.password,
+    options: {
+      emailRedirectTo: urlBase(),
+      data: {
+        nombre: d.nombre.trim(), apellidos: d.apellidos.trim(), ciudad: d.ciudad.trim(),
+        lat: redondear2(d.lat), lon: redondear2(d.lng), nivel: d.nivel, posicion: d.posicion, mano: d.mano, avatar_color: color,
+      },
+    },
+  })
+  if (error) return { ok: false, error: traducirErrorAuth(error) }
+  // Con la confirmación por correo activada, un email ya registrado devuelve un usuario sin identidades.
+  if (data.user && (data.user.identities?.length ?? 1) === 0) return { ok: false, error: 'Ya existe una cuenta con este email.' }
+  if (data.user && d.gps) setState((s) => ({ ...s, hitos: { ...s.hitos, [data.user!.id]: { ...s.hitos[data.user!.id], ubicacion: true } } }))
+  return data.session ? { ok: true } : { ok: true, confirmar: true }
+}
+
+export async function registrar(d: DatosRegistro): Promise<ResultadoRegistro> {
+  if (modoRemoto) return registrarRemoto(d)
   const email = normalizarEmail(d.email)
   if (emailExiste(email)) return { ok: false, error: 'Ya existe una cuenta con este email.' }
   const salt = generarSalt()
@@ -149,6 +204,15 @@ export async function registrar(d: DatosRegistro): Promise<{ ok: true } | { ok: 
   return { ok: true }
 }
 
+/** Entrar con email y contraseña (Supabase o cuentas locales) con el motivo del fallo. */
+export async function entrar(email: string, password: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (modoRemoto) {
+    const { error } = await supabase!.auth.signInWithPassword({ email: email.trim(), password })
+    return error ? { ok: false, error: traducirErrorAuth(error) } : { ok: true }
+  }
+  return (await iniciarSesion(email, password)) ? { ok: true } : { ok: false, error: 'Email o contraseña incorrectos.' }
+}
+
 export async function iniciarSesion(email: string, password: string): Promise<boolean> {
   const c = auth.cuentas.find((x) => x.email === normalizarEmail(email))
   // Se calcula siempre un hash para no revelar si el email existe por tiempo de respuesta.
@@ -158,8 +222,41 @@ export async function iniciarSesion(email: string, password: string): Promise<bo
   return true
 }
 
+/** Envía el enlace para restablecer la contraseña (solo con servidor). */
+export async function recuperarPassword(email: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!supabase) return { ok: false, error: 'No disponible sin servidor.' }
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: urlBase() })
+  return error ? { ok: false, error: traducirErrorAuth(error) } : { ok: true }
+}
+
+/** Fija la nueva contraseña tras abrir el enlace de recuperación. */
+export async function cambiarPassword(nueva: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!supabase) return { ok: false, error: 'No disponible sin servidor.' }
+  const { error } = await supabase.auth.updateUser({ password: nueva })
+  if (error) return { ok: false, error: traducirErrorAuth(error) }
+  marcarRemoto({ recuperando: false })
+  return { ok: true }
+}
+
 export function cerrarSesion() {
+  if (modoRemoto) {
+    marcarRemoto({ recuperando: false })
+    void supabase!.auth.signOut()
+    return
+  }
   setAuth({ ...auth, sesion: null })
+}
+
+/** Borra la cuenta y todos sus datos en el servidor (función SQL borrar_mi_cuenta) y cierra la sesión. */
+export async function borrarCuenta(): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!supabase) return { ok: false, error: 'No disponible sin servidor.' }
+  try {
+    await borrarCuentaRemoto()
+  } catch (e) {
+    return { ok: false, error: traducirErrorAuth(e) }
+  }
+  await supabase.auth.signOut({ scope: 'local' })
+  return { ok: true }
 }
 
 /** Restablece los datos de prueba conservando las cuentas y los jugadores vinculados a ellas. */

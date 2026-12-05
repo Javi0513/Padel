@@ -11,7 +11,9 @@ import { km, pct } from '../lib/formato'
 import { DIAS_LARGO, FRANJAS, compatibilidad, disponibleEn } from '../lib/compatibilidad'
 import { Fiabilidad } from '../components/Fiabilidad'
 import { RejillaDisponibilidad } from '../components/RejillaDisponibilidad'
-import type { Player } from '../data/types'
+import { esReal, type Player } from '../data/types'
+import { modoRemoto } from '../lib/supabase'
+import { compartirApp } from '../lib/enlace'
 
 const RADIOS = [5, 10, 25, 50]
 
@@ -30,14 +32,23 @@ export function JugarCerca() {
 
   const miPerfil = { id: yo.id, nivel: yo.nivel, posicion: yo.posicion, franjas: yo.franjas, lat: ubicacion.lat, lng: ubicacion.lng }
   const lista = players
-    .filter((p) => p.id !== yo.id && p.nivel >= min && p.nivel <= max)
+    .filter((p) => esReal(p) && p.id !== yo.id && p.nivel >= min && p.nivel <= max)
     .filter((p) => disponibleEn(p.franjas, dia === '' ? null : Number(dia), franja || null))
     .map((p) => ({ p, d: haversineKm(ubicacion, p), c: compatibilidad(miPerfil, p) }))
     .filter((x) => x.d <= radio)
     .sort((a, b) =>
       orden === 'compatibilidad' ? b.c.puntuacion - a.c.puntuacion || a.d - b.d : orden === 'distancia' ? a.d - b.d : b.p.nivel - a.p.nivel)
 
-  const invitar = (p: Player) => toast(`Invitación enviada a ${p.nombre.split(' ')[0]} (simulada)`)
+  const invitar = async (p: Player) => {
+    if (!modoRemoto) { toast(`Invitación enviada a ${p.nombre.split(' ')[0]} (simulada)`); return }
+    // Sin servidor de mensajería en la fase 1: se comparte el enlace de la app.
+    const r = await compartirApp(`${p.nombre.split(' ')[0]}, ¿echamos un pádel? Quedamos en Palazo`)
+    if (r === 'copiado') toast('Enlace copiado: envíaselo para quedar')
+  }
+  const invitarAmigos = async () => {
+    const r = await compartirApp()
+    if (r === 'copiado') toast('Enlace copiado: compártelo con tus amigos')
+  }
 
   return (
     <>
@@ -80,7 +91,12 @@ export function JugarCerca() {
 
       <div className="tarjeta">
         <small>{lista.length} jugadores encontrados</small>
-        {lista.length === 0 && <Vacio>Nadie con esos filtros. Prueba a ampliar el radio.</Vacio>}
+        {lista.length === 0 && (modoRemoto && players.filter(esReal).length <= 1 ? (
+          <>
+            <Vacio>Aún no hay jugadores cerca. ¡Invita a tus amigos a unirse!</Vacio>
+            <button className="btn" onClick={invitarAmigos}>Compartir el enlace</button>
+          </>
+        ) : <Vacio>Nadie con esos filtros. Prueba a ampliar el radio.</Vacio>)}
         <div className="lista">
           {lista.map(({ p, d, c }) => (
             <FilaJugador
