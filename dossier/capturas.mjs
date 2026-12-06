@@ -1,4 +1,4 @@
-// Saca las capturas de la app (viewport móvil 390x844 @2x) en dossier/capturas/.
+// Saca las capturas de la app (móvil 390x844 @2x y, para «En cualquier pantalla», ordenador, tableta y móvil horizontal @2x) en dossier/capturas/.
 // Se importa desde generar.mjs; también se puede ejecutar solo: node dossier/capturas.mjs [URL]
 import { createRequire } from 'node:module'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -200,6 +200,34 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
     await ver('Grabar el partido'); await jpg(q, 'grabar-lista')
     await c2.close()
   }
+  // En cualquier pantalla (v0.6.0): ordenador 1440x900, tableta 1180x820 y móvil en horizontal 844x390, todo @2x
+  const pantalla = async (vp, base0, accion) => {
+    const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, colorScheme: 'dark', permissions: ['camera', 'microphone'] })
+    const q = await ctx.newPage()
+    await q.goto(base0 + '#/entrar'); await q.waitForTimeout(600)
+    await q.fill('#email', 'demo@palazo.app'); await q.fill('#password', 'Padel2026')
+    await q.click('button[type=submit]'); await q.waitForTimeout(1500)
+    await q.addStyleTag({ content: '.toasts{display:none!important}' })
+    await accion(q, base0)
+    await ctx.close()
+  }
+  const jpgP = (q, n) => q.screenshot({ path: f(n + '.jpg'), type: 'jpeg', quality: 72 })
+  const irP = async (q, b, ruta, ms = 900) => { await q.goto(b + '#/' + ruta); await q.waitForTimeout(ms) }
+  const ESC = { width: 1440, height: 900 }, TAB = { width: 1180, height: 820 }, HOR = { width: 844, height: 390 }
+  await pantalla(ESC, base, async (q, b) => { await irP(q, b, 'inicio', 1200); await jpgP(q, 'pantalla-escritorio-inicio') })
+  await pantalla(ESC, base, async (q, b) => {
+    await irP(q, b, 'jugar'); await q.getByText('Partidos abiertos', { exact: true }).first().click(); await q.waitForTimeout(600)
+    await jpgP(q, 'pantalla-escritorio-abiertos')
+  })
+  await pantalla(TAB, base, async (q, b) => { await irP(q, b, 'torneos/t1', 1000); await jpgP(q, 'pantalla-tableta-torneo') })
+  // Directo en horizontal con vídeo: necesita la copia con servidor PeerJS local (PALAZO_URL_EMISION)
+  if (baseEmision) await pantalla(HOR, baseEmision, async (q, b) => {
+    await irP(q, b, 'directo/emitir', 800)
+    await q.getByRole('button', { name: 'Empezar partido' }).click(); await q.waitForTimeout(800)
+    await q.getByRole('button', { name: 'Empezar a emitir' }).click()
+    await q.waitForSelector('.video-caja video', { timeout: 15000 }); await q.waitForTimeout(2500)
+    await jpgP(q, 'pantalla-movil-horizontal-directo')
+  })
   await browser.close()
 }
 

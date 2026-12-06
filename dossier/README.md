@@ -1,11 +1,11 @@
 # Dossier de producto de Palazo
 
-Genera `Dossier-Palazo.pdf` (A4, 12 páginas) con el mismo formato que el dossier de JAVI AI.
+Genera `Dossier-Palazo.pdf` (A4, 13 páginas) con el mismo formato que el dossier de JAVI AI.
 
 ## Archivos
 - `plantilla.html` + `estilos.css`: el documento. Los textos se editan directamente en el HTML (una `<section class="pagina">` por página).
   Variables: `{{FECHA}}`, `{{MES}}`, `{{VERSION}}`; `{{CAB}}` y `{{PIE}}` insertan cabecera y pie con numeración.
-- `capturas.mjs`: saca las capturas de la app con Playwright (móvil 390x844 @2x, tema oscuro, usuario demo) en `capturas/`.
+- `capturas.mjs`: saca las capturas de la app con Playwright (móvil 390x844 @2x, tema oscuro, usuario demo; y ordenador 1440x900, tableta 1180x820 y móvil horizontal 844x390 @2x para «En cualquier pantalla») en `capturas/`.
 - `generar.mjs`: capturas + variables + PDF.
 - `assets/`: logo JaviAI e icono de la app.
 
@@ -19,13 +19,13 @@ node dossier/generar.mjs           # capturas + PDF (arranca "vite preview" en e
 node dossier/generar.mjs --sin-capturas   # reutiliza dossier/capturas/ y solo rehace el PDF
 ```
 Opciones: `--app=RUTA` (otra copia compilada de la app; de ahí se lee la versión del `package.json`),
-`--url=http://localhost:4180/` (usar una app que ya esté sirviéndose).
+`--url=http://localhost:4180/` (usar una app que ya esté sirviéndose; si ya hay otro `vite preview` del mismo proyecto, arráncala con `--bypass-lock`).
 
 La fecha es la del día de generación y la versión sale del `package.json`.
 El vídeo P2P real necesita red, así que las capturas muestran el marcador del anotador sin emitir.
 
-## Capturas de grabación (v0.4.0)
-Grabar necesita emitir con la cámara, y emitir necesita un servidor PeerJS. Para sacar `grabar-controles` y `grabar-lista`:
+## Capturas de grabación y de móvil horizontal (v0.4.0 / v0.6.0)
+Grabar necesita emitir con la cámara, y emitir necesita un servidor PeerJS. Para sacar `grabar-controles`, `grabar-lista` y `pantalla-movil-horizontal-directo`:
 compila una copia de la app con `VITE_PEER_HOST=127.0.0.1 VITE_PEER_PORT=9100 VITE_PEER_PATH=/pj VITE_PEER_SECURE=false npx vite build --outDir <dir>`,
 arranca un `PeerServer({ port: 9100, path: '/pj' })` (paquete `peer`), sirve esa copia (`vite preview --outDir <dir> --port 4182`)
 y ejecuta el generador con `PALAZO_URL_EMISION=http://localhost:4182/`. Sin esa variable se omiten (se conservan las que haya).
