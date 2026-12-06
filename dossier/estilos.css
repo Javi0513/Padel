@@ -97,3 +97,15 @@ td.pz { color: #2a7a0f; font-weight: 700 }
 .pantallas figcaption { color: #6b7178; font-size: 7.2pt; margin-top: 1.4mm; line-height: 1.3 }
 .pantallas .grande { width: 164mm; margin: 0 auto }
 .pantallas .fila { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin-top: 3.5mm; align-items: start }
+
+/* Partido programado (v0.7.0) */
+.roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin-top: 5mm }
+.rol { background: var(--caja); border-top: .9mm solid var(--verde); padding: 3.2mm 4mm 2.4mm; min-height: 44mm }
+.rol.neg { background: #101512; color: #fff; border-top-color: var(--neon) }
+.rol small { display: block; font-size: 6.4pt; letter-spacing: .08em; font-weight: 700; text-transform: uppercase; color: var(--verde) }
+.rol.neg small { color: var(--neon) }
+.rol > b { display: block; font-size: 11pt; margin: 1mm 0 1.8mm }
+.rol li { font-size: 7.9pt; margin-bottom: 1mm }
+.rol.neg li::before { background: #fff }
+.fotos.rolfotos { gap: 5mm; margin-top: 5mm; padding: 0 8mm }
+.fotos.rolfotos img { height: 118mm }

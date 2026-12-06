@@ -13,15 +13,29 @@ export const DIR_CAPTURAS = join(AQUI, 'capturas')
 export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision = process.env.PALAZO_URL_EMISION) {
   mkdirSync(DIR_CAPTURAS, { recursive: true })
   const f = (n) => join(DIR_CAPTURAS, n)
+  // Las capturas de emisión se sirven bajo la URL real (https://javi0513.github.io/Padel/) interceptando con Playwright
+  // y respondiendo con la copia local (PALAZO_URL_EMISION): así los enlaces y el QR muestran la dirección de producción.
+  const REAL = 'https://javi0513.github.io/Padel/'
+  const servirReal = async (ctx) => {
+    if (!baseEmision) return
+    await ctx.route(REAL + '**', async (route) => {
+      const u = new URL(route.request().url())
+      const ruta = decodeURIComponent(u.pathname).replace(/^\/Padel\/?/, '')
+      await route.fulfill({ response: await route.fetch({ url: baseEmision + (ruta || '') }) })
+    })
+  }
   const jpg = (p, n) => p.screenshot({ path: f(n + '.jpg'), type: 'jpeg', quality: 82 })
   const browser = await chromium.launch({
-    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream',
+      // Para servir la copia local bajo https://javi0513.github.io/Padel/ y que pueda hablar con el servidor PeerJS en 127.0.0.1
+      '--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessForWebSockets,PrivateNetworkAccessRespectPreflightResults,BlockInsecurePrivateNetworkRequests,LocalNetworkAccessWebSockets'],
   })
-  const nuevo = async () => {
+  const nuevo = async (real = false) => {
     const ctx = await browser.newContext({
       viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: 'dark',
-      permissions: ['camera', 'microphone'],
+      permissions: ['camera', 'microphone'], ...(real ? { serviceWorkers: 'block' } : {}),
     })
+    if (real) await servirReal(ctx)
     return { ctx, p: await ctx.newPage() }
   }
   const ir = async (p, ruta, ms = 700) => { await p.goto(base + '#/' + ruta); await p.waitForTimeout(ms) }
@@ -73,28 +87,32 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
   // Emitir: configurar y empezar
   await ir(p, 'directo/emitir'); await jpg(p, 'emitir-config')
   await p.getByRole('button', { name: 'Empezar partido' }).click(); await p.waitForTimeout(800)
-  await p.getByRole('button', { name: /^\+ Punto/ }).first().click()
-  await p.getByRole('button', { name: /^\+ Punto/ }).nth(1).click()
-  await p.getByRole('button', { name: /^\+ Punto/ }).first().click()
+  await p.locator('.btn-flot.a').click()
+  await p.locator('.btn-flot.b').click()
+  await p.locator('.btn-flot.a').click()
   await p.waitForTimeout(300)
   // (El directo P2P necesita red: se muestra el marcador del anotador sin emitir)
   await p.evaluate(() => window.scrollTo(0, 0)); await jpg(p, 'emitir-marcador')
 
   // Modo detallado -> hoja de golpes
+  await p.getByRole('button', { name: 'Ajustes', exact: true }).click()
   await p.getByRole('switch', { name: 'Modo detallado' }).check({ force: true })
-  await p.getByRole('button', { name: /^\+ Punto/ }).first().click(); await p.waitForTimeout(500)
+  await p.getByRole('button', { name: 'Cerrar', exact: true }).click(); await p.waitForTimeout(300)
+  await p.locator('.btn-flot.a').click(); await p.waitForTimeout(500)
   await jpg(p, 'hoja-golpes')
   await p.getByRole('button', { name: 'Saltar (sin detalle)' }).click(); await p.waitForTimeout(300)
 
   // Termina un partido corto: puntos hasta que haya ganador
+  await p.getByRole('button', { name: 'Ajustes', exact: true }).click()
   await p.getByRole('switch', { name: 'Modo detallado' }).uncheck({ force: true })
-  const botonA = p.getByRole('button', { name: /^\+ Punto/ }).first()
+  await p.getByRole('button', { name: 'Cerrar', exact: true }).click(); await p.waitForTimeout(300)
+  const botonA = p.locator('.btn-flot.a')
   for (let i = 0; i < 140; i++) {
     if (await botonA.isDisabled()) break
     await botonA.click({ noWaitAfter: true })
   }
   await p.waitForTimeout(400)
-  await p.getByRole('button', { name: /Terminar/ }).click(); await p.waitForTimeout(1800)
+  await p.getByRole('button', { name: 'Terminar partido' }).click(); await p.waitForTimeout(1800)
   await jpg(p, 'resumen')
   // Imagen para compartir: blob del canvas como PNG
   const blob = await p.evaluate(async () => {
@@ -180,29 +198,30 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
   // Controles de grabación: hace falta emitir con la cámara falsa, y emitir necesita un servidor PeerJS.
   // Se usa una copia de la app compilada con VITE_PEER_* apuntando a uno local (ver README); si no hay, se omite.
   if (baseEmision) {
-    const { ctx: c2, p: q } = await nuevo()
-    await q.goto(baseEmision + '#/entrar'); await q.waitForTimeout(500)
+    const { ctx: c2, p: q } = await nuevo(true)
+    await q.goto(REAL + '#/entrar'); await q.waitForTimeout(500)
     await q.fill('#email', 'demo@palazo.app'); await q.fill('#password', 'Padel2026')
     await q.click('button[type=submit]'); await q.waitForTimeout(1500)
     await q.addStyleTag({ content: '.toasts{display:none!important}' })
-    await q.goto(baseEmision + '#/directo/emitir'); await q.waitForTimeout(600)
+    await q.goto(REAL + '#/directo/emitir'); await q.waitForTimeout(600)
     await q.getByRole('button', { name: 'Empezar partido' }).click(); await q.waitForTimeout(800)
     await q.getByRole('button', { name: 'Empezar a emitir' }).click()
-    await q.waitForSelector('.video-caja video', { timeout: 15000 })
+    await q.waitForSelector('.emision-video video', { timeout: 15000 })
     await q.waitForTimeout(2500)
-    const ver = async (txt) => { await q.getByText(txt, { exact: true }).first().evaluate((e) => { e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -80) }); await q.waitForTimeout(400) }
+    await q.getByRole('button', { name: 'Ajustes', exact: true }).click()
     await q.getByRole('switch', { name: 'Jugadas de 15 s' }).check({ force: true })
+    await q.getByRole('button', { name: 'Cerrar', exact: true }).click(); await q.waitForTimeout(300)
     await q.getByRole('button', { name: 'Grabar', exact: true }).click(); await q.waitForTimeout(500)
-    await q.locator('.btn-punto').first().click()
-    await q.waitForTimeout(5000)
-    await ver('Grabar el partido'); await jpg(q, 'grabar-controles')
-    await q.getByRole('button', { name: 'Parar', exact: true }).click(); await q.waitForTimeout(1200)
-    await ver('Grabar el partido'); await jpg(q, 'grabar-lista')
+    await q.locator('.btn-flot.a').click()
+    await q.waitForTimeout(5000); await jpg(q, 'grabar-controles')
+    await q.getByRole('button', { name: 'Parar grabación' }).click(); await q.waitForTimeout(1200)
+    await jpg(q, 'grabar-lista')
     await c2.close()
   }
   // En cualquier pantalla (v0.6.0): ordenador 1440x900, tableta 1180x820 y móvil en horizontal 844x390, todo @2x
   const pantalla = async (vp, base0, accion) => {
-    const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, colorScheme: 'dark', permissions: ['camera', 'microphone'] })
+    const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, colorScheme: 'dark', permissions: ['camera', 'microphone'], ...(base0 === REAL ? { serviceWorkers: 'block' } : {}) })
+    if (base0 === REAL) await servirReal(ctx)
     const q = await ctx.newPage()
     await q.goto(base0 + '#/entrar'); await q.waitForTimeout(600)
     await q.fill('#email', 'demo@palazo.app'); await q.fill('#password', 'Padel2026')
@@ -221,13 +240,70 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
   })
   await pantalla(TAB, base, async (q, b) => { await irP(q, b, 'torneos/t1', 1000); await jpgP(q, 'pantalla-tableta-torneo') })
   // Directo en horizontal con vídeo: necesita la copia con servidor PeerJS local (PALAZO_URL_EMISION)
-  if (baseEmision) await pantalla(HOR, baseEmision, async (q, b) => {
+  if (baseEmision) await pantalla(HOR, REAL, async (q, b) => {
     await irP(q, b, 'directo/emitir', 800)
     await q.getByRole('button', { name: 'Empezar partido' }).click(); await q.waitForTimeout(800)
     await q.getByRole('button', { name: 'Empezar a emitir' }).click()
-    await q.waitForSelector('.video-caja video', { timeout: 15000 }); await q.waitForTimeout(2500)
+    await q.waitForSelector('.emision-video video', { timeout: 15000 }); await q.waitForTimeout(2500)
     await jpgP(q, 'pantalla-movil-horizontal-directo')
   })
+  // Partido programado (v0.7.0): enlaces con QR, equipo con estadísticas, anotador a distancia y emisión con controles flotantes.
+  // Necesita la copia con servidor PeerJS local (PALAZO_URL_EMISION). Anotador y equipo entran por enlace, sin cuenta.
+  if (baseEmision) {
+    const abrir = async (vp, conSesion) => {
+      const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, colorScheme: 'dark', permissions: ['camera', 'microphone'], serviceWorkers: 'block' })
+      await servirReal(ctx)
+      const q = await ctx.newPage()
+      if (conSesion) {
+        await q.goto(REAL + '#/entrar'); await q.waitForTimeout(600)
+        await q.fill('#email', 'demo@palazo.app'); await q.fill('#password', 'Padel2026')
+        await q.click('button[type=submit]'); await q.waitForTimeout(1500)
+      }
+      await q.addStyleTag({ content: '.toasts{display:none!important}' }).catch(() => {})
+      return { ctx, q }
+    }
+    const { ctx: cC, q: org } = await abrir({ width: 390, height: 844 }, true)
+    await org.goto(REAL + '#/directo'); await org.waitForTimeout(400)
+    await org.goto(REAL + '#/directo/programar'); await org.waitForTimeout(600)
+    for (const i of [1, 2, 3]) await org.getByLabel(['Pareja A · jugador 1', 'Pareja A · jugador 2', 'Pareja B · jugador 1', 'Pareja B · jugador 2'][i]).selectOption({ index: i })
+    await org.getByLabel('Pista (opcional)').fill('Pista 4')
+    await org.getByRole('button', { name: 'Guardar y crear enlaces' }).click(); await org.waitForTimeout(700)
+    const enlaces = await org.locator('input.enlace-directo').evaluateAll((els) => els.map((e) => e.value))
+    await org.getByRole('button', { name: 'Mostrar QR' }).first().click(); await org.waitForTimeout(500)
+    await org.addStyleTag({ content: 'nav, .bottom-nav{display:none!important}' })
+    await org.evaluate(() => window.scrollTo(0, 0)); await org.waitForTimeout(300)
+    await jpg(org, 'programar-enlaces')
+    // Anotador (sin cuenta) emite con su cámara, en horizontal
+    const { ctx: cA, q: anot } = await abrir({ width: 844, height: 390 }, false)
+    await anot.goto(enlaces[2]); await anot.getByRole('button', { name: 'Iniciar emisión' }).click()
+    await anot.getByText('EMITIENDO').waitFor({ timeout: 20000 })
+    // Equipo (sin cuenta) mira con estadísticas; el anotador usa el modo detallado
+    const { ctx: cE, q: eq } = await abrir({ width: 390, height: 844 }, false)
+    await eq.goto(enlaces[1]); await eq.waitForTimeout(4000)
+    await anot.getByRole('button', { name: 'Ajustes' }).click()
+    await anot.getByRole('switch', { name: 'Modo detallado' }).check()
+    await anot.getByRole('button', { name: 'Cerrar' }).click()
+    const pA = anot.locator('.btn-flot.a'), pB = anot.locator('.btn-flot.b')
+    await pA.click(); await anot.waitForTimeout(300)
+    await anot.getByRole('dialog').locator('.detalle-grupo').first().locator('button').first().click()
+    await anot.getByRole('button', { name: 'Remate' }).click(); await anot.waitForTimeout(500)
+    await anot.getByRole('switch', { name: 'Modo detallado' }).uncheck({ force: true }).catch(() => {})
+    await anot.getByRole('button', { name: 'Ajustes' }).click().catch(() => {})
+    await anot.getByRole('switch', { name: 'Modo detallado' }).uncheck().catch(() => {})
+    await anot.getByRole('button', { name: 'Cerrar' }).click().catch(() => {})
+    await pA.click(); await pA.click(); await pB.click(); await pA.click(); await anot.waitForTimeout(1500)
+    await jpgP(anot, 'emision-controles-horizontal')
+    await eq.evaluate(() => { const e = [...document.querySelectorAll('h2,h3')].find((x) => /Estadísticas en vivo/i.test(x.textContent)); e?.scrollIntoView({ block: 'start' }); window.scrollBy(0, 15) })
+    await eq.addStyleTag({ content: '.cabecera{background:var(--bg)!important}' })
+    await eq.waitForTimeout(400); await jpg(eq, 'equipo-estadisticas')
+    // Anotador a distancia (mando): otro móvil con el mismo enlace de anotador
+    const { ctx: cM, q: mando } = await abrir({ width: 390, height: 844 }, false)
+    await mando.goto(enlaces[2]); await mando.getByText(/MANDO · conectado/).waitFor({ timeout: 20000 })
+    await mando.waitForTimeout(2500)
+    await mando.getByRole('button', { name: 'Grabar', exact: true }).click().catch(() => {})
+    await mando.waitForTimeout(1500); await jpg(mando, 'anotador-mando')
+    for (const x of [cM, cE, cA, cC]) await x.close()
+  }
   await browser.close()
 }
 

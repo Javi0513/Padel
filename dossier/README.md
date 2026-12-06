@@ -1,6 +1,6 @@
 # Dossier de producto de Palazo
 
-Genera `Dossier-Palazo.pdf` (A4, 13 páginas) con el mismo formato que el dossier de JAVI AI.
+Genera `Dossier-Palazo.pdf` (A4, 15 páginas) con el mismo formato que el dossier de JAVI AI.
 
 ## Archivos
 - `plantilla.html` + `estilos.css`: el documento. Los textos se editan directamente en el HTML (una `<section class="pagina">` por página).
@@ -29,3 +29,6 @@ Grabar necesita emitir con la cámara, y emitir necesita un servidor PeerJS. Par
 compila una copia de la app con `VITE_PEER_HOST=127.0.0.1 VITE_PEER_PORT=9100 VITE_PEER_PATH=/pj VITE_PEER_SECURE=false npx vite build --outDir <dir>`,
 arranca un `PeerServer({ port: 9100, path: '/pj' })` (paquete `peer`), sirve esa copia (`vite preview --outDir <dir> --port 4182`)
 y ejecuta el generador con `PALAZO_URL_EMISION=http://localhost:4182/`. Sin esa variable se omiten (se conservan las que haya).
+
+## Capturas del partido programado (v0.7.0)
+`programar-enlaces`, `equipo-estadisticas`, `anotador-mando` y `emision-controles-horizontal` también necesitan la copia con servidor PeerJS local (`PALAZO_URL_EMISION`): el organizador programa el partido, y el anotador y el equipo entran por enlace en otros contextos del navegador, sin cuenta. Los controles de grabación ahora están en la barra flotante y en Ajustes.
