@@ -54,8 +54,8 @@ function TorneoVista({ id }: { id?: string }) {
   return (
     <>
       <Cabecera titulo={t.nombre} atras="/torneos" />
-      <div className="pagina">
-        <Tarjeta>
+      <div className="pagina detalle">
+        <Tarjeta className="ancha">
           <div className="fila-sep"><span className="etiqueta">{NOMBRE_FORMATO[t.formato]}</span>
             <span className={`etiqueta${t.estado === 'finalizado' ? ' amarilla' : ''}`}>{t.estado === 'inscripcion' ? 'Inscripción abierta' : t.estado === 'en_curso' ? 'En curso' : 'Finalizado'}</span></div>
           <small>{fechaCorta(t.fecha)} · {t.club}</small>
@@ -184,7 +184,7 @@ function Cuadro({ t, nombreP, onElegir }: VistaProps) {
   const total = Math.max(...t.partidos.map((p) => p.ronda)) + 1
   const rondas = Array.from({ length: total }, (_, r) => t.partidos.filter((p) => p.ronda === r).sort((a, b) => a.posicion - b.posicion))
   return (
-    <Tarjeta titulo="Cuadro">
+    <Tarjeta className="ancha" titulo="Cuadro">
       <small>Pulsa un cruce para introducir el resultado. Desliza para ver las rondas.</small>
       <div className="cuadro" tabIndex={0} aria-label="Cuadro de eliminatoria">
         {rondas.map((ps, r) => (
@@ -212,7 +212,7 @@ function Liguilla({ t, nombreP, onElegir }: VistaProps) {
   const jornadas = [...new Set(t.partidos.map((p) => p.ronda))].sort((a, b) => a - b)
   return (
     <>
-      <Tarjeta titulo="Clasificación">
+      <Tarjeta className="ancha" titulo="Clasificación">
         <div className="scroll-x">
           <table className="tabla">
             <thead><tr><th>#</th><th>Pareja</th><th>PJ</th><th>PG</th><th>Sets</th><th>Pts</th></tr></thead>

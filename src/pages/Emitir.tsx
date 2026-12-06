@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { DirectoLayout } from '../components/DirectoLayout'
 import { Cabecera, Hoja, Vacio } from '../components/Comunes'
 import { HojaDetallePunto } from '../components/HojaDetallePunto'
 import { CompartirDirecto } from '../components/CompartirDirecto'
@@ -34,7 +35,7 @@ export function EmitirConfig() {
     <>
       <Cabecera titulo="Emitir partido" atras="/directo" />
       <div className="pagina">
-        <Tarjeta>
+        <Tarjeta className="centrada form-emitir">
           {etiquetas.map((e, i) => (
             <label className="campo" key={e}><span>{e}</span>
               <select value={sel[i]} onChange={(ev) => setSel((s) => s.map((x, k) => (k === i ? ev.target.value : x)))}>
@@ -111,15 +112,15 @@ export function EmitirPartido() {
   return (
     <>
       <Cabecera titulo="Marcador" atras="/directo" accion={activo ? <span className="en-vivo">{emitiendo ? 'EMITIENDO' : 'EN VIVO'}</span> : undefined} />
-      <div className="pagina">
-        {conVideo ? (
+      <DirectoLayout
+        video={conVideo ? (
           <div className="video-caja">
             <video ref={videoRef} autoPlay playsInline muted aria-label="Vista previa de la cámara" />
             <Marcador estado={estado} nombreA={nA} nombreB={nB} overlay />
           </div>
-        ) : (
-          <Marcador estado={estado} nombreA={nA} nombreB={nB} />
-        )}
+        ) : undefined}
+      >
+        {!conVideo && <Marcador estado={estado} nombreA={nA} nombreB={nB} />}
 
         {activo ? (
           <>
@@ -186,7 +187,7 @@ export function EmitirPartido() {
             onElegir={(d: DetallePunto | null) => { sumarPuntoDirecto(m.id, pendiente, d); setPendiente(null) }}
           />
         )}
-      </div>
+      </DirectoLayout>
     </>
   )
 }

@@ -1,5 +1,6 @@
 import { useParams } from 'react-router-dom'
 import { Cabecera, Vacio } from '../components/Comunes'
+import { DirectoLayout } from '../components/DirectoLayout'
 import { Icono } from '../components/Icono'
 import { Marcador } from '../components/Marcador'
 import { Tarjeta } from '../components/Tarjeta'
@@ -32,10 +33,11 @@ function VerSimulado({ id }: { id: string | undefined }) {
   return (
     <>
       <Cabecera titulo="Partido" atras="/directo" accion={m.estado === 'en_directo' ? <span className="en-vivo">EN VIVO</span> : undefined} />
-      <div className="pagina">
+      <DirectoLayout video={
         <div className="video-caja ver">
           <div className="video-vacio"><Icono n="sincamara" size={34} /><strong>Este partido no tiene cámara</strong></div>
         </div>
+      }>
         <Marcador estado={estado} nombreA={nA} nombreB={nB} />
         <small>{m.club} · {m.pista} · {m.directo.puntoOro ? 'Punto de oro' : 'Con ventajas'}</small>
         {m.estado === 'finalizado' && <Tarjeta><strong>Final: {textoSets(m.sets)}</strong><small>Ganan {m.ganador === 'A' ? nA : nB}</small></Tarjeta>}
@@ -47,7 +49,7 @@ function VerSimulado({ id }: { id: string | undefined }) {
             ))}
           </div>
         </Tarjeta>
-      </div>
+      </DirectoLayout>
     </>
   )
 }

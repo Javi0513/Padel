@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { FirmaAutor } from '../components/FirmaAutor'
+import { AuthSplit } from '../components/AuthSplit'
 import { Campo } from '../components/Campo'
 import { Logo, Marca } from '../components/Marca'
 import { emailExiste, registrar } from '../data/authStore'
@@ -85,18 +86,18 @@ export function Registro() {
 
   if (confirmar) {
     return (
-      <div className="auth-pagina">
+      <AuthSplit><div className="auth-pagina">
         <div className="auth-marca"><Logo size={44} /><Marca /></div>
         <h1 className="auth-titulo">Confirma tu correo</h1>
         <p className="aviso" role="status">Te hemos enviado un enlace a <strong>{d.email.trim()}</strong>. Ábrelo para activar tu cuenta y vuelve a entrar. Si no lo ves, mira en spam.</p>
         <Link className="btn block grande" to="/entrar">Ir a entrar</Link>
         <FirmaAutor />
-      </div>
+      </div></AuthSplit>
     )
   }
 
   return (
-    <div className="auth-pagina">
+    <AuthSplit><div className="auth-pagina">
       <div className="auth-marca"><Logo size={44} /><Marca /></div>
       {!modoRemoto && <p className="aviso" role="note">Prototipo: tu cuenta se guarda solo en este dispositivo</p>}
       <h1 className="auth-titulo">Crear cuenta</h1>
@@ -159,6 +160,6 @@ export function Registro() {
       )}
       <p className="auth-pie">¿Ya tienes cuenta? <Link to="/entrar">Entrar</Link></p>
       <FirmaAutor />
-    </div>
+    </div></AuthSplit>
   )
 }

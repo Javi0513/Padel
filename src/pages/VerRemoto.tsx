@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { DirectoLayout } from '../components/DirectoLayout'
 import { Cabecera, Vacio } from '../components/Comunes'
 import { Icono } from '../components/Icono'
 import { Marcador } from '../components/Marcador'
@@ -68,7 +69,7 @@ export function VerRemoto({ id }: { id: string }) {
   return (
     <>
       <Cabecera titulo="Directo" atras="/directo" />
-      <div className="pagina">
+      <DirectoLayout video={
         <div className="video-caja ver" ref={caja}>
           <video ref={video} autoPlay muted playsInline aria-label="Vídeo del partido en directo" style={{ visibility: conVideo ? 'visible' : 'hidden' }} />
           {!conVideo && (
@@ -89,6 +90,7 @@ export function VerRemoto({ id }: { id: string }) {
           )}
           {conVideo && tocar && <button className="btn video-tocar" onClick={reproducirAhora}>Tocar para ver</button>}
         </div>
+      }>
 
         {(conexion === 'no-disponible' || agotado) && (
           <div className="fila-botones"><button className="btn sec" onClick={reintentarAhora}>Reintentar</button></div>
@@ -111,7 +113,7 @@ export function VerRemoto({ id }: { id: string }) {
             </Tarjeta>
           </>
         )}
-      </div>
+      </DirectoLayout>
     </>
   )
 }

@@ -51,6 +51,7 @@ export default defineConfig({
         theme_color: '#050605',
         background_color: '#050605',
         display: 'standalone',
+        orientation: 'any',
         start_url: './',
         icons: [
           { src: 'brand/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

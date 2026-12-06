@@ -25,7 +25,7 @@ export function JugadorPagina() {
   return (
     <>
       <Cabecera titulo={esYo ? 'Mi ficha pública' : 'Jugador'} atras />
-      <div className="pagina">
+      <div className="pagina detalle">
         <Tarjeta>
           <div className="fila-sep">
             <div className="fila-main"><Avatar avatar={p.avatar} size={56} />

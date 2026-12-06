@@ -49,7 +49,7 @@ function ResumenPartido({ m, players }: { m: Match; players: Player[] }) {
   return (
     <>
       <Cabecera titulo="Resumen" atras />
-      <div className="pagina">
+      <div className="pagina detalle">
         <Tarjeta>
           <div className="fila-sep">
             <small>{fechaLarga(m.fecha)}{m.club ? ` · ${m.club}` : ''}</small>

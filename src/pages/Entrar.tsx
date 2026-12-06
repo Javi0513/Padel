@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { AuthSplit } from '../components/AuthSplit'
 import { Campo } from '../components/Campo'
 import { FirmaAutor } from '../components/FirmaAutor'
 import { Logo, Marca } from '../components/Marca'
@@ -41,7 +42,7 @@ export function Entrar() {
   }
 
   return (
-    <div className="auth-pagina">
+    <AuthSplit><div className="auth-pagina">
       <div className="auth-marca"><Logo size={56} /><Marca /></div>
       <h1 className="auth-titulo">Entrar</h1>
       <form className="auth-form" onSubmit={enviar} noValidate>
@@ -58,6 +59,6 @@ export function Entrar() {
       </div>}
       <p className="auth-pie">¿No tienes cuenta? <Link to="/registro">Crear cuenta</Link></p>
       <FirmaAutor />
-    </div>
+    </div></AuthSplit>
   )
 }

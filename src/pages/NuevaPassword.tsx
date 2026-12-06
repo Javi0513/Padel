@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { AuthSplit } from '../components/AuthSplit'
 import { Campo } from '../components/Campo'
 import { Logo, Marca } from '../components/Marca'
 import { cambiarPassword, cerrarSesion } from '../data/authStore'
@@ -23,7 +24,7 @@ export function NuevaPassword() {
   }
 
   return (
-    <div className="auth-pagina">
+    <AuthSplit><div className="auth-pagina">
       <div className="auth-marca"><Logo size={56} /><Marca /></div>
       <h1 className="auth-titulo">Nueva contraseña</h1>
       <form className="auth-form" onSubmit={enviar} noValidate>
@@ -33,6 +34,6 @@ export function NuevaPassword() {
         <button className="btn block grande" type="submit" disabled={cargando}>{cargando ? 'Guardando…' : 'Guardar contraseña'}</button>
       </form>
       <p className="auth-pie"><button type="button" className="btn sec peq" onClick={cerrarSesion}>Cancelar</button></p>
-    </div>
+    </div></AuthSplit>
   )
 }

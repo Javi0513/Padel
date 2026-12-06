@@ -33,7 +33,7 @@ export function Perfil() {
   return (
     <>
       <Cabecera titulo="Perfil" />
-      <div className="pagina">
+      <div className="pagina detalle">
         <Tabs<Tab> tabs={[{ id: 'perfil', label: 'Mi perfil' }, { id: 'global', label: 'Estadísticas globales' }]} value={tab} onChange={setTab} />
         {tab === 'perfil' ? <MiPerfil /> : <Globales />}
       </div>

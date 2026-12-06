@@ -34,7 +34,7 @@ export function Inicio() {
   return (
     <>
       <CabeceraMarca yo={yo} />
-      <div className="pagina">
+      <div className="pagina inicio">
         <section className="saludo" aria-label="Saludo">
           <small>Bienvenido de nuevo</small>
           <h1>Hola, <span className="cromo">{yo.nombre.split(' ')[0]}</span></h1>
