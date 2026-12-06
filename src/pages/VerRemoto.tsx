@@ -8,15 +8,20 @@ import { ControlesGrabacion } from '../components/ControlesGrabacion'
 import { datosMarcador } from '../lib/grabacion'
 import { useGrabacion } from '../lib/useGrabacion'
 import { useEspectador } from '../lib/directoP2P'
-import type { EstadoDirecto } from '../lib/directoMensajes'
+import { EstadisticasVivo } from '../components/EstadisticasVivo'
+import { useRegistroProgramado } from '../data/registroProgramado'
+import type { EstadoDirecto, RolDirecto } from '../lib/directoMensajes'
 import { textoDetalle } from '../lib/golpes'
 import { registroPuntos, reproducir } from '../lib/puntuacion'
 
 type VideoIOS = HTMLVideoElement & { webkitEnterFullscreen?: () => void }
 
-/** Directo real: vídeo WebRTC + marcador recibido del emisor. */
-export function VerRemoto({ id }: { id: string }) {
-  const { conexion, datos, stream, reintentarAhora, agotado } = useEspectador(id)
+/**
+ * Directo real: vídeo WebRTC + marcador recibido del emisor. Con rol «equipo» (enlace con token) añade las
+ * estadísticas en vivo y el registro con el detalle de cada punto; el host valida el token, no esta pantalla.
+ */
+export function VerRemoto({ id, rol = 'espectador', token }: { id: string; rol?: RolDirecto; token?: string }) {
+  const { conexion, datos, stream, reintentarAhora, agotado } = useEspectador(id, { rol, token })
   const caja = useRef<HTMLDivElement>(null)
   const video = useRef<VideoIOS>(null)
   const [silenciado, setSilenciado] = useState(true)
@@ -47,6 +52,8 @@ export function VerRemoto({ id }: { id: string }) {
   }
 
   const terminado = conexion === 'fin'
+  // Si este dispositivo es el del organizador (tiene el partido programado), lo registra al terminar, con cualquier rol
+  useRegistroProgramado(id, datos, terminado && !!datos?.terminado)
   const conVideo = stream !== null && !terminado
   const estado = datos ? reproducir({ puntoOro: datos.puntoOro }, datos.puntos) : null
   const registro = datos ? registroPuntos({ puntoOro: datos.puntoOro }, datos.puntos).reverse() : []
@@ -61,20 +68,21 @@ export function VerRemoto({ id }: { id: string }) {
 
   let mensaje = ''
   if (conexion === 'conectando') mensaje = 'Conectando…'
-  else if (conexion === 'no-disponible') mensaje = 'El emisor no está disponible o ha terminado'
+  else if (conexion === 'rechazado') mensaje = 'Este enlace no es válido o ha dejado de serlo. Pide uno nuevo al organizador.'
+  else if (conexion === 'no-disponible') mensaje = 'El directo aún no ha empezado o ya ha terminado. Seguimos buscándolo…'
   else if (conexion === 'perdida') mensaje = agotado ? 'Conexión perdida' : 'Conexión perdida, reintentando…'
   else if (terminado) mensaje = 'La emisión ha terminado'
   else if (conexion === 'conectado' && !stream) mensaje = 'Esperando el vídeo del emisor…'
 
   return (
     <>
-      <Cabecera titulo="Directo" atras="/directo" />
+      <Cabecera titulo={rol === 'equipo' ? 'Directo · Equipo' : 'Directo'} atras="/directo" />
       <DirectoLayout video={
         <div className="video-caja ver" ref={caja}>
           <video ref={video} autoPlay muted playsInline aria-label="Vídeo del partido en directo" style={{ visibility: conVideo ? 'visible' : 'hidden' }} />
           {!conVideo && (
             <div className="video-vacio" role="status">
-              <Icono n={terminado || conexion === 'no-disponible' ? 'sincamara' : 'directo'} size={34} />
+              <Icono n={terminado || conexion === 'no-disponible' || conexion === 'rechazado' ? 'sincamara' : 'directo'} size={34} />
               <strong>{mensaje}</strong>
             </div>
           )}
@@ -103,6 +111,7 @@ export function VerRemoto({ id }: { id: string }) {
           <>
             <Marcador estado={estado} nombreA={nA} nombreB={nB} />
             <small>{datos?.puntoOro ? 'Punto de oro' : 'Con ventajas'}</small>
+            {rol === 'equipo' && datos && <EstadisticasVivo datos={datos} />}
             <Tarjeta titulo="Registro de puntos">
               {registro.length === 0 && <Vacio>El partido aún no ha empezado.</Vacio>}
               <div className="registro">

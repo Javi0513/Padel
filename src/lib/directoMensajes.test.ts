@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   crearMensajeEstado, detallesParaRed, enlaceDirecto, esIdEmision, extraerCodigoDirecto, generarIdEmision, limpiarNombre,
-  MAX_NOMBRE, MAX_PUNTOS, servidorDesdeEntorno, validarMensaje,
+  MAX_NOMBRE, MAX_PUNTOS, MAX_VERSION, MAX_REC_MS, generarIdPartido, servidorDesdeEntorno, validarMensaje,
 } from './directoMensajes'
 
 const estado = { nombreA: 'Ana / Luis', nombreB: 'Eva / Pau', puntoOro: true, puntos: ['A', 'B', 'A'] as ('A' | 'B')[] }
@@ -129,5 +129,68 @@ describe('detalle de golpes en el directo', () => {
     expect(
       detallesParaRed(ids, [{ tipo: 'ganador', jugadorId: 'b1', golpe: 'fondo' }, { tipo: 'error', jugadorId: 'zz', golpe: 'fondo' }], 3),
     ).toEqual([{ tipo: 'ganador', j: 2, golpe: 'fondo' }, null, null])
+  })
+})
+
+describe('mensajes de roles, órdenes y estado versionado', () => {
+  const tok = 'a'.repeat(27)
+  it('hello: espectador sin token; equipo y anotador con token de formato estricto', () => {
+    expect(validarMensaje({ t: 'hello', rol: 'espectador' })).toEqual({ t: 'hello', rol: 'espectador' })
+    expect(validarMensaje({ t: 'hello', rol: 'anotador', token: tok })).toEqual({ t: 'hello', rol: 'anotador', token: tok })
+    expect(validarMensaje({ t: 'hello', rol: 'equipo', token: tok, extra: 1 })).toEqual({ t: 'hello', rol: 'equipo', token: tok })
+    expect(validarMensaje({ t: 'hello', rol: 'espectador', token: tok })).toBeNull()
+    expect(validarMensaje({ t: 'hello', rol: 'admin' })).toBeNull()
+    expect(validarMensaje({ t: 'hello', rol: 'anotador', token: 'corto' })).toBeNull()
+    expect(validarMensaje({ t: 'hello', rol: 'anotador', token: 'a'.repeat(65) })).toBeNull()
+    expect(validarMensaje({ t: 'hello', rol: 'anotador', token: 'a b'.repeat(8) })).toBeNull()
+    expect(validarMensaje({ t: 'hello', rol: 'anotador', token: 5 })).toBeNull()
+  })
+  it('rol concedido', () => {
+    for (const rol of ['espectador', 'equipo', 'anotador', 'rechazado']) expect(validarMensaje({ t: 'rol', rol })).toEqual({ t: 'rol', rol })
+    expect(validarMensaje({ t: 'rol', rol: 'dios' })).toBeNull()
+    expect(validarMensaje({ t: 'rol' })).toBeNull()
+  })
+  it('órdenes: punto (con y sin detalle), deshacer, terminar y grabación', () => {
+    const o = (orden: unknown) => validarMensaje({ t: 'orden', orden })
+    expect(o({ o: 'punto', lado: 'A' })).toEqual({ t: 'orden', orden: { o: 'punto', lado: 'A' } })
+    expect(o({ o: 'punto', lado: 'B', detalle: { tipo: 'ganador', j: 2, golpe: 'remate', x: 1 } })).toEqual({ t: 'orden', orden: { o: 'punto', lado: 'B', detalle: { tipo: 'ganador', j: 2, golpe: 'remate' } } })
+    expect(o({ o: 'punto', lado: 'A', detalle: null })).toEqual({ t: 'orden', orden: { o: 'punto', lado: 'A' } })
+    expect(o({ o: 'deshacer' })).toEqual({ t: 'orden', orden: { o: 'deshacer' } })
+    expect(o({ o: 'terminar', basura: 1 })).toEqual({ t: 'orden', orden: { o: 'terminar' } })
+    for (const a of ['grabar', 'pausar', 'reanudar', 'parar', 'guardar', 'jugada']) expect(o({ o: 'rec', a })).toEqual({ t: 'orden', orden: { o: 'rec', a } })
+  })
+  it('órdenes inválidas se descartan', () => {
+    const o = (orden: unknown) => validarMensaje({ t: 'orden', orden })
+    expect(o(null)).toBeNull()
+    expect(o({ o: 'borrar' })).toBeNull()
+    expect(o({ o: 'punto', lado: 'C' })).toBeNull()
+    expect(o({ o: 'punto' })).toBeNull()
+    expect(o({ o: 'punto', lado: 'A', detalle: { tipo: 'ganador', j: 2, golpe: 'remate' } })).toBeNull() // ganador de B en punto de A
+    expect(o({ o: 'punto', lado: 'A', detalle: { tipo: 'ganador', j: 4, golpe: 'remate' } })).toBeNull()
+    expect(o({ o: 'punto', lado: 'A', detalle: { tipo: 'ganador', j: 0, golpe: 'patada' } })).toBeNull()
+    expect(o({ o: 'rec', a: 'formatear' })).toBeNull()
+    expect(validarMensaje({ t: 'orden' })).toBeNull()
+  })
+  it('estado versionado: v y terminado con rangos estrictos', () => {
+    const base = { t: 'estado', ...estado }
+    expect(validarMensaje({ ...base, v: 0 })).toEqual({ ...base, v: 0 })
+    expect(validarMensaje({ ...base, v: 12, terminado: true })).toEqual({ ...base, v: 12, terminado: true })
+    expect(validarMensaje({ ...base, v: MAX_VERSION })).not.toBeNull()
+    for (const v of [-1, 1.5, MAX_VERSION + 1, '3', NaN, null]) expect(validarMensaje({ ...base, v })).toBeNull()
+    expect(validarMensaje({ ...base, terminado: 'si' })).toBeNull()
+    const m = validarMensaje(JSON.parse(JSON.stringify(crearMensajeEstado({ ...estado, v: 5, terminado: false }))))
+    expect(m).toEqual({ ...base, v: 5, terminado: false })
+  })
+  it('estado de grabación del host', () => {
+    expect(validarMensaje({ t: 'rec', estado: 'grabando', ms: 1500 })).toEqual({ t: 'rec', estado: 'grabando', ms: 1500 })
+    expect(validarMensaje({ t: 'rec', estado: 'otro', ms: 1 })).toBeNull()
+    expect(validarMensaje({ t: 'rec', estado: 'pausado', ms: -1 })).toBeNull()
+    expect(validarMensaje({ t: 'rec', estado: 'pausado', ms: MAX_REC_MS + 1 })).toBeNull()
+    expect(validarMensaje({ t: 'rec', estado: 'pausado', ms: 1.5 })).toBeNull()
+  })
+  it('id de partido: palazo- + 10 caracteres válidos', () => {
+    const id = generarIdPartido((n) => n - 1)
+    expect(id).toMatch(/^palazo-[a-z0-9]{10}$/)
+    expect(esIdEmision(id)).toBe(true)
   })
 })

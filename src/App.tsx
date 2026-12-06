@@ -19,6 +19,10 @@ import { Liga } from './pages/Liga'
 import { Directo } from './pages/Directo'
 import { EmitirConfig, EmitirPartido } from './pages/Emitir'
 import { VerDirecto } from './pages/VerDirecto'
+import { Programar } from './pages/Programar'
+import { Anotar, EmpezarProgramado } from './pages/Anotar'
+import { VerEquipo } from './pages/VerEquipo'
+import { ResultadoImportar } from './pages/ResultadoImportar'
 import { Perfil } from './pages/Perfil'
 import { JugadorPagina } from './pages/Jugador'
 import { Resumen } from './pages/Resumen'
@@ -57,6 +61,13 @@ export function App() {
             <Route path="/terminos" element={<Terminos />} />
             <Route path="/privacidad" element={<Privacidad />} />
             <Route path="/directo/ver/:id" element={<VerDirecto />} />
+          <Route path="/directo/equipo/:id/:token" element={<VerEquipo />} />
+          <Route path="/directo/anotar/:cfg" element={<Anotar />} />
+          <Route path="/directo/programar" element={<Programar />} />
+          <Route path="/directo/programado/:id" element={<EmpezarProgramado />} />
+          <Route path="/directo/resultado/:data" element={<ResultadoImportar />} />
+            <Route path="/directo/equipo/:id/:token" element={<VerEquipo />} />
+            <Route path="/directo/anotar/:cfg" element={<Anotar />} />
             <Route path="*" element={<Navigate to="/bienvenida" replace />} />
           </Routes>
         </main>
@@ -80,6 +91,11 @@ export function App() {
           <Route path="/directo" element={<Directo />} />
           <Route path="/directo/emitir" element={<EmitirConfig />} />
           <Route path="/directo/ver/:id" element={<VerDirecto />} />
+          <Route path="/directo/equipo/:id/:token" element={<VerEquipo />} />
+          <Route path="/directo/anotar/:cfg" element={<Anotar />} />
+          <Route path="/directo/programar" element={<Programar />} />
+          <Route path="/directo/programado/:id" element={<EmpezarProgramado />} />
+          <Route path="/directo/resultado/:data" element={<ResultadoImportar />} />
           <Route path="/directo/:id" element={<VerDirecto />} />
           <Route path="/directo/:id/emitir" element={<EmitirPartido />} />
           <Route path="/perfil" element={<Perfil />} />

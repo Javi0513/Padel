@@ -16,6 +16,15 @@ const PATHS: Record<string, string> = {
   copiar: 'M9 9h11v11H9zM5 15V4h11',
   papelera: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',
   undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
+  rec: 'M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12z',
+  pausa: 'M9 5v14M15 5v14',
+  stop: 'M7 7h10v10H7z',
+  jugada: 'M5 21V4M5 4h13l-3 4.5 3 4.5H5',
+  ajustes: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6',
+  ocultar: 'M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c5 0 8.5 4 9.5 6a14 14 0 0 1-2.6 3.4M6.5 7.5A14 14 0 0 0 2.5 12c1 2 4.500 6 9.500 6a9 9 0 0 0 3.300-.6M9.900 9.900a3 3 0 0 0 4.200 4.200',
+  ver: 'M2.500 12C3.500 10 7 6 12 6s8.500 4 9.500 6c-1 2-4.500 6-9.500 6S3.500 14 2.500 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  fin: 'M5 13l4 4L19 7',
+  play: 'M8 5l11 7-11 7z',
 }
 
 export function Icono({ n, size = 22 }: { n: keyof typeof PATHS | string; size?: number }) {

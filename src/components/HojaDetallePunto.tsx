@@ -1,15 +1,17 @@
 import { useState } from 'react'
-import type { DetallePunto, Golpe, Lado, Player, TipoPunto } from '../data/types'
+import type { DetallePunto, Golpe, Lado, TipoPunto } from '../data/types'
 import { ETIQUETA_GOLPE, GOLPES } from '../lib/golpes'
-import { nombreAbreviado } from '../lib/formato'
 import { Hoja } from './Comunes'
+
+/** Jugador de la hoja: `nombre` ya viene abreviado («Hugo M.»); `id` es lo que se devuelve en el detalle. */
+export interface JugadorDetalle { id: string; nombre: string }
 
 interface Props {
   lado: Lado
   nombrePareja: string
   /** Jugadores de la pareja que gana el punto y de la rival */
-  ganan: Player[]
-  pierden: Player[]
+  ganan: JugadorDetalle[]
+  pierden: JugadorDetalle[]
   onElegir: (d: DetallePunto | null) => void
   onCerrar: () => void
 }
@@ -20,11 +22,11 @@ export function HojaDetallePunto({ lado, nombrePareja, ganan, pierden, onElegir,
   const elegirGolpe = (golpe: Golpe) => {
     if (quien) onElegir({ tipo: quien.tipo, jugadorId: quien.id, golpe })
   }
-  const boton = (tipo: TipoPunto, p: Player) => {
+  const boton = (tipo: TipoPunto, p: JugadorDetalle) => {
     const on = quien?.tipo === tipo && quien.id === p.id
     return (
       <button key={`${tipo}${p.id}`} className={`opcion-grande${on ? ' sel' : ''}`} aria-pressed={on} onClick={() => setQuien({ tipo, id: p.id })}>
-        {nombreAbreviado(p)}
+        {p.nombre}
       </button>
     )
   }

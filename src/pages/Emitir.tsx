@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { DirectoLayout } from '../components/DirectoLayout'
+import { BarraEmision, Interruptor, PantallaEmision } from '../components/ControlesEmision'
 import { Cabecera, Hoja, Vacio } from '../components/Comunes'
 import { HojaDetallePunto } from '../components/HojaDetallePunto'
 import { CompartirDirecto } from '../components/CompartirDirecto'
@@ -8,7 +8,6 @@ import { Icono } from '../components/Icono'
 import { Marcador } from '../components/Marcador'
 import { SelectorTipo } from '../components/SelectorTipo'
 import { Tarjeta } from '../components/Tarjeta'
-import { ControlesGrabacion } from '../components/ControlesGrabacion'
 import { datosMarcador, guardarArchivo, formatoTiempo, tamanoLegible } from '../lib/grabacion'
 import { useGrabacion } from '../lib/useGrabacion'
 import { useToast } from '../components/Toast'
@@ -17,7 +16,7 @@ import { crearDirecto, deshacerPuntoDirecto, eliminarDirecto, finalizarDirecto, 
 import { CLUBES } from '../data/seed'
 import { useStore } from '../data/store'
 import { nombreAbreviado, nombrePareja, textoSets } from '../lib/formato'
-import { detallesParaRed, enlaceDirecto } from '../lib/directoMensajes'
+import { detallesParaRed, enlaceDirecto, type AccionRec } from '../lib/directoMensajes'
 import { useEmision } from '../lib/directoP2P'
 import { reproducir } from '../lib/puntuacion'
 import { useYo } from '../hooks'
@@ -70,6 +69,8 @@ export function EmitirPartido() {
   const nB = m ? nombrePareja(m.parejaB, players) : ''
   const [detallado, setDetallado] = useState(false)
   const [pendiente, setPendiente] = useState<Lado | null>(null)
+  const [ajustes, setAjustes] = useState(false)
+  const [compartir, setCompartir] = useState(false)
   const ids = m ? [...m.parejaA, ...m.parejaB] : []
   const puntos = m?.directo?.puntos ?? []
   const detalles = detallesParaRed(ids, m?.directo?.detalles, puntos.length)
@@ -89,6 +90,8 @@ export function EmitirPartido() {
     video: videoRef,
     marcador: estadoMarcador ? datosMarcador(estadoMarcador, nA, nB) : null,
   })
+  useEffect(() => { if (g.aviso) toast(g.aviso) }, [g.aviso, toast])
+  useEffect(() => { if (g.error) toast(g.error) }, [g.error, toast])
 
   if (!m || !m.directo) return <><Cabecera titulo="Emitir" atras="/directo" /><Vacio>No se encuentra el partido.</Vacio></>
   const estado = reproducir({ puntoOro: m.directo.puntoOro }, m.directo.puntos)
@@ -108,86 +111,116 @@ export function EmitirPartido() {
     setPreguntarGrabacion(false)
     terminar()
   }
+  const pedirTerminar = () => {
+    if (g.estado !== 'inactivo' || g.terminada) setPreguntarGrabacion(true)
+    else terminar()
+  }
+  const punto = (l: Lado) => (detallado ? setPendiente(l) : sumarPuntoDirecto(m.id, l))
+  const accionRec = (a: AccionRec) => {
+    if (a === 'grabar') g.empezar()
+    else if (a === 'pausar') g.pausar()
+    else if (a === 'reanudar') g.reanudar()
+    else if (a === 'parar') void g.parar()
+    else if (a === 'guardar') void g.guardarAhora()
+    else if (!g.clipsActivos) { g.activarClips(true); toast('Jugadas de 15 s activadas: espera unos segundos y vuelve a pulsar') } else void g.guardarJugada()
+  }
+
+  if (!activo) {
+    return (
+      <>
+        <Cabecera titulo="Marcador" atras="/directo" />
+        <div className="pagina">
+          <Tarjeta><strong>Partido guardado: {textoSets(m.sets)}</strong><Link className="btn sec" to={`/partido/${m.id}`}>Ver resumen</Link></Tarjeta>
+        </div>
+      </>
+    )
+  }
 
   return (
-    <>
-      <Cabecera titulo="Marcador" atras="/directo" accion={activo ? <span className="en-vivo">{emitiendo ? 'EMITIENDO' : 'EN VIVO'}</span> : undefined} />
-      <DirectoLayout
-        video={conVideo ? (
-          <div className="video-caja">
-            <video ref={videoRef} autoPlay playsInline muted aria-label="Vista previa de la cámara" />
-            <Marcador estado={estado} nombreA={nA} nombreB={nB} overlay />
-          </div>
-        ) : undefined}
-      >
-        {!conVideo && <Marcador estado={estado} nombreA={nA} nombreB={nB} />}
-
-        {activo ? (
-          <>
-            <div className="botones-punto">
-              <button className="btn btn-punto" disabled={!!estado.ganador} onClick={() => (detallado ? setPendiente('A') : sumarPuntoDirecto(m.id, 'A'))}>+ Punto<small className="dark-text">{nA}</small></button>
-              <button className="btn btn-punto acento" disabled={!!estado.ganador} onClick={() => (detallado ? setPendiente('B') : sumarPuntoDirecto(m.id, 'B'))}>+ Punto<small style={{ color: 'inherit' }}>{nB}</small></button>
-            </div>
-            <label className="fila-sep" style={{ cursor: 'pointer', minHeight: 44 }}>
-              <span><strong>Modo detallado</strong><br /><small>Al sumar un punto, anota quién y con qué golpe</small></span>
-              <input type="checkbox" role="switch" aria-label="Modo detallado" checked={detallado} onChange={(e) => setDetallado(e.target.checked)} style={{ width: 22, minHeight: 22 }} />
-            </label>
-            <div className="fila-botones">
-              <button className="btn sec" disabled={m.directo.puntos.length === 0} onClick={() => deshacerPuntoDirecto(m.id)}><Icono n="undo" size={18} /> Deshacer</button>
-            </div>
-
-            {emitiendo ? (
-              <>
-                <CompartirDirecto enlace={enlaceDirecto(location.origin, location.pathname, em.id)} espectadores={em.espectadores} />
-                {em.error && <p role="alert" className="aviso error">{em.error}</p>}
-                <button className="btn sec" onClick={em.parar}><Icono n="sincamara" size={18} /> Dejar de emitir</button>
-              </>
-            ) : (
-              <Tarjeta titulo="Emitir en directo">
-                <small>Tus amigos verán el vídeo de tu cámara trasera y el marcador desde el enlace que te daremos.</small>
-                <label className="fila-sep" style={{ cursor: 'pointer' }}>
-                  <span><strong>Con sonido</strong><br /><small>Envía también el micrófono</small></span>
-                  <input type="checkbox" role="switch" checked={sonido} onChange={(e) => setSonido(e.target.checked)} style={{ width: 22, minHeight: 22 }} />
-                </label>
-                <button className="btn grande" disabled={em.fase === 'pidiendo'} onClick={() => void em.empezar(sonido)}>
-                  {em.fase === 'pidiendo' ? 'Conectando…' : 'Empezar a emitir'}
-                </button>
-                {em.error && <p role="alert" className="aviso error">{em.error}</p>}
-                <small className="nota-directo">Directo entre móviles: funciona mejor con buena conexión y pocos espectadores (hasta ~5)</small>
-              </Tarjeta>
-            )}
-
-            {estado.ganador && <p><strong>¡Partido terminado! Ganan {estado.ganador === 'A' ? nA : nB}.</strong></p>}
-            <SelectorTipo valor={m.tipo ?? 'competitivo'} onChange={(t) => fijarTipoDirecto(m.id, t)} />
-            {conVideo && <ControlesGrabacion g={g} />}
-            <button className="btn" onClick={() => {
-              if (g.estado !== 'inactivo' || g.terminada) setPreguntarGrabacion(true)
-              else terminar()
-            }}>{estado.ganador ? 'Terminar y guardar' : 'Terminar partido'}</button>
-            {m.directo.puntos.length === 0 && <button className="btn peligro" onClick={() => { em.parar(); eliminarDirecto(m.id); nav('/directo') }}>Cancelar partido</button>}
-          </>
-        ) : (
-          <Tarjeta><strong>Partido guardado: {textoSets(m.sets)}</strong><Link className="btn sec" to={`/partido/${m.id}`}>Ver resumen</Link></Tarjeta>
-        )}
-        {preguntarGrabacion && (
-          <Hoja titulo="Guardar la grabación" onCerrar={() => setPreguntarGrabacion(false)}>
-            <p>Has grabado el partido{g.terminada ? ` (${formatoTiempo(g.terminada.duracionMs)}, ${tamanoLegible(g.terminada.blob.size)})` : ` (${formatoTiempo(g.duracionMs)})`}. Si sales sin guardarla, se perderá.</p>
-            <button className="btn" disabled={g.ocupado} onClick={() => void terminarConGrabacion(true)}>Guardar vídeo y terminar</button>
-            <button className="btn peligro" onClick={() => void terminarConGrabacion(false)}>Terminar sin guardar</button>
-            <button className="btn sec" onClick={() => setPreguntarGrabacion(false)}>Seguir con el partido</button>
-          </Hoja>
-        )}
-        {pendiente && (
-          <HojaDetallePunto
-            lado={pendiente}
-            nombrePareja={pendiente === 'A' ? nA : nB}
-            ganan={(pendiente === 'A' ? m.parejaA : m.parejaB).map((i) => players.find((p) => p.id === i)!)}
-            pierden={(pendiente === 'A' ? m.parejaB : m.parejaA).map((i) => players.find((p) => p.id === i)!)}
-            onCerrar={() => setPendiente(null)}
-            onElegir={(d: DetallePunto | null) => { sumarPuntoDirecto(m.id, pendiente, d); setPendiente(null) }}
-          />
-        )}
-      </DirectoLayout>
-    </>
+    <PantallaEmision
+      video={conVideo ? <video ref={videoRef} autoPlay playsInline muted aria-label="Vista previa de la cámara" /> : null}
+      vacio={(
+        <>
+          <Icono n="directo" size={30} />
+          <strong>Emite tu cámara a quien quieras</strong>
+          <small>Verán el vídeo y el marcador desde un enlace. También puedes solo anotar puntos.</small>
+          <Interruptor titulo="Con sonido" valor={sonido} onChange={setSonido} />
+          <button className="btn" disabled={em.fase === 'pidiendo'} onClick={() => void em.empezar(sonido)}>
+            {em.fase === 'pidiendo' ? 'Conectando…' : 'Empezar a emitir'}
+          </button>
+          {em.error && <p role="alert" className="aviso error">{em.error}</p>}
+        </>
+      )}
+      marcador={<Marcador estado={estado} nombreA={nA} nombreB={nB} overlay />}
+      insignia={(
+        <>
+          <span className="en-vivo">{emitiendo ? 'EMITIENDO' : 'EN VIVO'}</span>
+          {emitiendo && <span className="eb-rec" role="status">{em.espectadores} {em.espectadores === 1 ? 'espectador' : 'espectadores'}</span>}
+          {g.terminada && g.estado === 'inactivo' && <button className="eb" aria-label="Guardar vídeo" onClick={() => void g.guardarTerminada()}><Icono n="compartir" size={20} /><span className="eb-txt">Guardar vídeo</span></button>}
+          {emitiendo && em.error && <span role="alert" className="aviso error">{em.error}</span>}
+        </>
+      )}
+      cortoA={nA}
+      cortoB={nB}
+      puntosDeshabilitados={!!estado.ganador}
+      onPunto={punto}
+      barra={(
+        <BarraEmision
+          rec={conVideo ? { estado: g.estado, ms: g.duracionMs, clipsActivos: g.clipsActivos } : null}
+          recOcupado={g.ocupado}
+          onRec={accionRec}
+          onDeshacer={() => deshacerPuntoDirecto(m.id)}
+          deshacerDeshabilitado={m.directo.puntos.length === 0}
+          onCompartir={() => setCompartir(true)}
+          onAjustes={() => setAjustes(true)}
+          onTerminar={pedirTerminar}
+        />
+      )}
+    >
+      {estado.ganador && <p className="emision-ganador" role="status"><strong>¡Partido terminado! Ganan {estado.ganador === 'A' ? nA : nB}.</strong></p>}
+      {ajustes && (
+        <Hoja titulo="Ajustes del partido" onCerrar={() => setAjustes(false)}>
+          <Interruptor titulo="Modo detallado" ayuda="Al sumar un punto, anota quién y con qué golpe" valor={detallado} onChange={setDetallado} />
+          <SelectorTipo valor={m.tipo ?? 'competitivo'} onChange={(t) => fijarTipoDirecto(m.id, t)} />
+          {conVideo && (
+            <>
+              <Interruptor titulo="Jugadas de 15 s" ayuda="Mantiene en memoria los últimos segundos para guardar una jugada" valor={g.clipsActivos} onChange={g.activarClips} />
+              <Interruptor titulo="Sin marcador en la grabación" valor={!g.conMarcador} disabled={g.estado !== 'inactivo'} onChange={(v) => g.fijarMarcador(!v)} />
+              {g.estado !== 'inactivo' && <button className="btn sec" disabled={g.ocupado} onClick={() => void g.guardarAhora()}>Guardar lo grabado hasta ahora</button>}
+              {!g.soportado && <p className="aviso" role="status">{g.mensajeSinSoporte}</p>}
+              <small>La grabación se guarda en tu dispositivo (mp4 o webm según el navegador). Mantén la pantalla encendida mientras grabas.</small>
+            </>
+          )}
+          {emitiendo && <button className="btn sec" onClick={() => { em.parar(); setAjustes(false) }}><Icono n="sincamara" size={18} /> Dejar de emitir</button>}
+          {m.directo.puntos.length === 0 && <button className="btn peligro" onClick={() => { em.parar(); eliminarDirecto(m.id); nav('/directo') }}>Cancelar partido</button>}
+          <small className="nota-directo">Directo entre móviles: funciona mejor con buena conexión y pocos espectadores (hasta ~5)</small>
+        </Hoja>
+      )}
+      {compartir && (
+        <Hoja titulo="Compartir el directo" onCerrar={() => setCompartir(false)}>
+          {emitiendo
+            ? <CompartirDirecto enlace={enlaceDirecto(location.origin, location.pathname, em.id)} espectadores={em.espectadores} />
+            : <p>Empieza a emitir para obtener el enlace y el código QR.</p>}
+        </Hoja>
+      )}
+      {preguntarGrabacion && (
+        <Hoja titulo="Guardar la grabación" onCerrar={() => setPreguntarGrabacion(false)}>
+          <p>Has grabado el partido{g.terminada ? ` (${formatoTiempo(g.terminada.duracionMs)}, ${tamanoLegible(g.terminada.blob.size)})` : ` (${formatoTiempo(g.duracionMs)})`}. Si sales sin guardarla, se perderá.</p>
+          <button className="btn" disabled={g.ocupado} onClick={() => void terminarConGrabacion(true)}>Guardar vídeo y terminar</button>
+          <button className="btn peligro" onClick={() => void terminarConGrabacion(false)}>Terminar sin guardar</button>
+          <button className="btn sec" onClick={() => setPreguntarGrabacion(false)}>Seguir con el partido</button>
+        </Hoja>
+      )}
+      {pendiente && (
+        <HojaDetallePunto
+          lado={pendiente}
+          nombrePareja={pendiente === 'A' ? nA : nB}
+          ganan={(pendiente === 'A' ? m.parejaA : m.parejaB).map((i) => ({ id: i, nombre: nombreAbreviado(players.find((p) => p.id === i)) }))}
+          pierden={(pendiente === 'A' ? m.parejaB : m.parejaA).map((i) => ({ id: i, nombre: nombreAbreviado(players.find((p) => p.id === i)) }))}
+          onCerrar={() => setPendiente(null)}
+          onElegir={(d: DetallePunto | null) => { sumarPuntoDirecto(m.id, pendiente, d); setPendiente(null) }}
+        />
+      )}
+    </PantallaEmision>
   )
 }

@@ -217,12 +217,12 @@ export function deshacerPuntoDirecto(id: string) {
 }
 
 /** Cierra un partido en directo (terminado o abandonado), lo guarda y actualiza niveles si hay ganador. */
-export function finalizarDirecto(id: string) {
+export function finalizarDirecto(id: string, subir = true, duracion?: 'auto' | 'ninguna') {
   setState((s) => {
     const m = s.matches.find((x) => x.id === id)
     if (!m || !m.directo || m.estado !== 'en_directo') return s
     const e = reproducir({ puntoOro: m.directo.puntoOro }, m.directo.puntos)
-    const duracionMin = m.directo.simulado ? undefined : Math.max(1, Math.round((Date.now() - Date.parse(m.fecha)) / 60000))
+    const duracionMin = m.directo.simulado || duracion === 'ninguna' ? undefined : Math.max(1, Math.round((Date.now() - Date.parse(m.fecha)) / 60000))
     let fin: Match = { ...m, estado: 'finalizado', sets: setsFinales(e), ganador: e.ganador, ...(duracionMin ? { duracionMin } : {}) }
     if (!fin.ganador || m.directo.simulado) return { ...s, matches: s.matches.map((x) => (x.id === id ? fin : x)) }
     const matches = s.matches.map((x) => (x.id === id ? fin : x))
@@ -231,7 +231,37 @@ export function finalizarDirecto(id: string) {
     return { ...s, players, matches: matches.map((x) => (x.id === id ? fin : x)) }
   })
   const cerrado = getState().matches.find((x) => x.id === id)
-  if (modoRemoto && cerrado && cerrado.estado === 'finalizado' && !cerrado.directo?.simulado) encolar({ t: 'partido.registrar', partido: cerrado })
+  if (subir && modoRemoto && cerrado && cerrado.estado === 'finalizado' && !cerrado.directo?.simulado) encolar({ t: 'partido.registrar', partido: cerrado })
+}
+
+export interface DatosProgramadoTerminado {
+  /** Jugadores de la app en A1, A2, B1, B2 (todos obligatorios para registrar) */
+  ids: [string, string, string, string]
+  puntoOro: boolean
+  club?: string
+  pista?: string
+  fecha: string
+  puntos: Lado[]
+  detalles?: (DetallePunto | null)[]
+}
+
+/**
+ * Registra en la app un partido programado ya terminado (anotado en directo, posiblemente en otro móvil).
+ * En modo Supabase solo se sube con el rpc existente si el usuario actual es uno de los cuatro jugadores
+ * (registrar_partido lo exige); si no, queda solo en este dispositivo.
+ */
+export function registrarDirectoProgramado(d: DatosProgramadoTerminado): { match: Match; subido: boolean } {
+  const m: Match = {
+    id: uid('d'), fecha: d.fecha, parejaA: [d.ids[0], d.ids[1]], parejaB: [d.ids[2], d.ids[3]], sets: [], ganador: null, estado: 'en_directo',
+    club: d.club, ...(d.pista ? { pista: d.pista } : {}),
+    directo: { puntoOro: d.puntoOro, puntos: d.puntos, ...(d.detalles?.some((x) => x) ? { detalles: d.detalles } : {}) },
+  }
+  setState((s) => ({ ...s, matches: [m, ...s.matches] }))
+  marcarHito('marcador')
+  const subido = d.ids.includes(idActual())
+  // La duración real no se conoce (el partido pudo anotarse en otro móvil)
+  finalizarDirecto(m.id, subido, 'ninguna')
+  return { match: getState().matches.find((x) => x.id === m.id) ?? m, subido }
 }
 
 /** Cambia el tipo (amistoso/competitivo) de un partido en directo antes de terminarlo. */

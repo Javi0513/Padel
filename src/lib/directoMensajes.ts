@@ -17,7 +17,15 @@ export interface DetalleRed {
   golpe: Golpe
 }
 
+/** Versión máxima del contador de estado (entero); evita valores absurdos de un cliente hostil. */
+export const MAX_VERSION = 1_000_000_000
+export const MAX_REC_MS = 24 * 60 * 60 * 1000
+
 export interface EstadoDirecto {
+  /** Contador de versión del marcador (cada cambio lo incrementa); opcional por compatibilidad */
+  v?: number
+  /** El partido está terminado (resultado final) */
+  terminado?: boolean
   nombreA: string
   nombreB: string
   puntoOro: boolean
@@ -39,12 +47,38 @@ export function detallesParaRed(ids: readonly string[], detalles: readonly (Deta
 }
 
 /** ¿El índice de jugador es coherente con el lado que ganó el punto? (0,1 = A; 2,3 = B) */
-const coherenteRed = (d: DetalleRed, lado: Lado) => {
+export const coherenteRed = (d: DetalleRed, lado: Lado) => {
   const ladoJ: Lado = d.j < 2 ? 'A' : 'B'
   return d.tipo === 'ganador' ? ladoJ === lado : ladoJ !== lado
 }
 
-export type MensajeDirecto = ({ t: 'estado' } & EstadoDirecto) | { t: 'fin' }
+/** Rol de un cliente del directo. Lo concede SIEMPRE el host al validar el token del hello; nunca se confía en el cliente. */
+export type RolDirecto = 'espectador' | 'equipo' | 'anotador'
+export type RolConcedido = RolDirecto | 'rechazado'
+export type AccionRec = 'grabar' | 'pausar' | 'reanudar' | 'parar' | 'guardar' | 'jugada'
+export type EstadoRec = 'inactivo' | 'grabando' | 'pausado'
+
+/** Órdenes que un anotador remoto («mando») envía al host. */
+export type OrdenDirecto =
+  | { o: 'punto'; lado: Lado; detalle?: DetalleRed | null }
+  | { o: 'deshacer' }
+  | { o: 'terminar' }
+  | { o: 'rec'; a: AccionRec }
+
+export type MensajeDirecto =
+  | ({ t: 'estado' } & EstadoDirecto)
+  | { t: 'fin' }
+  /** Cliente -> host: rol que pide y, para equipo/anotador, el token del enlace */
+  | { t: 'hello'; rol: RolDirecto; token?: string }
+  /** Host -> cliente: rol concedido (o rechazado) */
+  | { t: 'rol'; rol: RolConcedido }
+  /** Mando -> host (solo con rol anotador) */
+  | { t: 'orden'; orden: OrdenDirecto }
+  /** Host -> anotadores: estado de la grabación del host */
+  | { t: 'rec'; estado: EstadoRec; ms: number }
+
+export const ACCIONES_REC: readonly AccionRec[] = ['grabar', 'pausar', 'reanudar', 'parar', 'guardar', 'jugada']
+export const RE_TOKEN = /^[A-Za-z0-9_-]{16,64}$/
 
 /** Quita caracteres de control y espacios sobrantes. Devuelve null si el nombre no es válido. */
 export function limpiarNombre(valor: unknown): string | null {
@@ -56,6 +90,8 @@ export function limpiarNombre(valor: unknown): string | null {
 
 export function crearMensajeEstado(e: EstadoDirecto): MensajeDirecto {
   const m: MensajeDirecto = { t: 'estado', nombreA: e.nombreA, nombreB: e.nombreB, puntoOro: e.puntoOro, puntos: [...e.puntos] }
+  if (e.v !== undefined) m.v = e.v
+  if (e.terminado !== undefined) m.terminado = e.terminado
   if (e.jugadores && e.detalles) {
     m.jugadores = [...e.jugadores]
     m.detalles = e.detalles.map((d) => (d ? { ...d } : null))
@@ -70,6 +106,25 @@ export function validarMensaje(x: unknown): MensajeDirecto | null {
   if (typeof x !== 'object' || x === null || Array.isArray(x)) return null
   const o = x as Record<string, unknown>
   if (o.t === 'fin') return { t: 'fin' }
+  if (o.t === 'hello') {
+    if (o.rol !== 'espectador' && o.rol !== 'equipo' && o.rol !== 'anotador') return null
+    if (o.token === undefined) return { t: 'hello', rol: o.rol }
+    // El espectador no lleva token; los otros roles, sí y con formato estricto
+    if (o.rol === 'espectador' || typeof o.token !== 'string' || !RE_TOKEN.test(o.token)) return null
+    return { t: 'hello', rol: o.rol, token: o.token }
+  }
+  if (o.t === 'rol') {
+    return o.rol === 'espectador' || o.rol === 'equipo' || o.rol === 'anotador' || o.rol === 'rechazado' ? { t: 'rol', rol: o.rol } : null
+  }
+  if (o.t === 'orden') {
+    const orden = validarOrden(o.orden)
+    return orden ? { t: 'orden', orden } : null
+  }
+  if (o.t === 'rec') {
+    if (o.estado !== 'inactivo' && o.estado !== 'grabando' && o.estado !== 'pausado') return null
+    if (typeof o.ms !== 'number' || !Number.isInteger(o.ms) || o.ms < 0 || o.ms > MAX_REC_MS) return null
+    return { t: 'rec', estado: o.estado, ms: o.ms }
+  }
   if (o.t !== 'estado') return null
   const nombreA = limpiarNombre(o.nombreA)
   const nombreB = limpiarNombre(o.nombreB)
@@ -82,6 +137,14 @@ export function validarMensaje(x: unknown): MensajeDirecto | null {
     puntos.push(p)
   }
   const out: MensajeDirecto = { t: 'estado', nombreA, nombreB, puntoOro: o.puntoOro, puntos }
+  if (o.v !== undefined) {
+    if (typeof o.v !== 'number' || !Number.isInteger(o.v) || o.v < 0 || o.v > MAX_VERSION) return null
+    out.v = o.v
+  }
+  if (o.terminado !== undefined) {
+    if (typeof o.terminado !== 'boolean') return null
+    out.terminado = o.terminado
+  }
   if (o.jugadores === undefined && o.detalles === undefined) return out
   // Detalle de golpes: ambos campos o ninguno
   if (!Array.isArray(o.jugadores) || o.jugadores.length !== 4) return null
@@ -94,17 +157,40 @@ export function validarMensaje(x: unknown): MensajeDirecto | null {
   if (!Array.isArray(o.detalles) || o.detalles.length !== puntos.length) return null
   const detalles: (DetalleRed | null)[] = []
   for (let i = 0; i < o.detalles.length; i++) {
-    const raw: unknown = o.detalles[i]
-    if (raw === null) { detalles.push(null); continue }
-    if (typeof raw !== 'object' || Array.isArray(raw)) return null
-    const r = raw as Record<string, unknown>
-    if (!esTipoPunto(r.tipo) || !esGolpe(r.golpe)) return null
-    if (r.j !== 0 && r.j !== 1 && r.j !== 2 && r.j !== 3) return null
-    const d: DetalleRed = { tipo: r.tipo, j: r.j, golpe: r.golpe }
-    if (!coherenteRed(d, puntos[i])) return null
+    const d = leerDetalle(o.detalles[i], puntos[i])
+    if (d === undefined) return null
     detalles.push(d)
   }
   return { ...out, jugadores, detalles }
+}
+
+/** Lee un detalle de red: null = sin detalle, undefined = inválido (o incoherente con el lado que ganó el punto). */
+function leerDetalle(raw: unknown, lado: Lado): DetalleRed | null | undefined {
+  if (raw === null) return null
+  if (typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const r = raw as Record<string, unknown>
+  if (!esTipoPunto(r.tipo) || !esGolpe(r.golpe)) return undefined
+  if (r.j !== 0 && r.j !== 1 && r.j !== 2 && r.j !== 3) return undefined
+  const d: DetalleRed = { tipo: r.tipo, j: r.j, golpe: r.golpe }
+  return coherenteRed(d, lado) ? d : undefined
+}
+
+function validarOrden(raw: unknown): OrdenDirecto | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null
+  const r = raw as Record<string, unknown>
+  switch (r.o) {
+    case 'deshacer': return { o: 'deshacer' }
+    case 'terminar': return { o: 'terminar' }
+    case 'rec':
+      return typeof r.a === 'string' && (ACCIONES_REC as readonly string[]).includes(r.a) ? { o: 'rec', a: r.a as AccionRec } : null
+    case 'punto': {
+      if (r.lado !== 'A' && r.lado !== 'B') return null
+      if (r.detalle === undefined || r.detalle === null) return { o: 'punto', lado: r.lado }
+      const d = leerDetalle(r.detalle, r.lado)
+      return d ? { o: 'punto', lado: r.lado, detalle: d } : null
+    }
+    default: return null
+  }
 }
 
 const ALFABETO = 'abcdefghijkmnpqrstuvwxyz23456789'
@@ -126,6 +212,13 @@ export function esIdEmision(id: string | undefined): id is string {
 export function extraerCodigoDirecto(texto: string): string | null {
   const m = texto.trim().match(RE_ID)
   return m ? m[0].toLowerCase() : null
+}
+
+/** Id de partido programado: palazo- + 10 caracteres (el peer id fijo del host). */
+export function generarIdPartido(aleatorio: (n: number) => number): string {
+  let s = ''
+  for (let i = 0; i < 10; i++) s += ALFABETO[aleatorio(ALFABETO.length)]
+  return PREFIJO_EMISION + s
 }
 
 export function enlaceDirecto(origen: string, ruta: string, id: string): string {
