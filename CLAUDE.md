@@ -19,3 +19,19 @@ de presupuesto JAVI AI (carpeta `dossier/`, ver `dossier/README.md`): edita `dos
 `dossier/capturas.mjs` si hay pantallas nuevas y regenera con `node dossier/generar.mjs`.
 Revisa las páginas, sube `dossier/Dossier-Palazo.pdf` y envíaselo al usuario.
 El dossier debe describir siempre todo lo que tiene la app en ese momento.
+
+# Portfolio para Instagram (JAVI AI) (obligatorio)
+
+Mantén siempre actualizada la carpeta `portfolio/`. Al terminar un trabajo relevante (función nueva,
+versión, despliegue, mejora visible), actualízala sin que el usuario lo pida.
+
+- `portfolio/portfolio.md`: ficha con frontmatter (nombre, publicable, cliente, estado, actualizado) y
+  secciones: Qué es, Problema que resuelve, Qué hace (3-5 puntos), Resultado o dato real
+  ("pendiente" si no hay), Tecnologías, Mejor material para publicar, Ideas de publicación.
+  `publicable` es "no" por defecto y solo lo cambia el usuario; `cliente: no` (proyecto propio).
+- `portfolio/imagenes/` (PNG/JPG, nombres descriptivos), `portfolio/videos/` (MP4 vertical 1080×1920,
+  10-40 s), `portfolio/logo/`.
+- Privacidad: nada de correos, teléfonos, claves, tokens, contraseñas, direcciones, datos de clientes,
+  barras del navegador, `.env`, credenciales ni capturas de paneles de hosting/BD. Usa datos de ejemplo.
+- Capturas a pantalla completa y limpias, sin zonas vacías. No publicar nada en redes.
+- Regenerar con `node portfolio/generar.mjs` (ver `portfolio/README.md`).
