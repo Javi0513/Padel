@@ -38,3 +38,7 @@ El splash tapa la app en el arranque, así que `capturas.mjs` marca `palazo.inic
 
 ## Todos los formatos (v0.9.0)
 `capturas.mjs` usa `portfolio/lib/formatos.mjs` (selector con la lista desplegada, abierto con 10 sueltos -> parejas equilibradas -> todos contra todos, y consolación en tableta) y saca `cuadro-simetrico.jpg` del torneo demo «Abierto Palazo de Invierno» (1440x900 @2 recortado al cuadro). Las páginas 11 y 12 son nuevas. Las capturas con correo (Papelera) lo sustituyen por «tu correo».
+
+## Modo demo para capturas
+
+Desde la v0.9.0 la app publicada usa el servidor (Supabase, `.env.production`). Para capturas con datos de ejemplo compila el worktree en modo demo: `npx vite build --mode demo` (no carga `.env.production`).

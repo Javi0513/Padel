@@ -43,3 +43,7 @@ Las páginas se sirven bajo `https://javi0513.github.io/Padel/` con `context.rou
 - En el vídeo del directo se estira el área de vídeo (CSS inyectado) para llenar el móvil vertical.
 - Vídeos: se graban fotogramas con el screencast de Chromium (CDP), con rótulos y ondas de toque inyectados en la página, y se montan con ffmpeg (concat con duraciones reales). En el recorrido, las rondas 2 y 3 se juegan fuera de cámara para ajustar la duración.
 - Peso total: unos 24 MB.
+
+## Modo demo para capturas
+
+Desde la v0.9.0 la app publicada usa el servidor (Supabase, `.env.production`). Para capturas con datos de ejemplo compila el worktree en modo demo: `npx vite build --mode demo` (no carga `.env.production`).
