@@ -138,3 +138,8 @@ h2 .nuevo { font-size: 7pt; vertical-align: 3px }
 .fotos.c2 { margin-top: 5mm !important }
 td { padding-top: 2.1mm; padding-bottom: 2.1mm }
 .dest.comp { margin-top: 4mm !important }
+
+.fotos.c2.tel { gap: 10mm; margin-top: 6mm !important; padding: 0 10mm }
+.fotos.c2.tel img { height: auto; width: 64mm; margin: 0 auto; object-fit: cover; border: .3mm solid #d9dde1 }
+.fotos.c2.izq { margin-top: 5mm !important; gap: 4mm }
+.fotos.c2.izq img { height: 52mm; width: 100%; object-fit: cover; object-position: top }

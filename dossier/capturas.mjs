@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flujoFormatos } from '../portfolio/lib/formatos.mjs'
+import { saltarNovedades, tarjetaNovedades, registroUbicacion } from '../portfolio/lib/comun.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
@@ -36,6 +37,8 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
   browser.newContext = async (...a) => {
     const c = await newContext0(...a)
     await c.addInitScript(() => { try { sessionStorage.setItem('palazo.inicio.visto', '1') } catch {} })
+    // v0.9.2: versión actual ya vista, para que la tarjeta de novedades no tape las capturas
+    await c.addInitScript(saltarNovedades())
     return c
   }
   const nuevo = async (real = false) => {
@@ -63,6 +66,10 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
     await p.waitForTimeout(400); await jpg(p, 'registro-nivel')
     await ctx.close()
   }
+
+  // v0.9.1 / v0.9.2: tarjeta de novedades y registro con «Ubicación detectada» (geolocalización emulada 40.4168,-3.7038)
+  { const { ctx, p } = await tarjetaNovedades(browser, base, { dsf: 2 }); await jpg(p, 'novedades-tarjeta'); await ctx.close() }
+  { const { ctx, p } = await registroUbicacion(browser, base, { dsf: 2 }); await jpg(p, 'registro-ubicacion'); await ctx.close() }
 
   // Con sesión demo
   const { ctx, p } = await nuevo()

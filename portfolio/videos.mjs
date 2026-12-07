@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
-import { lanzar, servirReal, entrarDemo, REAL, CAMARA_SIMULADA, SALTAR_INICIO } from './lib/comun.mjs'
+import { lanzar, servirReal, entrarDemo, REAL, CAMARA_SIMULADA, SALTAR_INICIO, saltarNovedades } from './lib/comun.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 export const DIR_VIDEOS = join(AQUI, 'videos')
@@ -72,6 +72,7 @@ export async function crearVideos(base = 'http://localhost:4180/', baseEmision =
   const ctxNuevo = async (viewport = VP, { real = false, camara = false } = {}) => {
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: DSF, colorScheme: 'dark', permissions: ['camera', 'microphone'], ...(real ? { serviceWorkers: 'block' } : {}) })
     await ctx.addInitScript(SALTAR_INICIO)
+    await ctx.addInitScript(saltarNovedades())
     if (real) await servirReal(ctx, baseEmision)
     if (camara) await ctx.addInitScript(CAMARA_SIMULADA)
     return ctx
@@ -207,6 +208,7 @@ export async function crearVideos(base = 'http://localhost:4180/', baseEmision =
     const ff = (fam, peso, est, re) => `@font-face{font-family:'${fam}';font-weight:${peso};font-style:${est};src:url(data:font/woff2;base64,${readFileSync(fuente(re)).toString('base64')}) format('woff2')}`
     const ctx = await browser.newContext({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1, colorScheme: 'dark' })
     await ctx.addInitScript(SALTAR_INICIO)
+    await ctx.addInitScript(saltarNovedades())
     const login = await ctx.newPage(); await entrarDemo(login, base); await login.close()
     const p = await ctx.newPage()
     const htmlEsc = `<html><head><style>${ff('Barlow Condensed', 800, 'italic', /^barlow-condensed-latin-800-italic.*\.woff2$/)}${ff('Inter', 400, 'normal', /^inter-latin-400-normal.*\.woff2$/)}${ff('Inter', 600, 'normal', /^inter-latin-600-normal.*\.woff2$/)}
@@ -296,6 +298,7 @@ export async function crearVideos(base = 'http://localhost:4180/', baseEmision =
     const ff = (fam, peso, est, re) => `@font-face{font-family:'${fam}';font-weight:${peso};font-style:${est};src:url(data:font/woff2;base64,${readFileSync(fuente(re)).toString('base64')}) format('woff2')}`
     const ctx2 = await browser.newContext({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1, colorScheme: 'dark', storageState: estado })
     await ctx2.addInitScript(SALTAR_INICIO)
+    await ctx2.addInitScript(saltarNovedades())
     const q = await ctx2.newPage()
     const html = `<html><head><style>${ff('Barlow Condensed', 800, 'italic', /^barlow-condensed-latin-800-italic.*\.woff2$/)}${ff('Inter', 400, 'normal', /^inter-latin-400-normal.*\.woff2$/)}${ff('Inter', 600, 'normal', /^inter-latin-600-normal.*\.woff2$/)}
       *{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:radial-gradient(800px 600px at 90% 0%,rgba(166,248,0,.22),transparent 60%),radial-gradient(700px 600px at 0% 100%,rgba(166,248,0,.12),transparent 60%),#080b08;color:#EEF2EE;font-family:Inter}

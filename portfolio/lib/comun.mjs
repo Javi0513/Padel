@@ -1,5 +1,6 @@
 // Utilidades compartidas: navegador, URL real vía context.route, cámara simulada (pista de pádel en canvas) y sesión demo.
 import { createRequire } from 'node:module'
+import { readFileSync } from 'node:fs'
 const require = createRequire(import.meta.url)
 export const { chromium } = require('playwright')
 
@@ -14,6 +15,11 @@ export const ARGS_NAVEGADOR = [
 
 // v0.8.0: la animación de inicio tapa la app en el arranque; se marca como vista (una vez por sesión) en sessionStorage antes de navegar.
 export const SALTAR_INICIO = () => { try { sessionStorage.setItem('palazo.inicio.visto', '1') } catch {} }
+
+// v0.9.2: la tarjeta de novedades sale tras actualizar; se marca la versión actual como vista en localStorage para que no tape las capturas
+// (salvo en las capturas específicas de novedades, que ponen una versión anterior).
+export const VERSION_APP = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version
+export const saltarNovedades = (v = VERSION_APP) => `try { localStorage.setItem('palazo.version.vista', ${JSON.stringify(v)}) } catch {}`
 
 export const lanzar = () => chromium.launch({ args: ARGS_NAVEGADOR })
 
@@ -75,4 +81,38 @@ export async function entrarDemo(p, base) {
   await p.fill('#email', DEMO.email); await p.fill('#password', DEMO.password)
   await p.click('button[type=submit]'); await p.waitForTimeout(1500)
   await p.addStyleTag({ content: '.toasts{display:none!important}.cabecera{background:var(--bg)!important}' })
+}
+
+// v0.9.2: tarjeta de novedades al abrir tras actualizar (usuario con la versión anterior ya vista). Devuelve { ctx, p } con la tarjeta ya animada.
+export async function tarjetaNovedades(browser, base, { viewport = { width: 390, height: 844 }, dsf = 2, vista = '0.9.1' } = {}) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: dsf, colorScheme: 'dark', serviceWorkers: 'block', hasTouch: true })
+  await ctx.addInitScript(SALTAR_INICIO)
+  await ctx.addInitScript(`try { localStorage.setItem('palazo.version.vista', ${JSON.stringify(vista)}) } catch {}`)
+  const p = await ctx.newPage()
+  await p.goto(base + '#/')
+  await p.locator('[data-testid=novedades]').waitFor({ timeout: 8000 })
+  await p.waitForTimeout(1800) // la animación de entrada termina
+  return { ctx, p }
+}
+
+// v0.9.1: registro, paso 2, con «Usar mi ubicación» (geolocalización emulada: Madrid centro) y la ciudad ya rellenada.
+export async function registroUbicacion(browser, base, { viewport = { width: 390, height: 844 }, dsf = 2, geo = { latitude: 40.4168, longitude: -3.7038 } } = {}) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: dsf, colorScheme: 'dark', serviceWorkers: 'block', hasTouch: true, geolocation: geo, permissions: ['geolocation'] })
+  await ctx.addInitScript(SALTAR_INICIO)
+  await ctx.addInitScript(saltarNovedades())
+  const p = await ctx.newPage()
+  await p.goto(base + '#/registro'); await p.waitForSelector('#nombre'); await p.waitForTimeout(800)
+  await p.fill('#nombre', 'Lucía'); await p.fill('#apellidos', 'Marín'); await p.fill('#email', 'lucia@example.com')
+  await p.fill('#password', 'Padel2026x'); await p.fill('#password2', 'Padel2026x'); await p.check('#terminos')
+  await p.getByRole('button', { name: 'Continuar' }).click(); await p.waitForTimeout(500)
+  for (let i = 0; i < 25 && !(await p.locator('#ciudad').count()); i++) {
+    const op = p.getByRole('radio').first()
+    if (await op.count()) await op.click().catch(() => {})
+    await p.waitForTimeout(200)
+  }
+  await p.getByRole('button', { name: /Usar mi ubicación/ }).click()
+  await p.getByText(/Ubicación detectada/).waitFor({ timeout: 8000 })
+  await p.waitForTimeout(500)
+  await p.getByText('Tu nivel inicial').first().evaluate((e) => { e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -98) }); await p.waitForTimeout(300)
+  return { ctx, p }
 }

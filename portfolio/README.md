@@ -5,7 +5,7 @@ Material listo para publicar sobre la app Palazo y su ficha (`portfolio.md`). Na
 ## Contenido
 - `portfolio.md`: ficha (frontmatter + secciones fijas).
 - `logo/`: `palazo-logo.svg`, `palazo-mark.svg`, `icon-512.png` (copiados de `public/brand/`) y `palazo-logo-1080x1080.png` (logo centrado sobre #080b08).
-- `imagenes/`: capturas limpias (JPG, móvil 390x844 a 3x, ordenador 1440x900 y tableta 1180x820; v0.9.0: `selector-formatos`, `parejas-equilibradas`, `todos-contra-todos` y los PNG recortados del cuadro simétrico del torneo demo `cuadro-simetrico-ordenador` 1440x900@2, `cuadro-tableta` 1180x820@2 y `cuadro-movil-horizontal` 844x390@3) y piezas para Instagram (PNG 1080x1350 y 1080x1080: `post-*`, `carrusel-*`; `post-cuadro-1080x1350` es «Tu cuadro de torneo, como en la tele»).
+- `imagenes/`: capturas limpias (JPG; v0.9.2: `novedades-movil.png` y `ubicacion-ciudad.png`, PNG 390x844 @3; móvil 390x844 a 3x, ordenador 1440x900 y tableta 1180x820; v0.9.0: `selector-formatos`, `parejas-equilibradas`, `todos-contra-todos` y los PNG recortados del cuadro simétrico del torneo demo `cuadro-simetrico-ordenador` 1440x900@2, `cuadro-tableta` 1180x820@2 y `cuadro-movil-horizontal` 844x390@3) y piezas para Instagram (PNG 1080x1350 y 1080x1080: `post-*`, `carrusel-*`; `post-cuadro-1080x1350` es «Tu cuadro de torneo, como en la tele»).
 - `videos/`: MP4 verticales 1080x1920, H.264 + yuv420p, 30 fps, sin audio salvo el reel de la animación de inicio.
   - `recorrido-app-americano-1080x1920.mp4` (~34 s): bienvenida, inicio, jugar, americano, podio.
   - `directo-marcador-tv-1080x1920.mp4` (~37 s): programar, enlaces, emisión con marcador TV, vista del equipo.
@@ -47,3 +47,6 @@ Las páginas se sirven bajo `https://javi0513.github.io/Padel/` con `context.rou
 ## Modo demo para capturas
 
 Desde la v0.9.0 la app publicada usa el servidor (Supabase, `.env.production`). Para capturas con datos de ejemplo compila el worktree en modo demo: `npx vite build --mode demo` (no carga `.env.production`).
+
+## Novedades al actualizar (v0.9.2)
+Las capturas ponen `localStorage['palazo.version.vista']` = versión del `package.json` (`saltarNovedades` en `lib/comun.mjs`) para que la tarjeta no tape la app; `tarjetaNovedades` y `registroUbicacion` (geolocalización emulada 40.4168,-3.7038) sacan las capturas específicas.

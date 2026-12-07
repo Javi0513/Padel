@@ -3,7 +3,7 @@
 import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { lanzar, servirReal, entrarDemo, REAL, CAMARA_SIMULADA, SALTAR_INICIO } from './lib/comun.mjs'
+import { lanzar, servirReal, entrarDemo, REAL, CAMARA_SIMULADA, SALTAR_INICIO, saltarNovedades, tarjetaNovedades, registroUbicacion } from './lib/comun.mjs'
 import { flujoFormatos } from './lib/formatos.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
@@ -18,6 +18,7 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
   const nuevo = async (viewport = MOVIL, { real = false, dsf = 3, camara = false } = {}) => {
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: dsf, colorScheme: 'dark', permissions: ['camera', 'microphone'], ...(real ? { serviceWorkers: 'block' } : {}) })
     await ctx.addInitScript(SALTAR_INICIO)
+    await ctx.addInitScript(saltarNovedades())
     if (real) await servirReal(ctx, baseEmision)
     if (camara) await ctx.addInitScript(CAMARA_SIMULADA)
     return { ctx, p: await ctx.newPage() }
@@ -103,6 +104,10 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
   }
   await pantalla({ width: 1440, height: 900 }, async (q) => { await ir(q, 'inicio', 1200); await jpg(q, 'inicio-ordenador') })
   await pantalla({ width: 1440, height: 900 }, async (q) => { await ir(q, 'jugar'); await q.getByText('Partidos abiertos', { exact: true }).first().click(); await q.waitForTimeout(600); await jpg(q, 'partidos-abiertos-ordenador') })
+
+  // v0.9.1 y v0.9.2: tarjeta de novedades (usuario que venía de la 0.9.1) y registro con la ciudad detectada (geolocalización emulada: Madrid)
+  { const { ctx: c, p: q } = await tarjetaNovedades(browser, base, { dsf: 3 }); await q.screenshot({ path: join(DIR_IMAGENES, 'novedades-movil.png') }); await c.close() }
+  { const { ctx: c, p: q } = await registroUbicacion(browser, base, { dsf: 3 }); await q.screenshot({ path: join(DIR_IMAGENES, 'ubicacion-ciudad.png') }); await c.close() }
 
   if (!baseEmision) { console.log('Sin PALAZO_URL_EMISION: se omiten las capturas de directo.'); await browser.close(); return }
 
