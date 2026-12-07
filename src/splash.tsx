@@ -4,20 +4,21 @@ import { decidirInicio, leerAjustes, movimientoReducido } from './lib/inicio'
 
 let activo = false
 
-function montar(sonido: boolean) {
+function montar(sonido: boolean, alTerminar?: () => void) {
   if (activo) return
   activo = true
   const cont = document.createElement('div')
   document.body.appendChild(cont)
   const raiz = createRoot(cont)
-  const cerrar = () => { raiz.unmount(); cont.remove(); activo = false }
+  const cerrar = () => { raiz.unmount(); cont.remove(); activo = false; alTerminar?.() }
   raiz.render(<SplashInicio reducido={movimientoReducido()} sonido={sonido} onFin={() => queueMicrotask(cerrar)} />)
 }
 
-/** Arranque en frío: muestra la animación si toca (ver lib/inicio.ts). Se llama una vez, antes de pintar la app. */
-export function iniciarSplash() {
+/** Arranque en frío: muestra la animación si toca (ver lib/inicio.ts). Se llama una vez, antes de pintar la app. `alTerminar` se ejecuta al acabar o saltar la intro (o enseguida si no hay intro). */
+export function iniciarSplash(alTerminar?: () => void) {
   const d = decidirInicio()
-  if (d.mostrar) montar(d.ajustes.sonido)
+  if (d.mostrar) montar(d.ajustes.sonido, alTerminar)
+  else alTerminar?.()
 }
 
 /** Botón «Ver ahora» de Perfil: reproduce la animación con los ajustes actuales (la pulsación sirve de gesto para el audio). */

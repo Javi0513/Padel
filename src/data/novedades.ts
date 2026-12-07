@@ -1,0 +1,82 @@
+/**
+ * Novedades de cada versión, de la más nueva a la más antigua. Se muestran con una animación rápida
+ * al abrir la app tras actualizar (ver lib/novedades.ts). Al publicar una versión nueva, añade su
+ * entrada ARRIBA: versión, fecha ISO, título corto y 2-4 puntos en lenguaje de usuario.
+ */
+export interface Novedad {
+  version: string
+  /** AAAA-MM-DD */
+  fecha: string
+  titulo: string
+  puntos: string[]
+}
+
+export const NOVEDADES: Novedad[] = [
+  {
+    version: '0.9.2',
+    fecha: '2026-12-07',
+    titulo: 'Novedades al actualizar',
+    puntos: [
+      'Cuando Palazo se actualiza, te enseñamos al instante qué ha cambiado.',
+      'Puedes repasar todas las novedades cuando quieras desde tu perfil.',
+      'Si prefieres no verlas, las desactivas en un toque.',
+    ],
+  },
+  {
+    version: '0.9.1',
+    fecha: '2026-12-07',
+    titulo: 'Tu ciudad, sin escribirla',
+    puntos: [
+      'Al usar tu ubicación, Palazo rellena tu ciudad automáticamente.',
+      'Arreglada la barra superior del iPhone: ya no tapa ni se mezcla con la app.',
+    ],
+  },
+  {
+    version: '0.9.0',
+    fecha: '2026-12-07',
+    titulo: 'Todos los formatos de torneo',
+    puntos: [
+      'Torneos abiertos con parejas equilibradas por nivel.',
+      'Fase de grupos con cuadro final y cuadro de consolación.',
+      'Cuadros simétricos y más fáciles de leer.',
+      'Cuentas reales y datos compartidos entre jugadores: el servidor ya está activo.',
+    ],
+  },
+  {
+    version: '0.8.0',
+    fecha: '2026-12-07',
+    titulo: 'Una entrada con estilo',
+    puntos: [
+      'Nueva animación al abrir la app, con su propio sonido.',
+      'Puedes saltarla con un toque, o apagarla y quitar el sonido en tu perfil.',
+    ],
+  },
+  {
+    version: '0.7.0',
+    fecha: '2026-12-06',
+    titulo: 'Partidos programados',
+    puntos: [
+      'Programa un partido y comparte enlaces distintos para familia, equipo y anotador.',
+      'Cada persona ve justo lo que necesita: seguir el marcador o apuntar los puntos.',
+      'Controles flotantes durante la emisión para no perder de vista el partido.',
+    ],
+  },
+  {
+    version: '0.6.0',
+    fecha: '2026-12-06',
+    titulo: 'En cualquier pantalla',
+    puntos: [
+      'Palazo se adapta a ordenador, tableta y móvil.',
+      'Al girar la pantalla, todo se recoloca sin cortes.',
+    ],
+  },
+  {
+    version: '0.5.0',
+    fecha: '2026-12-05',
+    titulo: 'Cuentas y datos compartidos',
+    puntos: [
+      'Preparados para crear tu cuenta y guardar tus datos en la nube.',
+      'Partidos, torneos y rankings compartidos entre todos los jugadores.',
+    ],
+  },
+]

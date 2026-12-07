@@ -1,0 +1,81 @@
+/* Novedades al actualizar. Entrada total ≤ 0,8 s; salida 200 ms. Solo transform/opacity en lo animado. */
+.nov-fondo {
+  position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: rgba(3, 5, 3, 0.62); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  overscroll-behavior: contain; animation: nov-fondo-in 220ms ease-out both;
+}
+@media (prefers-color-scheme: light) { .nov-fondo { background: rgba(24, 34, 14, 0.42); } }
+.nov-fondo.saliendo { animation: nov-fondo-out 200ms ease-in both; pointer-events: none; }
+.nov {
+  position: relative; width: min(440px, 100%); max-height: 100%; display: flex; flex-direction: column;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: 24px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), 0 0 40px var(--neon-glow); overflow: hidden;
+  animation: nov-in 440ms cubic-bezier(0.34, 1.56, 0.64, 1) both; will-change: transform, opacity;
+}
+.nov-fondo.saliendo .nov { animation: nov-out 200ms ease-in both; }
+.nov-grip { flex: none; width: 40px; height: 4px; border-radius: 4px; background: var(--border-strong); margin: 10px auto 0; }
+.nov-cab { flex: none; padding: 14px 22px 4px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.nov-insignia-caja { position: relative; display: inline-block; }
+.nov-insignia {
+  display: inline-block; padding: 6px 14px; border-radius: 999px; background: var(--neon); color: var(--on-neon);
+  font: 800 13px/1 var(--font-body); letter-spacing: 0.08em; box-shadow: 0 0 18px var(--neon-glow);
+  animation: nov-pop 320ms cubic-bezier(0.34, 1.8, 0.64, 1) 120ms both; transform-origin: 50% 50%;
+}
+.nov-insignia.sec { background: var(--accent-soft); color: var(--accent-text); box-shadow: none; animation: none; }
+.nov-chispas { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.nov-chispas i {
+  position: absolute; left: 0; top: 0; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: 50%;
+  background: var(--c); opacity: 0; animation: nov-chispa 520ms cubic-bezier(0.2, 0.7, 0.3, 1) 180ms 1 both;
+}
+.nov-titulo {
+  margin: 0; font-family: var(--font-display); font-style: italic; font-weight: 800; text-transform: uppercase;
+  font-size: clamp(30px, 8vw, 40px); line-height: 1; letter-spacing: 0.01em; color: var(--text);
+}
+.nov-lista { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 22px 16px; outline: none;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 14px), transparent); mask-image: linear-gradient(#000 calc(100% - 14px), transparent); }
+.nov-version + .nov-version { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.nov-version h3 { margin: 6px 0 4px; font-size: 14px; color: var(--text-2); font-weight: 600; display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.nov-version h3 b { color: var(--accent-text); }
+.nov-version h3 small { margin-left: auto; font-size: 12px; }
+.nov-version ul { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.nov-version li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.35; }
+.nov-ico {
+  flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; margin-top: 0;
+  background: var(--accent-soft); color: var(--accent-text);
+}
+.nov-titulo, .nov-version h3, .nov-version li { animation: nov-item 260ms cubic-bezier(0.2, 0.8, 0.3, 1) calc(170ms + var(--i, 0) * 70ms) both; }
+.nov-pie { flex: none; padding: 12px 22px calc(18px + env(safe-area-inset-bottom, 0px) * 0); display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.nov-ok { width: 100%; min-height: 54px; font-size: 18px; border-radius: 16px; }
+.nov-todas { background: none; border: 0; color: var(--accent-text); font-weight: 700; font-size: 14px; min-height: 40px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.nov-todas:focus-visible, .nov-ok:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+/* Historial / reducido: sin animación larga */
+.nov-fondo.rapida .nov { animation: nov-in-rapida 160ms ease-out both; }
+.nov-fondo.rapida .nov-insignia, .nov-fondo.rapida .nov-titulo, .nov-fondo.rapida .nov-version h3, .nov-fondo.rapida .nov-version li { animation: none; }
+.nov-fondo.reducido .nov { animation: nov-fondo-in 200ms ease-out both; }
+.nov-fondo.reducido.saliendo .nov { animation: nov-fondo-out 200ms ease-in both; }
+
+/* Horizontal bajo: tarjeta compacta */
+@media (max-height: 460px) {
+  .nov-cab { padding-top: 6px; gap: 6px; flex-direction: row; align-items: center; flex-wrap: wrap; }
+  .nov-grip { display: none; }
+  .nov-titulo { font-size: 28px; }
+  .nov-pie { padding-top: 8px; padding-bottom: 12px; flex-direction: row-reverse; align-items: center; }
+  .nov-ok { width: auto; flex: 1; min-height: 46px; font-size: 16px; }
+  .nov-todas { flex: none; padding: 0 10px; }
+}
+@media (min-width: 900px) { .nov { width: 440px; } }
+
+@keyframes nov-in { from { opacity: 0; transform: translateY(64px) scale(0.86); } 40% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes nov-in-rapida { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes nov-out { to { opacity: 0; transform: translateY(40px) scale(0.96); } }
+@keyframes nov-fondo-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes nov-fondo-out { to { opacity: 0; } }
+@keyframes nov-pop { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: scale(1); } }
+@keyframes nov-item { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes nov-chispa {
+  0% { opacity: 1; transform: translate(0, 0) scale(1); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.2); }
+}

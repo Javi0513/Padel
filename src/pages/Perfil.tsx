@@ -12,6 +12,8 @@ import { PanelJugador } from '../components/PanelJugador'
 import { Tabs } from '../components/Tabs'
 import { Tarjeta } from '../components/Tarjeta'
 import { Interruptor } from '../components/ControlesEmision'
+import { guardarMostrarNovedades, mostrarNovedadesActivado } from '../lib/novedades'
+import { verNovedadesAhora } from '../novedades'
 import { CLAVE_ANIMACION, CLAVE_SONIDO, guardarAjuste, leerAjustes } from '../lib/inicio'
 import { verSplashAhora } from '../splash'
 import { useToast } from '../components/Toast'
@@ -192,6 +194,7 @@ function MiPerfil() {
 
 function AjustesInicio() {
   const [aj, setAj] = useState(leerAjustes)
+  const [novedades, setNovedades] = useState(mostrarNovedadesActivado)
   const cambiar = (clave: typeof CLAVE_ANIMACION | typeof CLAVE_SONIDO, v: boolean) => {
     guardarAjuste(clave, v)
     setAj(leerAjustes())
@@ -201,6 +204,8 @@ function AjustesInicio() {
       <Interruptor titulo="Animación de inicio" ayuda="Al abrir la app, una vez por sesión." valor={aj.animacion} onChange={(v) => cambiar(CLAVE_ANIMACION, v)} />
       <Interruptor titulo="Sonido de inicio" ayuda="Si el navegador lo bloquea, suena al tocar la pantalla durante la animación." valor={aj.sonido} onChange={(v) => cambiar(CLAVE_SONIDO, v)} />
       <button className="btn sec peq" onClick={verSplashAhora}>Ver ahora</button>
+      <Interruptor titulo="Mostrar novedades al actualizar" ayuda="Una pantalla rápida con lo nuevo, justo después de actualizar." valor={novedades} onChange={(v) => { guardarMostrarNovedades(v); setNovedades(v) }} />
+      <button className="btn sec peq" onClick={verNovedadesAhora}>Ver novedades</button>
     </Tarjeta>
   )
 }
