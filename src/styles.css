@@ -328,17 +328,60 @@ input[type='range'] { padding: 0; min-height: 44px; background: transparent; bor
 .tabla td button { background: none; border: 0; color: var(--text); font-weight: 700; cursor: pointer; padding: 0; text-align: left; min-height: 32px; }
 .scroll-x { overflow-x: auto; }
 
-/* Cuadro eliminatoria */
-.cuadro { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x proximity; }
-.ronda { display: flex; flex-direction: column; justify-content: space-around; gap: 10px; min-width: 200px; scroll-snap-align: start; }
-.ronda h3 { font-family: var(--font-display); font-style: italic; font-weight: 800; font-size: 16px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-text); text-align: center; }
-.cruce { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; width: 100%; text-align: left; cursor: pointer; padding: 0; color: var(--text); transition: border-color var(--t); }
-.cruce:hover { border-color: var(--border-strong); }
-.cruce.bye { opacity: 0.55; cursor: default; }
-.cruce .lado { display: flex; justify-content: space-between; gap: 6px; padding: 8px 10px; font-size: 13px; min-height: 36px; align-items: center; }
-.cruce .lado + .lado { border-top: 1px solid var(--border); }
-.cruce .lado.gana { font-weight: 700; background: var(--accent-soft); }
-.cruce .lado em { color: var(--text-2); font-style: normal; font-size: 12px; font-variant-numeric: tabular-nums; }
+/* Cuadro simétrico (eliminatorias): dos mitades que convergen en la final, con conexiones en CSS */
+.cs { --cs-w: 194px; --cs-g: 28px; --cs-linea: color-mix(in srgb, var(--accent) 60%, transparent); --trofeo-borde: #3B7500; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cs-titulo { font-family: var(--font-display); font-style: italic; font-weight: 800; font-size: 22px; text-transform: uppercase; letter-spacing: 0.05em; text-align: center; color: var(--accent-text); margin: 0; }
+.cs-barra { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.cs-aviso { color: var(--text-2); }
+.cs-zoom { display: inline-flex; gap: 6px; margin-left: auto; }
+.cs-scroll { overflow-x: auto; overflow-y: hidden; max-width: 100%; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+.cs-escala { margin: 0 auto; position: relative; }
+.cs-lienzo { display: flex; align-items: stretch; width: max-content; transform-origin: 0 0; padding: 2px; }
+.cs-lado { display: flex; align-items: stretch; }
+.cs-lado.der { flex-direction: row-reverse; }
+.cs-col { display: flex; flex-direction: column; }
+.cs-et { height: 26px; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-style: italic; font-weight: 800; font-size: 15px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-text); }
+.cs-et.pequena { height: auto; font-size: 12px; margin-bottom: 4px; color: var(--text-2); }
+.cs-slots { flex: 1; display: flex; flex-direction: column; }
+.cs-slot { flex: 1; position: relative; display: flex; align-items: center; padding: 5px 0; }
+.cs-lado.izq .cs-slot { padding-right: var(--cs-g); }
+.cs-lado.der .cs-slot { padding-left: var(--cs-g); }
+.cs-con { position: absolute; top: 0; bottom: 0; width: var(--cs-g); pointer-events: none; }
+.cs-lado.izq .cs-con { right: 0; }
+.cs-lado.der .cs-con { left: 0; }
+.cs-con::before { content: ''; position: absolute; top: calc(50% - 1px); width: 50%; border-top: 2px solid var(--cs-linea); }
+.cs-lado.izq .cs-con::before { left: 0; }
+.cs-lado.der .cs-con::before { right: 0; }
+.cs-slot.solo .cs-con::before { width: 100%; }
+.cs-slot.par .cs-con::after { content: ''; position: absolute; left: calc(50% - 1px); top: calc(50% - 1px); height: calc(100% + 2px); border-left: 2px solid var(--cs-linea); }
+.cs-con i { display: none; }
+.cs-slot.par .cs-con i { display: block; position: absolute; top: calc(100% - 1px); width: 50%; border-top: 2px solid var(--cs-linea); }
+.cs-lado.izq .cs-con i { right: 0; }
+.cs-lado.der .cs-con i { left: 0; }
+.cs-centro { padding: 0 0; }
+.cs-centro-cuerpo { flex: 1; display: grid; grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; justify-items: center; }
+.cs-trofeo { align-self: end; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-bottom: 10px; }
+.cs-trofeo .trofeo { width: 92px; height: auto; filter: drop-shadow(0 0 12px var(--neon-glow)); }
+.cs-campeon { font-family: var(--font-display); font-size: 15px; text-align: center; color: var(--accent-text); max-width: var(--cs-w); }
+.cs-tercer { align-self: start; padding-top: 14px; }
+.cs-caja { width: var(--cs-w); display: flex; flex-direction: column; background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 10px; overflow: hidden; text-align: left; color: var(--text); padding: 0; cursor: pointer; font: inherit; transition: border-color var(--t), box-shadow var(--t); }
+.cs-caja:disabled { cursor: default; opacity: 1; }
+.cs-caja:not(:disabled):hover { border-color: var(--accent); box-shadow: 0 0 10px var(--neon-glow); }
+.cs-caja.pend { border-style: dashed; border-color: var(--accent); }
+.cs-caja.vacio { border-color: var(--border); }
+.cs-caja.bye { opacity: 0.6; }
+.cs-fila { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 5px; align-items: center; padding: 4px 7px; min-height: 36px; }
+.cs-fila + .cs-fila { border-top: 1px solid var(--border); }
+.cs-sem { font-family: var(--font-display); font-size: 12px; color: var(--text-2); text-align: center; }
+.cs-nom { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+.cs-par { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-par.por-decidir { font-style: italic; font-weight: 400; color: var(--text-2); }
+.cs-nom small { font-size: 9.5px; color: var(--text-2); }
+.cs-fila em { font-style: normal; font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: 0.12em; color: var(--text-2); }
+.cs-fila.gana { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.cs-fila.gana .cs-par, .cs-fila.gana em { font-weight: 800; color: var(--accent-text); }
+.cs-fila.pierde { opacity: 0.5; }
+.cs-prog { font-size: 10px; color: var(--text-2); text-align: center; padding: 2px 6px; border-top: 1px solid var(--border); background: var(--bg); }
 
 /* Marcador estilo retransmisión TV */
 .marcador {
@@ -898,3 +941,5 @@ body:has(.emision) .toasts { bottom: auto; top: calc(70px + env(safe-area-inset-
 .stats-vivo > div:first-child { color: var(--text-2); font-size: 12px; }
 .stats-golpes { display: flex; flex-direction: column; gap: 6px; }
 .emision-insignia .eb-rec { min-height: 28px; padding: 0 8px; font-size: 12px; border-radius: 8px; }
+.tabla tr.pasa td { background: var(--accent-soft); }
+.tabla tr.pasa td:first-child { box-shadow: inset 3px 0 0 var(--accent); font-weight: 700; }

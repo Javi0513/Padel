@@ -5,7 +5,7 @@
 import { supabase } from '../lib/supabase'
 import type {
   Match, OpenMatch, Pareja, PartidoTorneo, Player, Posicion, Mano, RondaSocial, SetScore, Tournament, TipoPartido,
-  ConfigSocial, FormatoTorneo, EstadoTorneo, Lado, Avatar,
+  ConfigSocial, ConfigAbierto, OpcionesTorneo, FormatoTorneo, EstadoTorneo, Lado, Avatar,
 } from './types'
 import { ELIMINADO_ID, JUGADOR_ELIMINADO } from './types'
 
@@ -102,11 +102,20 @@ interface TorneoConfig {
   configSocial?: ConfigSocial
   semillaSocial?: number
   participantesSociales?: string[]
+  /** Opciones comunes de parejas fijas y ajustes de los formatos con grupos */
+  opciones?: OpcionesTorneo
+  configAbierto?: ConfigAbierto
 }
 interface TorneoCuadro {
   parejas?: Pareja[]
   sueltos?: string[]
   partidos?: PartidoTorneo[]
+  /** Formatos con grupos */
+  grupos?: string[][]
+  cuadroFinal?: PartidoTorneo[]
+  semillasFinal?: Record<string, number>
+  /** Eliminatoria con consolación */
+  consolacion?: PartidoTorneo[]
 }
 
 /* ---------- Utilidades ---------- */
@@ -276,6 +285,15 @@ export function torneoDesdeFilas(
     parejas = cuadro.parejas ?? []
     sueltos = cuadro.sueltos ?? []
   }
+  // Formatos con grupos: las parejas que el organizador formó antes de empezar viven en el cuadro (no en las inscripciones)
+  if (estado === 'inscripcion' && cuadro.parejas?.length) {
+    const inscritos = new Set(inscripciones.filter((i) => i.torneo_id === f.id).map((i) => i.jugador_id))
+    const propias = new Set(parejas.map((p) => p.id))
+    const formadas = cuadro.parejas.filter((p) => p.auto && !propias.has(p.id) && p.jugadores.every((j) => inscritos.has(j)))
+    const usados = new Set(formadas.flatMap((p) => p.jugadores))
+    parejas = [...parejas, ...formadas]
+    sueltos = sueltos.filter((id) => !usados.has(id))
+  }
   const rondasSociales = rondas
     .filter((r) => r.torneo_id === f.id)
     .sort((a, b) => a.numero - b.numero)
@@ -297,6 +315,12 @@ export function torneoDesdeFilas(
     ...(config.configSocial ? { rondasSociales } : {}),
     ...(config.participantesSociales ? { participantesSociales: config.participantesSociales } : {}),
     ...(config.semillaSocial !== undefined ? { semillaSocial: config.semillaSocial } : {}),
+    ...(config.opciones ? { opciones: config.opciones } : {}),
+    ...(config.configAbierto ? { configAbierto: config.configAbierto } : {}),
+    ...(cuadro.grupos ? { grupos: cuadro.grupos } : {}),
+    ...(cuadro.cuadroFinal ? { cuadroFinal: cuadro.cuadroFinal } : {}),
+    ...(cuadro.semillasFinal ? { semillasFinal: cuadro.semillasFinal } : {}),
+    ...(cuadro.consolacion ? { consolacion: cuadro.consolacion } : {}),
   }
 }
 
@@ -305,11 +329,21 @@ export function torneoAConfig(t: Tournament): TorneoConfig {
     ...(t.configSocial ? { configSocial: t.configSocial } : {}),
     ...(t.semillaSocial !== undefined ? { semillaSocial: t.semillaSocial } : {}),
     ...(t.participantesSociales ? { participantesSociales: t.participantesSociales } : {}),
+    ...(t.opciones ? { opciones: t.opciones } : {}),
+    ...(t.configAbierto ? { configAbierto: t.configAbierto } : {}),
   }
 }
 
 export function torneoACuadro(t: Tournament): TorneoCuadro {
-  return { parejas: t.parejas, sueltos: t.sueltos, partidos: t.partidos }
+  return {
+    parejas: t.parejas,
+    sueltos: t.sueltos,
+    partidos: t.partidos,
+    ...(t.grupos ? { grupos: t.grupos } : {}),
+    ...(t.cuadroFinal ? { cuadroFinal: t.cuadroFinal } : {}),
+    ...(t.semillasFinal ? { semillasFinal: t.semillasFinal } : {}),
+    ...(t.consolacion ? { consolacion: t.consolacion } : {}),
+  }
 }
 
 export function torneoAFilaInsert(t: Tournament): Record<string, unknown> {

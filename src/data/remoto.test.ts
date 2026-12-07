@@ -5,6 +5,7 @@ import {
 } from './remoto'
 import { estadisticasGlobales } from '../lib/estadisticas'
 import { rankingPor } from '../lib/ranking'
+import { generarSeed } from './seed'
 import { ELIMINADO_ID, JUGADOR_ELIMINADO, type Match, type OpenMatch, type Player, type Tournament } from './types'
 
 const perfil: PerfilFila = {
@@ -116,6 +117,37 @@ describe('torneos', () => {
     expect(torneoAConfig(t)).toEqual({ configSocial: t.configSocial, semillaSocial: 5, participantesSociales: ['a'] })
     expect(torneoACuadro(t)).toEqual({ parejas: [], sueltos: ['x'], partidos: [] })
     expect(rondaAFila('t1', { numero: 2, partidos: [], descansan: ['a'] })).toMatchObject({ torneo_id: 't1', numero: 2, datos: { partidos: [], descansan: ['a'] } })
+  })
+})
+
+describe('torneos con grupos y consolación', () => {
+  it('el torneo abierto de la demo sobrevive a un viaje de ida y vuelta por config/cuadro', () => {
+    const t = generarSeed(Date.parse('2026-12-04T12:00:00Z')).torneos.find((x) => x.formato === 'abierto') as Tournament
+    const fila: TorneoFila = {
+      id: t.id, creador: 'u1', nombre: t.nombre, formato: t.formato, fecha: t.fecha, club: t.club, nivel_min: 1, nivel_max: 7, estado: t.estado,
+      config: torneoAConfig(t), cuadro: torneoACuadro(t),
+    }
+    const vuelta = torneoDesdeFilas(JSON.parse(JSON.stringify(fila)), [], [], () => 3)
+    expect(vuelta.grupos).toEqual(t.grupos)
+    expect(vuelta.cuadroFinal).toEqual(t.cuadroFinal)
+    expect(vuelta.semillasFinal).toEqual(t.semillasFinal)
+    expect(vuelta.configAbierto).toEqual(t.configAbierto)
+    expect(vuelta.opciones).toEqual(t.opciones)
+    expect(vuelta.partidos).toEqual(t.partidos)
+  })
+  it('en inscripción conserva las parejas equilibradas del organizador mientras sus jugadores sigan inscritos', () => {
+    const auto = { id: 't-a-b', jugadores: ['a', 'b'] as [string, string], nivel: 3, auto: true }
+    const f: TorneoFila = {
+      id: 'x', creador: 'u1', nombre: 'A', formato: 'abierto', fecha: '2026-01-01T10:00:00Z', club: '', nivel_min: 1, nivel_max: 7, estado: 'inscripcion',
+      config: { configAbierto: { inscripcion: 'ambas', grupos: 'dividir', clasifican: 4 } }, cuadro: { parejas: [auto], sueltos: [], partidos: [] },
+    }
+    const insc = [{ torneo_id: 'x', jugador_id: 'a', companero_id: null }, { torneo_id: 'x', jugador_id: 'b', companero_id: null }, { torneo_id: 'x', jugador_id: 'c', companero_id: null }]
+    const t = torneoDesdeFilas(f, insc, [], () => 3)
+    expect(t.parejas.map((p) => p.id)).toEqual(['t-a-b'])
+    expect(t.sueltos).toEqual(['c'])
+    const sinB = torneoDesdeFilas(f, insc.filter((i) => i.jugador_id !== 'b'), [], () => 3)
+    expect(sinB.parejas).toEqual([])
+    expect(sinB.sueltos.sort()).toEqual(['a', 'c'])
   })
 })
 

@@ -2,10 +2,12 @@ import { franjasDesdeTexto } from '../lib/compatibilidad'
 import { fiabilidadJugador } from '../lib/fiabilidad'
 import { purgar } from '../lib/papelera'
 import { FORMATOS, configSocialPorDefecto, esFormatoSocial } from '../lib/formatosSociales'
+import { configAbiertoValida, esFormatoGrupos } from '../lib/torneoAbierto'
 import { VERSION_ESQUEMA, type AppState, type Match, type Tournament } from './types'
 
 function migrarTorneo(t: Tournament): Tournament {
   const formato = FORMATOS.includes(t.formato) ? t.formato : 'liguilla'
+  if (esFormatoGrupos(formato)) return { ...t, formato, configAbierto: configAbiertoValida(t.configAbierto) }
   if (!esFormatoSocial(formato)) return { ...t, formato }
   return {
     ...t,
@@ -23,6 +25,9 @@ function migrarTorneo(t: Tournament): Tournament {
  *     Los partidos sin `tipo` se tratan como competitivos y los abiertos nuevos campos son opcionales.
  * v4: torneos con formatos sociales (americano, mexicano, rey de la pista): `configSocial`, `rondasSociales`, `participantesSociales`.
  *     Los torneos antiguos no cambian; se normaliza un formato desconocido a liguilla y se completan los ajustes sociales que falten.
+ * v5: torneos de parejas con opciones (`opciones`: categoría, reglas de partido, tercer puesto, pistas/horario) y los formatos nuevos
+ *     Abierto y Grupos + cuadro final (`configAbierto`, `grupos`, `cuadroFinal`, `semillasFinal`) y Eliminatoria con consolación (`consolacion`).
+ *     Todo es opcional: los torneos anteriores no cambian; a los de grupos se les completan los ajustes que falten.
  * Devuelve null si el contenido no es un estado reconocible.
  */
 export function migrarEstado(raw: unknown, ahora = Date.now()): AppState | null {

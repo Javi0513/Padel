@@ -8,9 +8,12 @@ import { CLUBES } from '../data/seed'
 import { useStore } from '../data/store'
 import { useNavigate } from 'react-router-dom'
 import { aInputFecha, desdeInputs, fechaCorta } from '../lib/formato'
-import { formatoNivel } from '../lib/nivel'
-import { FORMATOS, MAX_PISTAS, MAX_RONDAS, NOMBRE_FORMATO, PUNTOS_OPCIONES, configSocialPorDefecto, esFormatoSocial, validarConfig } from '../lib/formatosSociales'
-import type { ConfigSocial, EstadoTorneo, FormatoTorneo, Tournament } from '../data/types'
+import { MAX_PISTAS, MAX_RONDAS, NOMBRE_FORMATO, PUNTOS_OPCIONES, configSocialPorDefecto, esFormatoSocial, validarConfig } from '../lib/formatosSociales'
+import { GRUPOS_FORMATO, INFO_FORMATO, NOMBRE_SEXO, esParejasFijas, jueganPorSets, textoNivel, tieneCuadro } from '../lib/formatosTorneo'
+import { DURACIONES_PARTIDO, MAX_PISTAS_TORNEO, validarHorario } from '../lib/horarios'
+import { JUEGOS_OPCIONES, NOMBRE_REGLAS } from '../lib/reglasPartido'
+import { CLASIFICAN_OPCIONES, CONFIG_ABIERTO_DEFECTO, esFormatoGrupos } from '../lib/torneoAbierto'
+import type { CategoriaSexo, ConfigAbierto, ConfigSocial, EstadoTorneo, FormatoTorneo, OpcionesTorneo, ReglasPartido, Tournament } from '../data/types'
 
 const SECCIONES: { estado: EstadoTorneo; titulo: string }[] = [
   { estado: 'en_curso', titulo: 'En curso' },
@@ -26,7 +29,7 @@ export function TarjetaTorneo({ t }: { t: Tournament }) {
         <span className="etiqueta">{NOMBRE_FORMATO[t.formato]}</span>
       </div>
       <small>{fechaCorta(t.fecha)} · {t.club}</small>
-      <small>Nivel {formatoNivel(t.nivelMin)}–{formatoNivel(t.nivelMax)} · {esFormatoSocial(t.formato) && t.formato !== 'rey' ? `${t.estado === 'inscripcion' ? t.sueltos.length : (t.participantesSociales?.length ?? 0)} jugadores · ${t.configSocial?.pistas ?? 1} pistas` : `${t.parejas.length} parejas${t.sueltos.length ? ` · ${t.sueltos.length} sueltos` : ''}`}</small>
+      <small>{textoNivel(t)} · {esFormatoSocial(t.formato) && t.formato !== 'rey' ? `${t.estado === 'inscripcion' ? t.sueltos.length : (t.participantesSociales?.length ?? 0)} jugadores · ${t.configSocial?.pistas ?? 1} pistas` : `${t.parejas.length} parejas${t.sueltos.length ? ` · ${t.sueltos.length} sueltos` : ''}`}</small>
     </Tarjeta>
   )
 }
@@ -61,12 +64,25 @@ function FormularioTorneo({ onCerrar }: { onCerrar: () => void }) {
   const [formato, setFormato] = useState<FormatoTorneo>('eliminatoria')
   const [fecha, setFecha] = useState(aInputFecha(new Date(Date.now() + 14 * 86400000)))
   const [club, setClub] = useState(CLUBES[0].nombre)
+  const [categoria, setCategoria] = useState<'libre' | 'nivel'>('nivel')
   const [min, setMin] = useState(2)
   const [max, setMax] = useState(6)
+  const [sexo, setSexo] = useState<CategoriaSexo>('libre')
+  const [reglas, setReglas] = useState<ReglasPartido>({ formato: 'mejor3', puntoOro: false })
+  const [tercer, setTercer] = useState(false)
+  const [pistas, setPistas] = useState('')
+  const [inicio, setInicio] = useState('')
+  const [duracion, setDuracion] = useState(90)
+  const [abierto, setAbierto] = useState<ConfigAbierto>(CONFIG_ABIERTO_DEFECTO)
   const [social, setSocial] = useState<ConfigSocial>(configSocialPorDefecto('americano'))
   const esSocial = esFormatoSocial(formato)
+  const fijas = esParejasFijas(formato)
+  const conGrupos = esFormatoGrupos(formato)
+  const libre = formato === 'abierto' || categoria === 'libre'
   const errorSocial = esSocial ? validarConfig(formato, social) : null
-  const valido = nombre.trim().length > 2 && min <= max && !!fecha && !errorSocial
+  const horario = pistas !== '' && !esSocial && fijas ? { pistas: Number(pistas), ...(inicio ? { inicio } : {}), duracionMin: duracion } : undefined
+  const errorHorario = horario ? validarHorario(horario) : null
+  const valido = nombre.trim().length > 2 && (libre || min <= max) && !!fecha && !errorSocial && !errorHorario
   const num = (v: string) => (v === '' ? NaN : Number(v))
   return (
     <Hoja titulo="Crear torneo" onCerrar={onCerrar}>
@@ -76,15 +92,22 @@ function FormularioTorneo({ onCerrar }: { onCerrar: () => void }) {
           const f = e.target.value as FormatoTorneo
           setFormato(f)
           if (esFormatoSocial(f)) setSocial((c) => ({ ...configSocialPorDefecto(f), pistas: c.pistas, puntos: c.puntos }))
+          if (f === 'abierto') setCategoria('libre')
+          if (f === 'grupos') { setCategoria('nivel'); setAbierto((a) => ({ ...a, inscripcion: 'parejas' })) }
+          if (f === 'abierto') setAbierto((a) => ({ ...a, inscripcion: 'ambas' }))
         }}>
-          {FORMATOS.map((f) => <option key={f} value={f}>{NOMBRE_FORMATO[f]}{f === 'liguilla' ? ' (todos contra todos)' : ''}</option>)}
+          {GRUPOS_FORMATO.map((g) => (
+            <optgroup key={g.titulo} label={g.titulo}>
+              {g.formatos.map((f) => <option key={f.id} value={f.id}>{f.nombre}</option>)}
+            </optgroup>
+          ))}
         </select></label>
+      <small>{INFO_FORMATO[formato].descripcion}</small>
       {esSocial && (
         <>
           <small>
             {formato === 'americano' && 'Parejas rotativas: cada jugador juega con compañeros distintos y suma los puntos que anota.'}
             {formato === 'mexicano' && 'Primera ronda al azar (o por nivel); después se empareja por clasificación: 1º+4º contra 2º+3º en cada pista.'}
-            {formato === 'rey' && 'Parejas fijas: las ganadoras suben de pista y las perdedoras bajan. La pista 1 es la más alta.'}
           </small>
           <div className="dos">
             <label className="campo"><span>Pistas (1–{MAX_PISTAS})</span><input type="number" min={1} max={MAX_PISTAS} value={Number.isNaN(social.pistas) ? '' : social.pistas} onChange={(e) => setSocial({ ...social, pistas: num(e.target.value) })} /></label>
@@ -111,12 +134,104 @@ function FormularioTorneo({ onCerrar }: { onCerrar: () => void }) {
         <label className="campo"><span>Fecha</span><input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
         <label className="campo"><span>Club</span><select value={club} onChange={(e) => setClub(e.target.value)}>{CLUBES.map((c) => <option key={c.nombre}>{c.nombre}</option>)}</select></label>
       </div>
-      <div className="dos">
-        <label className="campo"><span>Nivel mínimo</span><input type="number" min={1} max={7} step={0.5} value={min} onChange={(e) => setMin(Number(e.target.value))} /></label>
-        <label className="campo"><span>Nivel máximo</span><input type="number" min={1} max={7} step={0.5} value={max} onChange={(e) => setMax(Number(e.target.value))} /></label>
-      </div>
+      {fijas && (
+        <>
+          {formato === 'abierto' ? (
+            <small>Sin categorías por nivel: cualquiera se inscribe y un jugador fuerte puede ir con uno más flojo.</small>
+          ) : (
+            <label className="campo"><span>Categoría por nivel</span>
+              <select value={categoria} onChange={(e) => setCategoria(e.target.value as 'libre' | 'nivel')}>
+                <option value="libre">Libre (cualquier nivel)</option>
+                <option value="nivel">Por nivel (con rango)</option>
+              </select></label>
+          )}
+          {!libre && (
+            <div className="dos">
+              <label className="campo"><span>Nivel mínimo</span><input type="number" min={1} max={7} step={0.5} value={min} onChange={(e) => setMin(Number(e.target.value))} /></label>
+              <label className="campo"><span>Nivel máximo</span><input type="number" min={1} max={7} step={0.5} value={max} onChange={(e) => setMax(Number(e.target.value))} /></label>
+            </div>
+          )}
+          <label className="campo"><span>Categoría (solo informativa)</span>
+            <select value={sexo} onChange={(e) => setSexo(e.target.value as CategoriaSexo)}>
+              {(Object.keys(NOMBRE_SEXO) as CategoriaSexo[]).map((k) => <option key={k} value={k}>{NOMBRE_SEXO[k]}</option>)}
+            </select></label>
+        </>
+      )}
+      {conGrupos && (
+        <>
+          <label className="campo"><span>Inscripción</span>
+            <select value={abierto.inscripcion} onChange={(e) => setAbierto({ ...abierto, inscripcion: e.target.value as ConfigAbierto['inscripcion'] })}>
+              <option value="parejas">Solo por parejas (con compañero)</option>
+              <option value="sueltos">Solo individual (parejas equilibradas por el organizador)</option>
+              <option value="ambas">Ambas</option>
+            </select></label>
+          <label className="campo"><span>Si hay más de 8 parejas</span>
+            <select value={abierto.grupos} onChange={(e) => setAbierto({ ...abierto, grupos: e.target.value as ConfigAbierto['grupos'] })}>
+              <option value="dividir">Dividir en grupos equilibrados de 4 a 6</option>
+              <option value="uno">Un solo grupo</option>
+            </select></label>
+          <label className="campo"><span>Pasan al cuadro final</span>
+            <select value={abierto.clasifican} onChange={(e) => setAbierto({ ...abierto, clasifican: Number(e.target.value) as ConfigAbierto['clasifican'] })}>
+              {CLASIFICAN_OPCIONES.map((n) => <option key={n} value={n}>{n === 0 ? 'Nadie: solo liguilla' : `Los mejores ${n}`}</option>)}
+            </select></label>
+        </>
+      )}
+      {jueganPorSets(formato) && (
+        <>
+          <label className="campo"><span>Formato de partido</span>
+            <select value={reglas.formato} onChange={(e) => setReglas({ ...reglas, formato: e.target.value as ReglasPartido['formato'], ...(e.target.value === 'juegos' ? { juegos: reglas.juegos ?? 8 } : {}) })}>
+              {(Object.keys(NOMBRE_REGLAS) as ReglasPartido['formato'][]).map((k) => <option key={k} value={k}>{NOMBRE_REGLAS[k]}</option>)}
+            </select></label>
+          {reglas.formato === 'juegos' && (
+            <label className="campo"><span>Juegos del partido</span>
+              <select value={reglas.juegos ?? 8} onChange={(e) => setReglas({ ...reglas, juegos: Number(e.target.value) })}>
+                {JUEGOS_OPCIONES.map((j) => <option key={j} value={j}>A {j} juegos</option>)}
+              </select></label>
+          )}
+          <label className="fila-sep" style={{ cursor: 'pointer' }}>
+            <span><strong>Punto de oro</strong><br /><small>Con 40-40 se juega un único punto</small></span>
+            <input type="checkbox" checked={reglas.puntoOro} onChange={(e) => setReglas({ ...reglas, puntoOro: e.target.checked })} style={{ width: 22, minHeight: 22 }} />
+          </label>
+        </>
+      )}
+      {tieneCuadro(formato) && (
+        <label className="fila-sep" style={{ cursor: 'pointer' }}>
+          <span><strong>Tercer y cuarto puesto</strong><br /><small>Partido entre los perdedores de las semifinales</small></span>
+          <input type="checkbox" checked={tercer} onChange={(e) => setTercer(e.target.checked)} style={{ width: 22, minHeight: 22 }} />
+        </label>
+      )}
+      {fijas && !esSocial && (
+        <>
+          <div className="dos">
+            <label className="campo"><span>Pistas (opcional, 1–{MAX_PISTAS_TORNEO})</span><input type="number" min={1} max={MAX_PISTAS_TORNEO} value={pistas} onChange={(e) => setPistas(e.target.value)} placeholder="Sin definir" /></label>
+            <label className="campo"><span>Hora de inicio (opcional)</span><input type="time" value={inicio} onChange={(e) => setInicio(e.target.value)} disabled={pistas === ''} /></label>
+          </div>
+          {pistas !== '' && (
+            <label className="campo"><span>Duración orientativa por partido</span>
+              <select value={duracion} onChange={(e) => setDuracion(Number(e.target.value))}>
+                {DURACIONES_PARTIDO.map((d) => <option key={d} value={d}>{d} min</option>)}
+              </select></label>
+          )}
+          {errorHorario && <small role="alert" style={{ color: 'var(--peligro)' }}>{errorHorario}</small>}
+        </>
+      )}
       <button className="btn" disabled={!valido} onClick={() => {
-        const t = crearTorneo({ nombre: nombre.trim(), formato, fecha: desdeInputs(fecha, '10:00'), club, nivelMin: min, nivelMax: max, ...(esSocial ? { configSocial: social } : {}) })
+        const opciones: OpcionesTorneo | undefined = fijas
+          ? {
+            sexo,
+            ...(jueganPorSets(formato) ? { reglas: { ...reglas, ...(reglas.formato === 'juegos' ? {} : { juegos: undefined }) } } : {}),
+            ...(tieneCuadro(formato) && tercer ? { tercerPuesto: true } : {}),
+            ...(horario ? { horario } : {}),
+          }
+          : undefined
+        if (opciones?.reglas && opciones.reglas.juegos === undefined) delete opciones.reglas.juegos
+        const t = crearTorneo({
+          nombre: nombre.trim(), formato, fecha: desdeInputs(fecha, '10:00'), club,
+          nivelMin: libre ? 1 : min, nivelMax: libre ? 7 : max,
+          ...(esSocial ? { configSocial: social } : {}),
+          ...(conGrupos ? { configAbierto: abierto } : {}),
+          ...(opciones ? { opciones } : {}),
+        })
         toast('Torneo creado')
         onCerrar()
         nav(`/torneos/${t.id}`)

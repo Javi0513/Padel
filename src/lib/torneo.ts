@@ -46,9 +46,9 @@ export function ganadorDeSets(sets: SetScore[]): Lado | null {
   return null
 }
 
-function propagar(partidos: PartidoTorneo[]): PartidoTorneo[] {
+export function propagar(partidos: PartidoTorneo[]): PartidoTorneo[] {
   const res = partidos.map((p) => ({ ...p }))
-  const rondas = Math.max(...res.map((p) => p.ronda)) + 1
+  const rondas = Math.max(...res.filter((p) => !p.tercer).map((p) => p.ronda)) + 1
   for (let r = 0; r < rondas - 1; r++) {
     for (const p of res.filter((x) => x.ronda === r)) {
       const sig = res.find((x) => x.ronda === r + 1 && x.posicion === Math.floor(p.posicion / 2))
@@ -65,15 +65,28 @@ function propagar(partidos: PartidoTorneo[]): PartidoTorneo[] {
       }
     }
   }
+  // Tercer y cuarto puesto: juegan los perdedores de las semifinales
+  const tercer = res.find((p) => p.tercer)
+  if (tercer && rondas >= 2) {
+    const semis = res.filter((p) => !p.tercer && p.ronda === rondas - 2).sort((x, y) => x.posicion - y.posicion)
+    const perdedor = (p?: PartidoTorneo) => (p?.ganador === 'A' ? p.b : p?.ganador === 'B' ? p.a : null)
+    const [a, b] = [perdedor(semis[0]), perdedor(semis[1])]
+    if (tercer.a !== a || tercer.b !== b) {
+      tercer.a = a
+      tercer.b = b
+      tercer.sets = []
+      tercer.ganador = null
+    }
+  }
   return res
 }
 
-/** Genera el cuadro de eliminatoria con cabezas de serie por nivel y byes para los mejores. */
-export function generarEliminatoria(parejas: Pareja[], prefijoId = 'p'): PartidoTorneo[] {
-  if (parejas.length < 2) return []
-  const semillas = [...parejas].sort((x, y) => y.nivel - x.nivel || x.id.localeCompare(y.id))
-  const size = potenciaDos(parejas.length)
-  const orden = ordenSemillas(size)
+/**
+ * Construye un cuadro de eliminatoria a partir de las plazas de la primera ronda (potencia de 2):
+ * las plazas 2i y 2i+1 forman el partido i; una plaza `null` es un bye para su rival.
+ */
+export function construirCuadro(plazas: (string | null)[], prefijoId = 'p', tercerPuesto = false): PartidoTorneo[] {
+  const size = plazas.length
   const rondas = Math.log2(size)
   const partidos: PartidoTorneo[] = []
   for (let r = 0; r < rondas; r++) {
@@ -84,16 +97,32 @@ export function generarEliminatoria(parejas: Pareja[], prefijoId = 'p'): Partido
   }
   for (let i = 0; i < size / 2; i++) {
     const p = partidos.find((x) => x.ronda === 0 && x.posicion === i) as PartidoTorneo
-    const sa = semillas[orden[2 * i] - 1]
-    const sb = semillas[orden[2 * i + 1] - 1]
-    p.a = sa?.id ?? null
-    p.b = sb?.id ?? null
+    p.a = plazas[2 * i]
+    p.b = plazas[2 * i + 1]
     if (!p.a || !p.b) {
       p.bye = true
       p.ganador = p.a ? 'A' : 'B'
     }
   }
+  // Con 4 plazas y una semifinal con bye no hay perdedor que juegue el tercer puesto
+  const semiConBye = size === 4 && partidos.some((p) => p.ronda === 0 && p.bye)
+  if (tercerPuesto && size >= 4 && !semiConBye) {
+    partidos.push({ id: `${prefijoId}-3p`, ronda: rondas - 1, posicion: 1, a: null, b: null, sets: [], ganador: null, tercer: true })
+  }
   return propagar(partidos)
+}
+
+/** Cuadro por siembra estándar: `ids` ordenados de mejor a peor semilla; los mejores reciben bye si no es potencia de 2. */
+export function generarCuadroPorSemillas(ids: string[], prefijoId = 'p', tercerPuesto = false): PartidoTorneo[] {
+  if (ids.length < 2) return []
+  const orden = ordenSemillas(potenciaDos(ids.length))
+  return construirCuadro(orden.map((s) => ids[s - 1] ?? null), prefijoId, tercerPuesto)
+}
+
+/** Genera el cuadro de eliminatoria con cabezas de serie por nivel y byes para los mejores. */
+export function generarEliminatoria(parejas: Pareja[], prefijoId = 'p', tercerPuesto = false): PartidoTorneo[] {
+  const semillas = [...parejas].sort((x, y) => y.nivel - x.nivel || x.id.localeCompare(y.id))
+  return generarCuadroPorSemillas(semillas.map((p) => p.id), prefijoId, tercerPuesto)
 }
 
 /** Registra un resultado y hace avanzar al ganador en el cuadro. */
@@ -105,9 +134,23 @@ export function registrarResultadoCuadro(partidos: PartidoTorneo[], id: string, 
 
 /** Campeón (id de pareja) de una eliminatoria terminada. */
 export function campeon(partidos: PartidoTorneo[]): string | null {
-  if (partidos.length === 0) return null
-  const final = partidos.reduce((m, p) => (p.ronda > m.ronda ? p : m))
+  const reales = partidos.filter((p) => !p.tercer)
+  if (reales.length === 0) return null
+  const final = reales.reduce((m, p) => (p.ronda > m.ronda ? p : m))
   return final.ganador === 'A' ? final.a : final.ganador === 'B' ? final.b : null
+}
+
+/** Tercer puesto (id de pareja) si el cuadro lo tiene y ya se jugó. */
+export function tercerPuesto(partidos: PartidoTorneo[]): string | null {
+  const p = partidos.find((x) => x.tercer)
+  return p?.ganador === 'A' ? p.a : p?.ganador === 'B' ? p.b : null
+}
+
+/** Un cuadro está terminado cuando hay campeón y, si lo hay, se ha jugado el tercer puesto. */
+export function cuadroTerminado(partidos: PartidoTorneo[]): boolean {
+  if (!campeon(partidos)) return false
+  const t = partidos.find((x) => x.tercer)
+  return !t || !!t.ganador
 }
 
 export interface JornadaRR {

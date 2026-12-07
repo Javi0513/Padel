@@ -9,7 +9,7 @@
 import { crearRng, type Rng } from '../data/prng'
 import type { ConfigSocial, FormatoSocial, FormatoTorneo, Lado, PartidoSocial, RondaSocial } from '../data/types'
 
-export const FORMATOS: FormatoTorneo[] = ['eliminatoria', 'liguilla', 'americano', 'mexicano', 'rey']
+export const FORMATOS: FormatoTorneo[] = ['eliminatoria', 'liguilla', 'americano', 'mexicano', 'rey', 'abierto', 'grupos', 'consolacion']
 
 export const NOMBRE_FORMATO: Record<FormatoTorneo, string> = {
   eliminatoria: 'Eliminatoria',
@@ -17,6 +17,9 @@ export const NOMBRE_FORMATO: Record<FormatoTorneo, string> = {
   americano: 'Americano',
   mexicano: 'Mexicano',
   rey: 'Rey de la pista',
+  abierto: 'Abierto',
+  grupos: 'Grupos + cuadro final',
+  consolacion: 'Eliminatoria con consolación',
 }
 
 export const PUNTOS_OPCIONES = [16, 21, 24, 32]

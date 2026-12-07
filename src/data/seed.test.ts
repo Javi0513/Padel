@@ -23,7 +23,7 @@ describe('seed', () => {
     expect(s.matches.filter((m) => m.estado === 'finalizado')).toHaveLength(60)
     expect(s.matches.filter((m) => m.estado === 'en_directo')).toHaveLength(2)
     expect(s.abiertos).toHaveLength(6)
-    expect(s.torneos.map((t) => t.estado).sort()).toEqual(['en_curso', 'finalizado', 'inscripcion'])
+    expect(s.torneos.map((t) => t.estado).sort()).toEqual(['en_curso', 'en_curso', 'finalizado', 'inscripcion'])
     const liga = s.ligas[0]
     expect(liga.equipos).toHaveLength(8)
     expect(liga.equipos.find((e) => e.id === liga.miEquipoId)!.jugadores).toContain('me')

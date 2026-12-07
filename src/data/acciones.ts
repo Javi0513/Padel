@@ -3,8 +3,13 @@ import { fiabilidadJugador } from '../lib/fiabilidad'
 import { generarParejas } from '../lib/emparejamiento'
 import { reproducir, setsFinales, sumarPunto } from '../lib/puntuacion'
 import {
-  campeon, generarEliminatoria, generarPartidosLiguilla, registrarResultadoCuadro,
+  cuadroTerminado, generarEliminatoria, generarPartidosLiguilla, registrarResultadoCuadro,
 } from '../lib/torneo'
+import {
+  aplicarResultadoAbierto, configAbiertoValida, esFormatoGrupos, formarParejasEquilibradas, generarCuadroTorneo, iniciarAbierto, intercambiarJugadores, deshacerParejas,
+} from '../lib/torneoAbierto'
+import { aplicarResultadoConsolacion } from '../lib/torneoConsolacion'
+import { validarSets } from '../lib/reglasPartido'
 import {
   aplicarResultado, esFormatoSocial, generarSiguienteRonda, rondaCompleta, validarParticipantes, validarResultado, type EntradaRonda,
 } from '../lib/formatosSociales'
@@ -15,7 +20,7 @@ import { modoRemoto } from '../lib/supabase'
 import { encolar, encolarPerfil, programarRefresco } from './sync'
 import { avisar } from './avisos'
 import {
-  type AppState, type DetallePunto, type FormatoTorneo, type Hitos, type Lado, type Match, type OpenMatch, type ConfigSocial, type Pareja, type Player, type SetScore, type TipoPapelera, type TipoPartido, type Tournament,
+  type AppState, type DetallePunto, type FormatoTorneo, type Hitos, type Lado, type Match, type OpenMatch, type ConfigSocial, type ConfigAbierto, type OpcionesTorneo, type Pareja, type Player, type SetScore, type TipoPapelera, type TipoPartido, type Tournament,
 } from './types'
 
 /** Id nuevo. Con servidor son UUID (columnas uuid de la base de datos). */
@@ -288,8 +293,8 @@ export function avanzarSimulados() {
 
 /* ---------- Torneos ---------- */
 
-export function crearTorneo(datos: { nombre: string; formato: FormatoTorneo; fecha: string; club: string; nivelMin: number; nivelMax: number; configSocial?: ConfigSocial }) {
-  const t: Tournament = { ...datos, id: uid('t'), creador: idActual(), estado: 'inscripcion', parejas: [], sueltos: [], partidos: [] }
+export function crearTorneo(datos: { nombre: string; formato: FormatoTorneo; fecha: string; club: string; nivelMin: number; nivelMax: number; configSocial?: ConfigSocial; configAbierto?: ConfigAbierto; opciones?: OpcionesTorneo }) {
+  const t: Tournament = { ...datos, ...(esFormatoGrupos(datos.formato) ? { configAbierto: configAbiertoValida(datos.configAbierto) } : {}), id: uid('t'), creador: idActual(), estado: 'inscripcion', parejas: [], sueltos: [], partidos: [] }
   setState((s) => ({ ...s, torneos: [t, ...s.torneos] }))
   encolar({ t: 'torneo.crear', torneo: t })
   return t
@@ -354,22 +359,56 @@ export function cancelarInscripcion(torneoId: string) {
   encolar({ t: 'torneo.quitar', id: torneoId, jugador: ME_ID })
 }
 
-/** Empareja a los sueltos y genera el cuadro/calendario. */
-export function iniciarTorneo(torneoId: string) {
+/** Empareja a los sueltos y genera el cuadro/calendario. `grupos`: número de grupos elegido (formatos con grupos). */
+export function iniciarTorneo(torneoId: string, grupos?: number) {
   actualizarTorneo(torneoId, (t, s) => {
     if (t.estado !== 'inscripcion') return t
     if (t.formato === 'americano' || t.formato === 'mexicano') return iniciarSocial(t, s, [...t.sueltos, ...t.parejas.flatMap((p) => p.jugadores)])
+    if (esFormatoGrupos(t.formato)) return iniciarAbierto(t, (id) => s.players.find((p) => p.id === id)?.nivel ?? 3, grupos) ?? t
     const jugadores = t.sueltos.map((id) => s.players.find((p) => p.id === id)!).filter(Boolean)
     const { parejas: nuevas, sobrante } = generarParejas(jugadores)
     const parejas: Pareja[] = [
-      ...t.parejas,
+      ...t.parejas.map(({ auto: _a, ...p }) => p),
       ...nuevas.map(([a, b]) => ({ id: `t-${a.id}-${b.id}`, jugadores: [a.id, b.id] as [string, string], nivel: nivelPareja(a.nivel, b.nivel) })),
     ]
     if (parejas.length < 2) return t
     if (t.formato === 'rey') return iniciarSocial({ ...t, parejas, sueltos: sobrante ? [sobrante.id] : [] }, s, parejas.map((p) => p.id))
-    const partidos = t.formato === 'eliminatoria' ? generarEliminatoria(parejas, t.id) : generarPartidosLiguilla(parejas, t.id)
+    const tercer = !!t.opciones?.tercerPuesto
+    const partidos = t.formato === 'liguilla' ? generarPartidosLiguilla(parejas, t.id) : generarEliminatoria(parejas, t.id, tercer)
     return { ...t, parejas, sueltos: sobrante ? [sobrante.id] : [], partidos, estado: 'en_curso' }
   })
+  subirTorneo(torneoId)
+}
+
+/** Formatos con grupos: el organizador forma parejas equilibradas con los sueltos (queda editable hasta empezar). */
+export function formarParejasEquilibradasTorneo(torneoId: string) {
+  actualizarTorneo(torneoId, (t, s) => {
+    if (t.estado !== 'inscripcion') return t
+    const jugadores = t.sueltos.map((id) => ({ id, nivel: s.players.find((p) => p.id === id)?.nivel ?? 3 }))
+    const { parejas, sobrante } = formarParejasEquilibradas(jugadores)
+    if (!parejas.length) return t
+    return { ...t, parejas: [...t.parejas, ...parejas], sueltos: sobrante ? [sobrante.id] : [] }
+  })
+  subirTorneo(torneoId)
+}
+
+export function deshacerParejasTorneo(torneoId: string, parejaId?: string) {
+  actualizarTorneo(torneoId, (t) => (t.estado !== 'inscripcion' ? t : { ...t, ...deshacerParejas(t.parejas, t.sueltos, parejaId) }))
+  subirTorneo(torneoId)
+}
+
+export function intercambiarJugadoresTorneo(torneoId: string, x: string, y: string) {
+  actualizarTorneo(torneoId, (t, s) => {
+    if (t.estado !== 'inscripcion') return t
+    const r = intercambiarJugadores(t.parejas, t.sueltos, x, y, (id) => s.players.find((p) => p.id === id)?.nivel ?? 3)
+    return r ? { ...t, ...r } : t
+  })
+  subirTorneo(torneoId)
+}
+
+/** Formatos con grupos: genera el cuadro final cuando ha terminado la liguilla. */
+export function generarCuadroFinal(torneoId: string) {
+  actualizarTorneo(torneoId, (t) => generarCuadroTorneo(t) ?? t)
   subirTorneo(torneoId)
 }
 
@@ -424,12 +463,18 @@ export function terminarSocial(torneoId: string) {
   subirTorneo(torneoId)
 }
 
-export function registrarResultadoTorneo(torneoId: string, partidoId: string, sets: SetScore[]) {
+/** Guarda un resultado de sets. Devuelve un mensaje de error si no cumple las reglas del torneo. */
+export function registrarResultadoTorneo(torneoId: string, partidoId: string, sets: SetScore[]): string | null {
+  const actual = getState().torneos.find((x) => x.id === torneoId)
+  if (!actual || esFormatoSocial(actual.formato)) return null
+  const error = validarSets(sets, actual.opciones?.reglas)
+  if (error) return error
   actualizarTorneo(torneoId, (t) => {
-    if (esFormatoSocial(t.formato)) return t
+    if (esFormatoGrupos(t.formato)) return aplicarResultadoAbierto(t, partidoId, sets)
+    if (t.formato === 'consolacion') return aplicarResultadoConsolacion(t, partidoId, sets)
     if (t.formato === 'eliminatoria') {
       const partidos = registrarResultadoCuadro(t.partidos, partidoId, sets)
-      return { ...t, partidos, estado: campeon(partidos) ? 'finalizado' : 'en_curso' }
+      return { ...t, partidos, estado: cuadroTerminado(partidos) ? 'finalizado' : 'en_curso' }
     }
     const partidos = t.partidos.map((p) => {
       if (p.id !== partidoId) return p
@@ -441,6 +486,7 @@ export function registrarResultadoTorneo(torneoId: string, partidoId: string, se
     return { ...t, partidos, estado: partidos.every((p) => p.ganador) ? 'finalizado' : 'en_curso' }
   })
   subirTorneo(torneoId)
+  return null
 }
 
 /* ---------- Papelera ---------- */

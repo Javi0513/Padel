@@ -88,6 +88,8 @@ export interface Pareja {
   jugadores: [string, string]
   nivel: number
   nombre?: string
+  /** Formato Abierto: pareja formada por el organizador con «Formar parejas equilibradas» (se puede deshacer o intercambiar antes de empezar) */
+  auto?: boolean
 }
 
 export interface PartidoTorneo {
@@ -99,9 +101,13 @@ export interface PartidoTorneo {
   sets: SetScore[]
   ganador: Lado | null
   bye?: boolean
+  /** Formatos con grupos (Abierto, Grupos + cuadro final), fase de liguilla: índice del grupo (0 = A) */
+  grupo?: number
+  /** Partido por el tercer y cuarto puesto (los perdedores de las semifinales); no cuenta como ronda del cuadro */
+  tercer?: boolean
 }
 
-export type FormatoTorneo = 'eliminatoria' | 'liguilla' | 'americano' | 'mexicano' | 'rey'
+export type FormatoTorneo = 'eliminatoria' | 'liguilla' | 'americano' | 'mexicano' | 'rey' | 'abierto' | 'grupos' | 'consolacion'
 export type FormatoSocial = 'americano' | 'mexicano' | 'rey'
 
 /** Ajustes de los formatos sociales con varias pistas. */
@@ -131,6 +137,45 @@ export interface RondaSocial {
   /** Participantes que descansan en la ronda */
   descansan: string[]
 }
+
+/** Etiqueta informativa de categoría (la app no guarda el sexo de los jugadores: no se valida). */
+export type CategoriaSexo = 'libre' | 'masculino' | 'femenino' | 'mixto'
+
+/** Formato de cada partido de sets: 1 set, mejor de 3, mejor de 3 con super tie-break en el tercero, o a X juegos. */
+export interface ReglasPartido {
+  formato: 'un_set' | 'mejor3' | 'mejor3_stb' | 'juegos'
+  /** Solo 'juegos': juegos del partido (p. ej. 8) */
+  juegos?: number
+  puntoOro: boolean
+}
+
+export interface HorarioTorneo {
+  pistas: number
+  /** Hora de inicio orientativa, «HH:MM» (opcional) */
+  inicio?: string
+  /** Minutos por partido para repartir las horas */
+  duracionMin: number
+}
+
+/** Opciones comunes de los formatos de parejas fijas (todas opcionales). */
+export interface OpcionesTorneo {
+  sexo?: CategoriaSexo
+  reglas?: ReglasPartido
+  /** Cuadros: partido por el tercer y cuarto puesto */
+  tercerPuesto?: boolean
+  horario?: HorarioTorneo
+}
+
+/** Ajustes de los formatos con grupos (Abierto y Grupos + cuadro final), elegidos al crear el torneo. */
+export interface ConfigAbierto {
+  /** Cómo se puede inscribir la gente */
+  inscripcion: 'parejas' | 'sueltos' | 'ambas'
+  /** Con más de 8 parejas: 'uno' = un solo grupo; 'dividir' = grupos equilibrados de 4–6 */
+  grupos: 'uno' | 'dividir'
+  /** Parejas que pasan al cuadro final (0 = solo liguilla) */
+  clasifican: 0 | 2 | 4 | 8 | 16
+}
+
 export type EstadoTorneo = 'inscripcion' | 'en_curso' | 'finalizado'
 
 export interface Tournament {
@@ -155,6 +200,18 @@ export interface Tournament {
   participantesSociales?: string[]
   /** Semilla para que el sorteo de rondas sea reproducible */
   semillaSocial?: number
+  /** Opciones comunes de los formatos de parejas fijas */
+  opciones?: OpcionesTorneo
+  /** Formatos con grupos (Abierto, Grupos + cuadro final): ajustes elegidos al crear el torneo */
+  configAbierto?: ConfigAbierto
+  /** Eliminatoria con consolación: cuadro de consolación (se genera al acabar los primeros partidos). `partidos` es el cuadro principal. */
+  consolacion?: PartidoTorneo[]
+  /** Formatos con grupos: ids de pareja de cada grupo de la liguilla (se fija al empezar). `partidos` guarda la liguilla. */
+  grupos?: string[][]
+  /** Formatos con grupos: cuadro final (eliminatoria entre los clasificados), vacío hasta que acaba la liguilla */
+  cuadroFinal?: PartidoTorneo[]
+  /** Formatos con grupos: siembra del cuadro final (id de pareja -> semilla, 1 = mejor) */
+  semillasFinal?: Record<string, number>
 }
 
 export interface Equipo {
@@ -200,7 +257,7 @@ export interface EstadoOnboarding {
   celebrado?: boolean
 }
 
-export const VERSION_ESQUEMA = 4
+export const VERSION_ESQUEMA = 5
 
 export interface AppState {
   /** Versión del esquema guardado (ver migrarEstado) */

@@ -2,6 +2,7 @@ import { franjasDesdeTexto } from '../lib/compatibilidad'
 import { fiabilidadJugador } from '../lib/fiabilidad'
 import { nivelPareja, probabilidadVictoria } from '../lib/nivel'
 import { generarCalendarioLiguilla, generarEliminatoria, registrarResultadoCuadro } from '../lib/torneo'
+import { aplicarResultadoAbierto, formarParejasEquilibradas, generarCuadroTorneo, iniciarAbierto } from '../lib/torneoAbierto'
 import { crearRng, type Rng } from './prng'
 import type {
   AppState, Lado, League, Match, OpenMatch, Pareja, PartidoLiga, Player, Posicion, SetScore, Tournament,
@@ -302,7 +303,39 @@ function crearTorneos(rng: Rng, jugadores: Player[], ahora: number): Tournament[
     id: 't3', nombre: 'Copa Otoño Alcobendas', formato: 'eliminatoria', fecha: iso(ahora - 40 * dia),
     club: CLUBES[4].nombre, nivelMin: 1, nivelMax: 4, estado: 'finalizado', parejas: parejas3, sueltos: [], partidos: partidos3,
   }
-  return [t1, t2, t3]
+  return [t1, t2, t3, crearTorneoAbiertoDemo(jugadores, ahora)]
+}
+
+/**
+ * T4: torneo Abierto en curso. 8 parejas equilibradas (cada fuerte con un flojo), liguilla jugada
+ * y cuadro final de cuartos con resultados parciales, para que el cuadro simétrico se vea nada más entrar.
+ */
+function crearTorneoAbiertoDemo(jugadores: Player[], ahora: number): Tournament {
+  const rng = crearRng(20260707)
+  const ordenados = jugadores.filter((p) => !['me', 'p3'].includes(p.id)).sort((a, b) => b.nivel - a.nivel || a.id.localeCompare(b.id))
+  const elegidos = [...ordenados.slice(0, 8), ...ordenados.slice(-8)]
+  const nivelDe = (id: string) => jugadores.find((p) => p.id === id)?.nivel ?? 3
+  const { parejas } = formarParejasEquilibradas(elegidos)
+  const inicial: Tournament = {
+    id: 't4', nombre: 'Abierto Palazo de Invierno', formato: 'abierto', fecha: iso(ahora - 2 * dia), club: CLUBES[1].nombre,
+    nivelMin: 1, nivelMax: 7, estado: 'inscripcion', parejas, sueltos: [], partidos: [],
+    configAbierto: { inscripcion: 'ambas', grupos: 'dividir', clasifican: 8 },
+    opciones: { sexo: 'libre', reglas: { formato: 'mejor3', puntoOro: false } },
+  }
+  let t = iniciarAbierto(inicial, nivelDe) as Tournament
+  const nivelPar = new Map(t.parejas.map((p) => [p.id, p.nivel]))
+  const ganador = (a: string, b: string): Lado => (rng.next() < probabilidadVictoria(nivelPar.get(a) ?? 3, nivelPar.get(b) ?? 3) ? 'A' : 'B')
+  for (const p of t.partidos) {
+    const g = ganador(p.a as string, p.b as string)
+    t = aplicarResultadoAbierto(t, p.id, generarSets(rng, g, true))
+  }
+  t = generarCuadroTorneo(t) as Tournament
+  // Cuartos: tres jugados, el último pendiente; así hay semifinal ya abierta y partidos por jugar
+  for (const p of (t.cuadroFinal ?? []).filter((x) => x.ronda === 0).slice(0, 3)) {
+    const g = ganador(p.a as string, p.b as string)
+    t = aplicarResultadoAbierto(t, p.id, generarSets(rng, g, true))
+  }
+  return t
 }
 
 function crearDirecto(rng: Rng, jugadores: Player[], ahora: number): Match[] {
