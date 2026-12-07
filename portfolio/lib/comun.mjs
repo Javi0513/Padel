@@ -1,0 +1,75 @@
+// Utilidades compartidas: navegador, URL real vía context.route, cámara simulada (pista de pádel en canvas) y sesión demo.
+import { createRequire } from 'node:module'
+const require = createRequire(import.meta.url)
+export const { chromium } = require('playwright')
+
+export const REAL = 'https://javi0513.github.io/Padel/'
+export const DEMO = { email: 'demo@palazo.app', password: 'Padel2026' } // cuenta de demostración local (no es una cuenta real)
+
+export const ARGS_NAVEGADOR = [
+  '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream',
+  // Para servir la copia local bajo https://javi0513.github.io/Padel/ y hablar con el servidor PeerJS en 127.0.0.1
+  '--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessForWebSockets,PrivateNetworkAccessRespectPreflightResults,BlockInsecurePrivateNetworkRequests,LocalNetworkAccessWebSockets',
+]
+
+export const lanzar = () => chromium.launch({ args: ARGS_NAVEGADOR })
+
+// Responde a https://javi0513.github.io/Padel/** con la copia local, para que la URL que se ve sea la de producción.
+export async function servirReal(ctx, baseLocal) {
+  await ctx.route(REAL + '**', async (route) => {
+    const u = new URL(route.request().url())
+    const ruta = decodeURIComponent(u.pathname).replace(/^\/Padel\/?/, '')
+    await route.fulfill({ response: await route.fetch({ url: baseLocal + ruta }) })
+  })
+}
+
+// Cámara simulada: una pista de pádel genérica dibujada en canvas (en vez del vídeo verde de Chromium).
+export const CAMARA_SIMULADA = `(() => {
+  const orig = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+  const W = 1280, H = 720
+  const c = document.createElement('canvas'); c.width = W; c.height = H
+  const g = c.getContext('2d')
+  const pol = (pts, fill, stroke, lw) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); if (fill) { g.fillStyle = fill; g.fill() } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw || 3; g.stroke() } }
+  // perspectiva simple: (u,v) en [0,1]x[0,1] -> pantalla (v=0 fondo lejano, v=1 cerca)
+  const P = (u, v) => { const yTop = 150, yBot = 700, wTop = 560, wBot = 1180; const y = yTop + (yBot - yTop) * v; const w = wTop + (wBot - wTop) * v; return [W / 2 + (u - 0.5) * w, y] }
+  const jug = (u, v, col, t, fase) => { const [x, y] = P(u + Math.sin(t / 900 + fase) * 0.07, v + Math.cos(t / 1100 + fase) * 0.03); const s = 0.55 + v * 0.9
+    g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(x, y + 4 * s, 20 * s, 7 * s, 0, 0, 7); g.fill()
+    g.fillStyle = col; g.fillRect(x - 11 * s, y - 62 * s, 22 * s, 46 * s)
+    g.fillStyle = '#e8c4a0'; g.beginPath(); g.arc(x, y - 72 * s, 9 * s, 0, 7); g.fill()
+    g.fillStyle = '#222'; g.fillRect(x - 9 * s, y - 18 * s, 7 * s, 18 * s); g.fillRect(x + 2 * s, y - 18 * s, 7 * s, 18 * s) }
+  function dibujar(t) {
+    const fondo = g.createLinearGradient(0, 0, 0, H); fondo.addColorStop(0, '#1b2a3a'); fondo.addColorStop(1, '#0d1620'); g.fillStyle = fondo; g.fillRect(0, 0, W, H)
+    // cristal de fondo
+    pol([P(-0.06, 0).map((v, i) => i ? v - 120 : v), P(1.06, 0).map((v, i) => i ? v - 120 : v), P(1.06, 0), P(-0.06, 0)], 'rgba(170,215,235,.18)', 'rgba(200,230,245,.5)', 2)
+    pol([P(0, 0), P(1, 0), P(1, 1), P(0, 1)], '#1d5fa8', '#ffffff', 4)
+    for (let i = 1; i < 6; i++) { pol([P(0, i / 6), P(1, i / 6), P(1, (i + 0.5) / 6), P(0, (i + 0.5) / 6)], 'rgba(255,255,255,.035)') }
+    const l = (a, b) => { g.beginPath(); g.moveTo(...P(...a)); g.lineTo(...P(...b)); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke() }
+    l([0, 0.28], [1, 0.28]); l([0.5, 0.28], [0.5, 0.62]); l([0, 0.62], [1, 0.62])
+    // red
+    pol([P(-0.03, 0.62).map((v, i) => i ? v - 46 : v), P(1.03, 0.62).map((v, i) => i ? v - 46 : v), P(1.03, 0.62), P(-0.03, 0.62)], 'rgba(20,20,20,.55)', '#e5e5e5', 2)
+    jug(0.30, 0.18, '#ff7a1a', t, 0); jug(0.72, 0.2, '#ff7a1a', t, 2)
+    jug(0.28, 0.88, '#2fe0a0', t, 4); jug(0.7, 0.84, '#2fe0a0', t, 1)
+    // pelota
+    const k = (t / 1300) % 2, vv = k < 1 ? k : 2 - k; const [bx, by] = P(0.25 + 0.5 * vv, 0.15 + 0.7 * vv); const arco = Math.sin(vv * Math.PI) * 90
+    g.fillStyle = '#d9ff3a'; g.beginPath(); g.arc(bx, by - arco, 7 + vv * 4, 0, 7); g.fill()
+    // viñeta
+    const vg = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.95); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = vg; g.fillRect(0, 0, W, H)
+  }
+  const t0 = performance.now(); const tick = () => { dibujar(performance.now() - t0) }
+  setInterval(tick, 33); tick()
+  navigator.mediaDevices.getUserMedia = async (cons) => {
+    if (cons && cons.video) {
+      const s = c.captureStream(30)
+      if (cons.audio) { try { const a = await orig({ audio: true }); a.getAudioTracks().forEach((t) => s.addTrack(t)) } catch {} }
+      return s
+    }
+    return orig(cons)
+  }
+})()`
+
+export async function entrarDemo(p, base) {
+  await p.goto(base + '#/entrar'); await p.waitForTimeout(600)
+  await p.fill('#email', DEMO.email); await p.fill('#password', DEMO.password)
+  await p.click('button[type=submit]'); await p.waitForTimeout(1500)
+  await p.addStyleTag({ content: '.toasts{display:none!important}.cabecera{background:var(--bg)!important}' })
+}

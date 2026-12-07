@@ -1,0 +1,39 @@
+# Portfolio de Palazo (Instagram, JAVI AI)
+
+Material listo para publicar sobre la app Palazo y su ficha (`portfolio.md`). Nada de esto se publica solo: `publicable` lo cambia el usuario.
+
+## Contenido
+- `portfolio.md`: ficha (frontmatter + secciones fijas).
+- `logo/`: `palazo-logo.svg`, `palazo-mark.svg`, `icon-512.png` (copiados de `public/brand/`) y `palazo-logo-1080x1080.png` (logo centrado sobre #080b08).
+- `imagenes/`: capturas limpias (JPG, móvil 390x844 a 3x, ordenador 1440x900 y tableta 1180x820) y piezas para Instagram (PNG 1080x1350 y 1080x1080: `post-*`, `carrusel-*`).
+- `videos/`: MP4 verticales 1080x1920, H.264 + yuv420p, 30 fps, sin audio.
+  - `recorrido-app-americano-1080x1920.mp4` (~34 s): bienvenida, inicio, jugar, americano, podio.
+  - `directo-marcador-tv-1080x1920.mp4` (~37 s): programar, enlaces, emisión con marcador TV, vista del equipo.
+  - `app-movil-tableta-ordenador-1080x1920.mp4` (~16 s): la app adaptándose de móvil a ordenador.
+- `generar.mjs` (todo), `capturas.mjs`, `piezas.mjs`, `videos.mjs`, `lib/comun.mjs` (utilidades).
+
+## Regenerar
+Requisitos: Node, Playwright con Chromium (`require('playwright')`), `ffmpeg`, y la app compilada.
+```bash
+npm ci && npm run build                       # en la raíz de la app (genera dist/)
+node portfolio/generar.mjs                    # capturas + piezas + vídeos (omite directo si no hay copia de emisión)
+node portfolio/generar.mjs --app=/ruta/a/worktree-compilado
+node portfolio/generar.mjs --solo=piezas      # solo piezas y logo (a partir de las capturas existentes)
+node portfolio/generar.mjs --solo=videos --videos=recorrido
+```
+Opciones: `--app=RUTA` (app compilada; de ahí se leen `dist/assets` para las fuentes y `public/brand`), `--url=URL` (app ya servida),
+`--solo=capturas,piezas,videos`, `--videos=recorrido,directo,pantallas`, `--emision=DIR`.
+
+### Directo (emisión con PeerJS local)
+Emitir necesita un servidor PeerJS. Compila una copia con
+`VITE_PEER_HOST=127.0.0.1 VITE_PEER_PORT=9100 VITE_PEER_PATH=/pj VITE_PEER_SECURE=false npx vite build --outDir <dir>` y pásala con `--emision=<dir>`:
+el script arranca un `PeerServer` en el puerto 9100 (paquete `peer`), sirve la copia en el 4182 y lo para todo al acabar.
+Las páginas se sirven bajo `https://javi0513.github.io/Padel/` con `context.route`, así que nunca se ve `localhost`.
+
+## Cómo está hecho y notas
+- Cuenta demo con datos de ejemplo; se oculta el correo (no aparece Perfil con datos de contacto) y no se muestran Términos ni Privacidad.
+- Los enlaces de equipo y anotador contienen tokens: en capturas y vídeo solo se muestra el inicio del enlace (`https://javi0513.github.io/Padel/#/direc…`) y no se abre el QR.
+- La cámara de Chromium es un vídeo verde; se sustituye por una **pista de pádel genérica dibujada en canvas** (`lib/comun.mjs`, `CAMARA_SIMULADA`). Es imagen simulada, no un partido real: conviene decirlo si se publica.
+- En el vídeo del directo se estira el área de vídeo (CSS inyectado) para llenar el móvil vertical.
+- Vídeos: se graban fotogramas con el screencast de Chromium (CDP), con rótulos y ondas de toque inyectados en la página, y se montan con ffmpeg (concat con duraciones reales). En el recorrido, las rondas 2 y 3 se juegan fuera de cámara para ajustar la duración.
+- Peso total: unos 17 MB.
