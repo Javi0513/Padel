@@ -3,7 +3,8 @@
 import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { lanzar, servirReal, entrarDemo, REAL, CAMARA_SIMULADA } from './lib/comun.mjs'
+import { lanzar, servirReal, entrarDemo, REAL, CAMARA_SIMULADA, SALTAR_INICIO } from './lib/comun.mjs'
+import { flujoFormatos } from './lib/formatos.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 export const DIR_IMAGENES = join(AQUI, 'imagenes')
@@ -16,6 +17,7 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
   const MOVIL = { width: 390, height: 844 }
   const nuevo = async (viewport = MOVIL, { real = false, dsf = 3, camara = false } = {}) => {
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: dsf, colorScheme: 'dark', permissions: ['camera', 'microphone'], ...(real ? { serviceWorkers: 'block' } : {}) })
+    await ctx.addInitScript(SALTAR_INICIO)
     if (real) await servirReal(ctx, baseEmision)
     if (camara) await ctx.addInitScript(CAMARA_SIMULADA)
     return { ctx, p: await ctx.newPage() }
@@ -51,7 +53,7 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
   await ir(p, 'torneos')
   await p.getByRole('button', { name: '+ Crear' }).click()
   await p.getByPlaceholder('Ej. Torneo de primavera').fill('Americano del viernes')
-  await p.getByLabel('Formato').selectOption('americano'); await p.waitForTimeout(400)
+  await p.locator('label.campo:has(> span:text-is("Formato")) select').selectOption('americano'); await p.waitForTimeout(400)
   await p.getByRole('button', { name: 'Crear torneo' }).click(); await p.waitForTimeout(900)
   await p.getByRole('button', { name: 'Inscribirme', exact: true }).click(); await p.waitForTimeout(200)
   for (let i = 0; i < 8; i++) {
@@ -79,6 +81,21 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
   await p.evaluate(() => window.scrollTo(0, 0)); await bajarA(p, 'Podio', -80); await jpg(p, 'americano-podio')
   await bajarA(p, 'Clasificación en vivo', -80); await jpg(p, 'americano-clasificacion')
   await ctx.close()
+
+  // v0.9.0: todos los formatos. Selector, parejas equilibradas y todos contra todos (móvil); cuadro simétrico del torneo demo
+  // «Abierto Palazo de Invierno» recortado al cuadro en ordenador, tableta y móvil horizontal (PNG).
+  {
+    const { ctx: c, p: q } = await nuevo(); await entrarDemo(q, base)
+    const guardar = ['selector-formatos', 'parejas-equilibradas', 'todos-contra-todos']
+    await flujoFormatos(q, base, async (pg, n) => { if (guardar.includes(n)) await pg.screenshot({ path: f(n), type: 'jpeg', quality: 90 }) })
+    await c.close()
+    for (const [vp, dsf, nombre] of [[{ width: 1440, height: 900 }, 2, 'cuadro-simetrico-ordenador'], [{ width: 1180, height: 820 }, 2, 'cuadro-tableta'], [{ width: 844, height: 390 }, 3, 'cuadro-movil-horizontal']]) {
+      const { ctx: c2, p: q2 } = await nuevo(vp, { dsf }); await entrarDemo(q2, base)
+      await ir(q2, 'torneos/t4', 1000); await q2.getByRole('tab', { name: 'Cuadro final' }).click(); await q2.waitForTimeout(700)
+      await q2.locator('.cs').first().locator('xpath=ancestor::*[contains(@class,"tarjeta")][1]').screenshot({ path: join(DIR_IMAGENES, nombre + '.png') })
+      await c2.close()
+    }
+  }
 
   // Ordenador y tableta (misma app, otro tamaño)
   const pantalla = async (vp, accion) => {

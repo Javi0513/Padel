@@ -1,6 +1,6 @@
 # Dossier de producto de Palazo
 
-Genera `Dossier-Palazo.pdf` (A4, 15 páginas) con el mismo formato que el dossier de JAVI AI.
+Genera `Dossier-Palazo.pdf` (A4, 17 páginas) con el mismo formato que el dossier de JAVI AI.
 
 ## Archivos
 - `plantilla.html` + `estilos.css`: el documento. Los textos se editan directamente en el HTML (una `<section class="pagina">` por página).
@@ -35,3 +35,6 @@ y ejecuta el generador con `PALAZO_URL_EMISION=http://localhost:4182/`. Sin esa 
 
 ## Animación de inicio (v0.8.0)
 El splash tapa la app en el arranque, así que `capturas.mjs` marca `palazo.inicio.visto` en sessionStorage (init script en todos los contextos). Los fotogramas `capturas/inicio-anim-1..5.jpg` salen de `portfolio/videos/animacion-inicio-1080x1920.mp4` con ffmpeg (t = 0.40, 0.62, 0.80, 1.05 y 1.75 s; `scale=540:-1,crop=540:400:0:190`).
+
+## Todos los formatos (v0.9.0)
+`capturas.mjs` usa `portfolio/lib/formatos.mjs` (selector con la lista desplegada, abierto con 10 sueltos -> parejas equilibradas -> todos contra todos, y consolación en tableta) y saca `cuadro-simetrico.jpg` del torneo demo «Abierto Palazo de Invierno» (1440x900 @2 recortado al cuadro). Las páginas 11 y 12 son nuevas. Las capturas con correo (Papelera) lo sustituyen por «tu correo».

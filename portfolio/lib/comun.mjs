@@ -12,6 +12,9 @@ export const ARGS_NAVEGADOR = [
   '--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessForWebSockets,PrivateNetworkAccessRespectPreflightResults,BlockInsecurePrivateNetworkRequests,LocalNetworkAccessWebSockets',
 ]
 
+// v0.8.0: la animación de inicio tapa la app en el arranque; se marca como vista (una vez por sesión) en sessionStorage antes de navegar.
+export const SALTAR_INICIO = () => { try { sessionStorage.setItem('palazo.inicio.visto', '1') } catch {} }
+
 export const lanzar = () => chromium.launch({ args: ARGS_NAVEGADOR })
 
 // Responde a https://javi0513.github.io/Padel/** con la copia local, para que la URL que se ve sea la de producción.

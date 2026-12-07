@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { flujoFormatos } from '../portfolio/lib/formatos.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
@@ -24,7 +25,7 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
       await route.fulfill({ response: await route.fetch({ url: baseEmision + (ruta || '') }) })
     })
   }
-  const jpg = (p, n) => p.screenshot({ path: f(n + '.jpg'), type: 'jpeg', quality: 82 })
+  const jpg = (p, n) => p.screenshot({ path: f(n + '.jpg'), type: 'jpeg', quality: 72 })
   const browser = await chromium.launch({
     args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream',
       // Para servir la copia local bajo https://javi0513.github.io/Padel/ y que pueda hablar con el servidor PeerJS en 127.0.0.1
@@ -157,7 +158,7 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
   await ir(p, 'torneos')
   await p.getByRole('button', { name: '+ Crear' }).click()
   await p.getByPlaceholder('Ej. Torneo de primavera').fill('Americano del viernes')
-  await p.getByLabel('Formato').selectOption('americano'); await p.waitForTimeout(400)
+  await p.locator('label.campo:has(> span:text-is("Formato")) select').selectOption('americano'); await p.waitForTimeout(400)
   await p.getByText('Parejas rotativas', { exact: false }).first().evaluate((e) => { e.scrollIntoView({ block: 'center' }) })
   await p.waitForTimeout(300); await jpg(p, 'torneo-crear-formato')
   await p.getByRole('button', { name: 'Crear torneo' }).click(); await p.waitForTimeout(900)
@@ -190,6 +191,9 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
   await p.getByText('Clasificación en vivo', { exact: true }).first().evaluate((e) => { e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -80) })
   await p.waitForTimeout(300); await jpg(p, 'americano-clasificacion')
 
+  // Todos los formatos (v0.9.0): selector, abierto con parejas equilibradas, todos contra todos y consolación
+  await flujoFormatos(p, base, (q, n, loc) => (loc ?? q).screenshot({ path: f(n + '.jpg'), type: 'jpeg', quality: 72 }))
+
   // Papelera: crea un torneo propio y lo elimina (no se deshace); se ve en el Perfil
   await ir(p, 'torneos')
   await p.getByRole('button', { name: '+ Crear' }).click()
@@ -199,6 +203,7 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
   await p.getByRole('button', { name: 'Eliminar', exact: true }).click(); await p.waitForTimeout(700)
   await ir(p, 'perfil')
   await p.evaluate(() => { const el = document.querySelector('.papelera'); if (el) el.scrollIntoView({ block: 'center' }) })
+  await p.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) n.nodeValue = n.nodeValue.replace(/demo@palazo\.app/g, 'tu correo') })
   await p.waitForTimeout(400); await jpg(p, 'papelera')
   await ctx.close()
 
@@ -244,6 +249,11 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
   await pantalla(ESC, base, async (q, b) => {
     await irP(q, b, 'jugar'); await q.getByText('Partidos abiertos', { exact: true }).first().click(); await q.waitForTimeout(600)
     await jpgP(q, 'pantalla-escritorio-abiertos')
+  })
+  // v0.9.0: cuadro simétrico del torneo demo «Abierto Palazo de Invierno», 1440x900 @2 recortado al cuadro
+  await pantalla(ESC, base, async (q, b) => {
+    await irP(q, b, 'torneos/t4', 1000); await q.getByRole('tab', { name: 'Cuadro final' }).click(); await q.waitForTimeout(600)
+    await q.locator('.cs').first().locator('xpath=ancestor::*[contains(@class,"tarjeta")][1]').screenshot({ path: f('cuadro-simetrico.jpg'), type: 'jpeg', quality: 86 })
   })
   await pantalla(TAB, base, async (q, b) => { await irP(q, b, 'torneos/t1', 1000); await jpgP(q, 'pantalla-tableta-torneo') })
   // Directo en horizontal con vídeo: necesita la copia con servidor PeerJS local (PALAZO_URL_EMISION)

@@ -1,12 +1,12 @@
 // Vídeos verticales 1080x1920 (H.264, yuv420p; sin audio salvo el de la animación de inicio, que lleva su sonido AAC): se graban fotogramas con el screencast de Chromium (CDP),
 // se rotulan con elementos superpuestos en la propia página y se montan con ffmpeg.
-// Uso: node portfolio/videos.mjs [URL_APP] [recorrido|directo|pantallas ...]  (PALAZO_URL_EMISION para el directo)
+// Uso: node portfolio/videos.mjs [URL_APP] [recorrido|directo|pantallas|inicio|cuadro ...]  (PALAZO_URL_EMISION para el directo)
 import { mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
-import { lanzar, servirReal, entrarDemo, REAL, CAMARA_SIMULADA } from './lib/comun.mjs'
+import { lanzar, servirReal, entrarDemo, REAL, CAMARA_SIMULADA, SALTAR_INICIO } from './lib/comun.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 export const DIR_VIDEOS = join(AQUI, 'videos')
@@ -71,6 +71,7 @@ export async function crearVideos(base = 'http://localhost:4180/', baseEmision =
   const browser = await lanzar()
   const ctxNuevo = async (viewport = VP, { real = false, camara = false } = {}) => {
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: DSF, colorScheme: 'dark', permissions: ['camera', 'microphone'], ...(real ? { serviceWorkers: 'block' } : {}) })
+    await ctx.addInitScript(SALTAR_INICIO)
     if (real) await servirReal(ctx, baseEmision)
     if (camara) await ctx.addInitScript(CAMARA_SIMULADA)
     return ctx
@@ -111,7 +112,7 @@ export async function crearVideos(base = 'http://localhost:4180/', baseEmision =
     await p.goto(base + '#/torneos'); await p.waitForTimeout(600)
     await p.getByRole('button', { name: '+ Crear' }).click()
     await p.getByPlaceholder('Ej. Torneo de primavera').fill('Americano del viernes')
-    await p.getByLabel('Formato').selectOption('americano'); await p.waitForTimeout(300)
+    await p.locator('label.campo:has(> span:text-is("Formato")) select').selectOption('americano'); await p.waitForTimeout(300)
     await p.getByRole('button', { name: 'Crear torneo' }).click(); await p.waitForTimeout(900)
     await p.getByRole('button', { name: 'Inscribirme', exact: true }).click(); await p.waitForTimeout(200)
     for (let i = 0; i < 7; i++) { await p.getByRole('button', { name: 'Añadir jugador' }).click(); await p.getByRole('button', { name: 'Añadir', exact: true }).click(); await p.waitForTimeout(150) }
@@ -205,6 +206,7 @@ export async function crearVideos(base = 'http://localhost:4180/', baseEmision =
     const assets = join(appDir, 'dist', 'assets'); const fuente = (re) => join(assets, readdirSync(assets).find((x) => re.test(x)))
     const ff = (fam, peso, est, re) => `@font-face{font-family:'${fam}';font-weight:${peso};font-style:${est};src:url(data:font/woff2;base64,${readFileSync(fuente(re)).toString('base64')}) format('woff2')}`
     const ctx = await browser.newContext({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1, colorScheme: 'dark' })
+    await ctx.addInitScript(SALTAR_INICIO)
     const login = await ctx.newPage(); await entrarDemo(login, base); await login.close()
     const p = await ctx.newPage()
     const htmlEsc = `<html><head><style>${ff('Barlow Condensed', 800, 'italic', /^barlow-condensed-latin-800-italic.*\.woff2$/)}${ff('Inter', 400, 'normal', /^inter-latin-400-normal.*\.woff2$/)}${ff('Inter', 600, 'normal', /^inter-latin-600-normal.*\.woff2$/)}
@@ -234,6 +236,107 @@ export async function crearVideos(base = 'http://localhost:4180/', baseEmision =
     await poner(1440, 900, 2); await esperar(3200)
     await tarjeta(p, tarjetaFin); await esperar(2600); await g.parar(); await ctx.close()
     montar(g, join(DIR_VIDEOS, 'app-movil-tableta-ordenador-1080x1920.mp4'), dir); rmSync(dir, { recursive: true, force: true })
+  }
+
+  // 5) Reel del torneo Abierto (v0.9.0, ~22 s): crear abierto -> parejas equilibradas -> todos contra todos -> cuadro simétrico con el ganador avanzando hasta el trofeo.
+  //    Las tres primeras partes son móvil vertical; el cuadro se ve en una tableta horizontal (iframe escalado) porque en vertical es demasiado pequeño.
+  if (quiere('cuadro')) {
+    const dir = join(tmpdir(), 'palazo-v5'); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true })
+    const g = new Grabador(dir)
+    const ctx = await ctxNuevo(); const p = await ctx.newPage()
+    await entrarDemo(p, base)
+    const selFormato = () => p.locator('label.campo:has(> span:text-is("Formato")) select')
+    const hoja = async (pg, sets, lento = false) => {
+      const inputs = pg.locator('[role=dialog] input[inputmode=numeric], .hoja input[inputmode=numeric]')
+      const cols = (await inputs.count()) / 2
+      for (let i = 0; i < sets.length; i++) { await inputs.nth(i).fill(String(sets[i][0])); await inputs.nth(cols + i).fill(String(sets[i][1])) }
+      if (lento) await esperar(350)
+      await pg.getByRole('button', { name: 'Guardar resultado' }).click(); await esperar(lento ? 500 : 150)
+    }
+    const filaAnadir = () => p.locator('.fila-main', { has: p.locator('strong', { hasText: 'Añadir' }) }).first()
+    // A) Crear el torneo y elegir formato
+    await p.goto(base + '#/torneos'); await p.waitForTimeout(600)
+    await p.getByRole('button', { name: '+ Crear' }).click(); await p.waitForTimeout(400)
+    await p.getByLabel('Nombre').fill('Abierto de diciembre')
+    await selFormato().selectOption('abierto'); await p.getByLabel('Pasan al cuadro final').selectOption('4')
+    await selFormato().evaluate((e) => { e.size = 10 }); await p.waitForTimeout(300)
+    await tarjeta(p, tarjetaInicio('Tu torneo <em>abierto</em>', 'Sin categorías · parejas equilibradas')); await esperar(400)
+    await g.iniciar(p); await esperar(1000); await tarjeta(p, ''); await esperar(300)
+    await cap(p, '1 · Elige el formato'); await esperar(1400); await cap(p, '')
+    await selFormato().evaluate((e) => e.removeAttribute('size')); await p.getByRole('button', { name: 'Crear torneo' }).evaluate((e) => e.scrollIntoView({ block: 'center' })); await esperar(300)
+    await toque(p, p.getByRole('button', { name: 'Crear torneo' })); await esperar(700)
+    await g.parar()
+    // B) Inscribir 10 jugadores (fuera de cámara), y formar las parejas equilibradas (en cámara)
+    for (let i = 0; i < 10; i++) { await p.getByRole('button', { name: 'Añadir jugador' }).click(); await p.waitForTimeout(80); await p.getByRole('button', { name: 'Añadir', exact: true }).click(); await p.waitForTimeout(150) }
+    await p.addStyleTag({ content: '.toasts{display:none!important}' }); await p.waitForTimeout(2200)
+    const formar = p.getByRole('button', { name: 'Formar parejas equilibradas' })
+    await formar.evaluate((e) => e.scrollIntoView({ block: 'center' })); await esperar(400)
+    await g.iniciar(p); await cap(p, '2 · Parejas equilibradas', 'top'); await esperar(700)
+    await toque(p, formar); await esperar(300)
+    await p.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' })); await esperar(1400)
+    await cap(p, ''); await g.parar()
+    // C) Cerrar inscripción y jugar los dos primeros partidos de la liguilla (en cámara); el resto, fuera
+    const cerrar = p.getByRole('button', { name: 'Cerrar inscripción e iniciar torneo' })
+    await cerrar.evaluate((e) => e.scrollIntoView({ block: 'center' })); await esperar(300)
+    await g.iniciar(p); await toque(p, cerrar); await esperar(700)
+    await p.getByRole('tab', { name: 'Todos contra todos' }).click(); await p.evaluate(() => window.scrollTo(0, 0)); await esperar(300)
+    await cap(p, '3 · Todos contra todos', 'top'); await esperar(700)
+    for (const sets of [[[6, 3], [6, 4]]]) {
+      await filaAnadir().evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'smooth' })); await esperar(400)
+      await toque(p, filaAnadir()); await esperar(300); await hoja(p, sets, true)
+    }
+    await p.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' })); await esperar(600)
+    await cap(p, ''); await g.parar()
+    let n = 0
+    while (await filaAnadir().count()) { await filaAnadir().click(); await p.waitForTimeout(120); await hoja(p, n++ % 3 === 2 ? [[3, 6], [4, 6]] : [[6, 3], [6, 4]]) }
+    const hashTorneo = await p.evaluate(() => location.hash)
+    const estado = await ctx.storageState(); await ctx.close()
+    // D) Cuadro simétrico en tableta horizontal (iframe escalado dentro de un escenario 1080x1920)
+    const assets = join(appDir, 'dist', 'assets'); const fuente = (re) => join(assets, readdirSync(assets).find((x) => re.test(x)))
+    const ff = (fam, peso, est, re) => `@font-face{font-family:'${fam}';font-weight:${peso};font-style:${est};src:url(data:font/woff2;base64,${readFileSync(fuente(re)).toString('base64')}) format('woff2')}`
+    const ctx2 = await browser.newContext({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1, colorScheme: 'dark', storageState: estado })
+    await ctx2.addInitScript(SALTAR_INICIO)
+    const q = await ctx2.newPage()
+    const html = `<html><head><style>${ff('Barlow Condensed', 800, 'italic', /^barlow-condensed-latin-800-italic.*\.woff2$/)}${ff('Inter', 400, 'normal', /^inter-latin-400-normal.*\.woff2$/)}${ff('Inter', 600, 'normal', /^inter-latin-600-normal.*\.woff2$/)}
+      *{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:radial-gradient(800px 600px at 90% 0%,rgba(166,248,0,.22),transparent 60%),radial-gradient(700px 600px at 0% 100%,rgba(166,248,0,.12),transparent 60%),#080b08;color:#EEF2EE;font-family:Inter}
+      h1{position:absolute;left:70px;top:260px;white-space:nowrap;font:italic 800 112px/.92 'Barlow Condensed';text-transform:uppercase}h1 em{color:#A6F800;font-style:italic}
+      #m{position:absolute;left:40px;top:640px;width:1000px;height:703px;border:12px solid #1c211c;border-radius:44px;overflow:hidden;background:#000;box-shadow:0 30px 80px rgba(0,0,0,.65),0 0 70px rgba(166,248,0,.2);box-sizing:content-box;margin:-12px}
+      #f{border:0;display:block;width:1024px;height:720px;transform-origin:0 0;transform:scale(${(1000 / 1024).toFixed(4)})}
+      #cap{position:absolute;left:50%;transform:translateX(-50%);top:1520px;white-space:nowrap;background:#A6F800;color:#050605;font:italic 800 76px/1 'Barlow Condensed';text-transform:uppercase;padding:22px 44px;border-radius:26px;box-shadow:0 8px 30px rgba(0,0,0,.55);opacity:0;transition:opacity .35s}
+      .tap{position:fixed;z-index:9;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(166,248,0,.45);border:6px solid #A6F800;pointer-events:none;animation:t .6s ease-out forwards}
+      @keyframes t{from{transform:scale(.3);opacity:1}to{transform:scale(1.5);opacity:0}}
+      #fin{pointer-events:none;position:absolute;inset:0;z-index:20;background:radial-gradient(900px 700px at 85% 0%,rgba(166,248,0,.25),transparent 60%),#080b08;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:50px;text-align:center;opacity:0;transition:opacity .45s}
+      #fin img.l{width:520px}#fin h2{font:italic 800 150px/.95 'Barlow Condensed';text-transform:uppercase}#fin h2 em{color:#A6F800;font-style:italic}#fin p{font:400 44px/1.35 Inter;color:#cfd6cf}
+      #fin .f{display:flex;align-items:center;gap:20px;font:600 38px Inter}#fin .f img{width:68px;height:68px;border-radius:50%}
+      </style></head><body><h1>Tu cuadro de torneo,<br><em>como en la tele</em></h1><div id="m"><iframe id="f"></iframe></div><div id="cap"></div>
+      <div id="fin"><img class="l" src="${svg}"><h2>Pruébala <em>ya</em></h2><p>javi0513.github.io/Padel<br>Sin instalar nada</p><div class="f"><img src="${javiai}">by JaviAI</div></div></body></html>`
+    await ctx2.route(base + '__escenario.html', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: html }))
+    await q.goto(base + '__escenario.html')
+    await q.evaluate((u) => { document.getElementById('f').src = u }, base + hashTorneo); await esperar(1800)
+    const fr = q.frameLocator('#f')
+    const rotulo = (t) => q.evaluate((t) => { const c = document.getElementById('cap'); c.textContent = t; c.style.opacity = t ? 1 : 0 }, t)
+    const tocar = async (loc) => {
+      const b = await loc.boundingBox()
+      await q.evaluate(([x, y]) => { const d = document.createElement('div'); d.className = 'tap'; d.style.left = x + 'px'; d.style.top = y + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 700) }, [b.x + b.width / 2, b.y + b.height / 2])
+      await esperar(300); await loc.click()
+    }
+    const tabCuadro = fr.getByRole('tab', { name: 'Cuadro final' })
+    for (let i = 0; i < 6 && (await tabCuadro.getAttribute('aria-selected')) !== 'true'; i++) { await esperar(700); await tabCuadro.click(); await esperar(500) }
+    await g.iniciar(q); await rotulo('4 · Genera el cuadro'); await esperar(700)
+    await tocar(fr.getByRole('button', { name: 'Generar cuadro final' })); await esperar(600)
+    await rotulo('Dos mitades, una final'); await esperar(1000)
+    const cajas = fr.locator('.cs-caja.pend:not([disabled])')
+    let k = 0
+    while (await cajas.count()) {
+      if (k === 0) await rotulo('El ganador avanza solo')
+      if (k === 2) await rotulo('Hasta el trofeo')
+      await tocar(cajas.first()); await esperar(400)
+      await hoja(fr, k++ % 2 ? [[4, 6], [3, 6]] : [[6, 3], [6, 4]], true); await esperar(k === 3 ? 300 : 500)
+    }
+    await rotulo(''); await esperar(300); await rotulo('¡Campeones!'); await esperar(1500)
+    await rotulo(''); await q.evaluate(() => { document.getElementById('fin').style.opacity = 1 }); await esperar(1500)
+    await g.parar(); await ctx2.close()
+    montar(g, join(DIR_VIDEOS, 'reel-torneo-abierto-1080x1920.mp4'), dir); rmSync(dir, { recursive: true, force: true })
   }
 
   // 4) Animación de inicio con su sonido: fotogramas deterministas (reloj virtual: performance.now y requestAnimationFrame

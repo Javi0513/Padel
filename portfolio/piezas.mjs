@@ -25,6 +25,7 @@ export async function crearPiezas(appDir) {
   const logoSvg = uri(join(brand, 'palazo-logo.svg'), 'image/svg+xml')
   const marca = uri(join(brand, 'palazo-mark.svg'), 'image/svg+xml')
   const cap = (n) => uri(join(IMG, n + '.jpg'), 'image/jpeg')
+  const capPng = (n) => uri(join(IMG, n + '.png'), 'image/png')
 
   const CSS = `${FUENTES}
   *{box-sizing:border-box;margin:0}
@@ -36,6 +37,8 @@ export async function crearPiezas(appDir) {
   .sub{position:absolute;z-index:3;font-size:36px;line-height:1.3;color:#cfd6cf}
   .movil{position:absolute;z-index:2;border:12px solid #1c211c;border-radius:58px;overflow:hidden;background:#000;box-shadow:0 30px 80px rgba(0,0,0,.65),0 0 70px rgba(166,248,0,.2)}
   .movil img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+  .marco{position:absolute;z-index:2;border:10px solid #1c211c;border-radius:30px;overflow:hidden;background:#000;box-shadow:0 30px 80px rgba(0,0,0,.65),0 0 70px rgba(166,248,0,.2)}
+  .marco img{display:block;width:100%;height:100%;object-fit:cover}
   .firma{position:absolute;z-index:5;display:flex;align-items:center;gap:14px;font-weight:600;font-size:30px;background:rgba(8,11,8,.88);padding:10px 24px 10px 12px;border-radius:60px;border:1px solid rgba(166,248,0,.35)}
   .firma img{width:52px;height:52px;border-radius:50%}
   .chip{display:inline-block;padding:12px 24px;margin:0 12px 14px 0;border:2px solid #A6F800;border-radius:40px;color:#A6F800;font-weight:600;font-size:30px}
@@ -66,6 +69,14 @@ export async function crearPiezas(appDir) {
         <p><b style="color:#A6F800">Anotador</b><br>pone los puntos</p></div>
       ${movil('enlaces-familia-equipo-anotador', 400, 'left:640px;top:110px', 1100, 3)}
       ${firma('left:70px;bottom:50px')}`],
+    ['post-cuadro-1080x1350', 1080, 1350, `
+      <h1 style="left:70px;top:80px;font-size:118px">Tu cuadro de torneo,<br><em>como en la tele</em></h1>
+      <p class="sub" style="left:70px;top:340px;width:940px;font-size:34px">Dos mitades que convergen en la final, con trofeo. Tú metes el resultado y el ganador avanza solo.</p>
+      <div class="marco" style="left:60px;top:470px;width:960px;height:${Math.round(940 * 926 / 2256) + 20}px;transform:rotate(-1.5deg)"><img src="${capPng('cuadro-simetrico-ordenador')}"></div>
+      ${movil('todos-contra-todos', 300, 'left:430px;top:900px', 330, 3)}
+      ${movil('parejas-equilibradas', 300, 'left:760px;top:930px', 330, -2)}
+      <p class="sub" style="left:70px;top:960px;width:320px;font-size:30px;color:#A6F800;font-weight:600">Parejas equilibradas,<br>todos contra todos<br>y cuadro final</p>
+      ${firma('left:50%;transform:translateX(-50%);bottom:34px')}`],
     ['carrusel-01-portada', 1080, 1350, `
       <img class="logo" src="${logoSvg}" style="left:70px;top:70px;width:520px">
       <h1 style="left:70px;top:260px;font-size:170px">Organiza,<br>juega y<br><em>emite</em> tu<br>pádel</h1>

@@ -88,7 +88,7 @@ td.pz { color: #2a7a0f; font-weight: 700 }
 .banda small { display: block; color: var(--neon); font-size: 6.6pt; font-weight: 700; letter-spacing: .08em; margin-bottom: 1mm }
 .banda div:nth-child(1) { width: 98mm } .banda b { font-size: 9pt }
 .sepa { border-top: .3mm solid #cfd4da; margin-top: 4mm; padding-top: 2mm }
-.fotos.corto.mini img { height: 50mm }
+.fotos.corto.mini img { height: 30mm }
 
 /* En cualquier pantalla */
 .pantallas { margin-top: 4mm }
@@ -115,3 +115,26 @@ td.pz { color: #2a7a0f; font-weight: 700 }
 .tira figure { text-align: center }
 .tira img { display: block; width: 100%; border-radius: 2mm; background: #0a0f0a }
 .tira figcaption { color: #6b7178; font-size: 7pt; margin-top: 1.2mm }
+
+/* Todos los formatos (v0.9.0) */
+.formatos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin-top: 4.5mm }
+.fmt { background: var(--caja); border-top: .8mm solid var(--verde); padding: 2.6mm 3mm 2.8mm; height: 30mm }
+.fmt.soc { background: #101512; color: #fff; border-top-color: var(--neon) }
+.fmt.dest4 { background: #f0f9ea }
+.fmt small { display: block; font-size: 5.8pt; letter-spacing: .08em; font-weight: 700; text-transform: uppercase; color: var(--verde) }
+.fmt.soc small { color: var(--neon) }
+.fmt b { display: block; font-size: 8.8pt; line-height: 1.2; margin: .8mm 0 1mm }
+.fmt span { font-size: 7.6pt; line-height: 1.32; color: #3a4047; display: block }
+.fmt b .nuevo { font-size: 5pt; padding: .3mm 1.6mm; margin-left: .6mm }
+.fmt.soc span { color: #c4c9cf }
+h2 .nuevo { font-size: 7pt; vertical-align: 3px }
+.fotos.c2 { grid-template-columns: repeat(2, 1fr) }
+.fotos.c2 img { border-radius: 2.4mm; height: auto }
+.cuadro-grande { margin-top: 4mm }
+.cuadro-grande img { display: block; width: 100%; border-radius: 3mm; background: #0a0f0a }
+.cuadro-grande div { color: #6b7178; font-size: 7.2pt; margin-top: 1.4mm; text-align: center }
+.fotos.corto.alto img { height: 92mm }
+.fotos.c2 img { height: 48mm; object-fit: contain; object-position: center; background: #0a0f0a }
+.fotos.c2 { margin-top: 5mm !important }
+td { padding-top: 2.1mm; padding-bottom: 2.1mm }
+.dest.comp { margin-top: 4mm !important }

@@ -5,14 +5,15 @@ Material listo para publicar sobre la app Palazo y su ficha (`portfolio.md`). Na
 ## Contenido
 - `portfolio.md`: ficha (frontmatter + secciones fijas).
 - `logo/`: `palazo-logo.svg`, `palazo-mark.svg`, `icon-512.png` (copiados de `public/brand/`) y `palazo-logo-1080x1080.png` (logo centrado sobre #080b08).
-- `imagenes/`: capturas limpias (JPG, móvil 390x844 a 3x, ordenador 1440x900 y tableta 1180x820) y piezas para Instagram (PNG 1080x1350 y 1080x1080: `post-*`, `carrusel-*`).
+- `imagenes/`: capturas limpias (JPG, móvil 390x844 a 3x, ordenador 1440x900 y tableta 1180x820; v0.9.0: `selector-formatos`, `parejas-equilibradas`, `todos-contra-todos` y los PNG recortados del cuadro simétrico del torneo demo `cuadro-simetrico-ordenador` 1440x900@2, `cuadro-tableta` 1180x820@2 y `cuadro-movil-horizontal` 844x390@3) y piezas para Instagram (PNG 1080x1350 y 1080x1080: `post-*`, `carrusel-*`; `post-cuadro-1080x1350` es «Tu cuadro de torneo, como en la tele»).
 - `videos/`: MP4 verticales 1080x1920, H.264 + yuv420p, 30 fps, sin audio salvo el reel de la animación de inicio.
   - `recorrido-app-americano-1080x1920.mp4` (~34 s): bienvenida, inicio, jugar, americano, podio.
   - `directo-marcador-tv-1080x1920.mp4` (~37 s): programar, enlaces, emisión con marcador TV, vista del equipo.
   - `app-movil-tableta-ordenador-1080x1920.mp4` (~16 s): la app adaptándose de móvil a ordenador.
+  - `reel-torneo-abierto-1080x1920.mp4` (~25 s, v0.9.0): crear abierto, parejas equilibradas, todos contra todos y cuadro simétrico con el ganador avanzando hasta el trofeo. Las tres primeras partes son móvil vertical; el cuadro se ve en una tableta horizontal (iframe 1024x720 escalado dentro de un escenario 1080x1920) porque en vertical es demasiado pequeño.
   - `animacion-inicio-1080x1920.mp4` y `animacion-inicio-1080x1080.mp4` (3,4 s, con audio AAC 128k): animación de inicio con su sonido sintetizado + 1 s de Bienvenida. Fotogramas deterministas (reloj virtual) y sonido renderizado con `OfflineAudioContext` desde el mismo módulo `src/lib/sonidoInicio.ts`.
 - `audio/sonido-inicio.wav`: el sonido de inicio renderizado (16 bit, 44,1 kHz, mono).
-- `generar.mjs` (todo), `capturas.mjs`, `piezas.mjs`, `videos.mjs`, `lib/comun.mjs` (utilidades).
+- `generar.mjs` (todo), `capturas.mjs`, `piezas.mjs`, `videos.mjs`, `lib/comun.mjs` (utilidades) y `lib/formatos.mjs` (flujo de torneos v0.9.0, compartido con el dossier).
 
 ## Regenerar
 Requisitos: Node, Playwright con Chromium (`require('playwright')`), `ffmpeg`, y la app compilada.
@@ -22,15 +23,17 @@ node portfolio/generar.mjs                    # capturas + piezas + vídeos (omi
 node portfolio/generar.mjs --app=/ruta/a/worktree-compilado
 node portfolio/generar.mjs --solo=piezas      # solo piezas y logo (a partir de las capturas existentes)
 node portfolio/generar.mjs --solo=videos --videos=recorrido
+node portfolio/generar.mjs --solo=videos --videos=cuadro    # reel del torneo abierto (v0.9.0)
 node portfolio/generar.mjs --solo=videos --videos=inicio   # reel de la animación de inicio (necesita `npx rolldown`, incluido con Vite 8)
 ```
 Opciones: `--app=RUTA` (app compilada; de ahí se leen `dist/assets` para las fuentes y `public/brand`), `--url=URL` (app ya servida),
-`--solo=capturas,piezas,videos`, `--videos=recorrido,directo,pantallas,inicio`, `--emision=DIR`.
+`--solo=capturas,piezas,videos`, `--videos=recorrido,directo,pantallas,inicio,cuadro`, `--emision=DIR`.
 
 ### Directo (emisión con PeerJS local)
 Emitir necesita un servidor PeerJS. Compila una copia con
 `VITE_PEER_HOST=127.0.0.1 VITE_PEER_PORT=9100 VITE_PEER_PATH=/pj VITE_PEER_SECURE=false npx vite build --outDir <dir>` y pásala con `--emision=<dir>`:
 el script arranca un `PeerServer` en el puerto 9100 (paquete `peer`), sirve la copia en el 4182 y lo para todo al acabar.
+Todas las capturas y vídeos marcan `palazo.inicio.visto` en sessionStorage (`SALTAR_INICIO` en `lib/comun.mjs`) para que la animación de inicio no tape la app; solo el reel `inicio` la muestra.
 Las páginas se sirven bajo `https://javi0513.github.io/Padel/` con `context.route`, así que nunca se ve `localhost`.
 
 ## Cómo está hecho y notas
@@ -39,4 +42,4 @@ Las páginas se sirven bajo `https://javi0513.github.io/Padel/` con `context.rou
 - La cámara de Chromium es un vídeo verde; se sustituye por una **pista de pádel genérica dibujada en canvas** (`lib/comun.mjs`, `CAMARA_SIMULADA`). Es imagen simulada, no un partido real: conviene decirlo si se publica.
 - En el vídeo del directo se estira el área de vídeo (CSS inyectado) para llenar el móvil vertical.
 - Vídeos: se graban fotogramas con el screencast de Chromium (CDP), con rótulos y ondas de toque inyectados en la página, y se montan con ffmpeg (concat con duraciones reales). En el recorrido, las rondas 2 y 3 se juegan fuera de cámara para ajustar la duración.
-- Peso total: unos 17 MB.
+- Peso total: unos 24 MB.
