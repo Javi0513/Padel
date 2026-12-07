@@ -1,4 +1,4 @@
-// Vídeos verticales 1080x1920 (H.264, yuv420p, sin audio): se graban fotogramas con el screencast de Chromium (CDP),
+// Vídeos verticales 1080x1920 (H.264, yuv420p; sin audio salvo el de la animación de inicio, que lleva su sonido AAC): se graban fotogramas con el screencast de Chromium (CDP),
 // se rotulan con elementos superpuestos en la propia página y se montan con ffmpeg.
 // Uso: node portfolio/videos.mjs [URL_APP] [recorrido|directo|pantallas ...]  (PALAZO_URL_EMISION para el directo)
 import { mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
@@ -234,6 +234,51 @@ export async function crearVideos(base = 'http://localhost:4180/', baseEmision =
     await poner(1440, 900, 2); await esperar(3200)
     await tarjeta(p, tarjetaFin); await esperar(2600); await g.parar(); await ctx.close()
     montar(g, join(DIR_VIDEOS, 'app-movil-tableta-ordenador-1080x1920.mp4'), dir); rmSync(dir, { recursive: true, force: true })
+  }
+
+  // 4) Animación de inicio con su sonido: fotogramas deterministas (reloj virtual: performance.now y requestAnimationFrame
+  //    controlados) + sonido renderizado con OfflineAudioContext (el mismo módulo src/lib/sonidoInicio.ts de la app) + ffmpeg.
+  //    Salidas: animacion-inicio-1080x1920.mp4 y animacion-inicio-1080x1080.mp4 (H.264 yuv420p + AAC 128k, 30 fps).
+  if (quiere('inicio')) {
+    const SEG = 3.4, FPS = 30, N = Math.round(SEG * FPS)
+    const dir = join(tmpdir(), 'palazo-v4'); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true })
+    const iife = join(dir, 'sonido.iife.js')
+    execFileSync('npx', ['rolldown', join(appDir, 'src', 'lib', 'sonidoInicio.ts'), '--format', 'iife', '--name', 'SI', '-o', iife], { cwd: appDir, stdio: 'ignore' })
+    // Sonido -> WAV (16 bit, 44,1 kHz, mono)
+    const ctxA = await browser.newContext(); const pa = await ctxA.newPage(); await pa.goto(base)
+    await pa.addScriptTag({ content: readFileSync(iife, 'utf8') })
+    const wavB64 = await pa.evaluate(async (seg) => {
+      const sr = 44100, off = new OfflineAudioContext(1, Math.round(seg * sr), sr)
+      window.SI.construirSonidoInicio(off, { inicio: 0 })
+      const d = (await off.startRendering()).getChannelData(0)
+      const pcm = new DataView(new ArrayBuffer(44 + d.length * 2)); const w = (o, t) => [...t].forEach((c, i) => pcm.setUint8(o + i, c.charCodeAt(0)))
+      w(0, 'RIFF'); pcm.setUint32(4, 36 + d.length * 2, true); w(8, 'WAVEfmt '); pcm.setUint32(16, 16, true); pcm.setUint16(20, 1, true); pcm.setUint16(22, 1, true)
+      pcm.setUint32(24, sr, true); pcm.setUint32(28, sr * 2, true); pcm.setUint16(32, 2, true); pcm.setUint16(34, 16, true); w(36, 'data'); pcm.setUint32(40, d.length * 2, true)
+      for (let i = 0; i < d.length; i++) pcm.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i])) * 32767, true)
+      let bin = ''; const u = new Uint8Array(pcm.buffer); for (let i = 0; i < u.length; i += 8192) bin += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(bin)
+    }, SEG)
+    await ctxA.close()
+    const wav = join(AQUI, 'audio', 'sonido-inicio.wav'); mkdirSync(dirname(wav), { recursive: true }); writeFileSync(wav, Buffer.from(wavB64, 'base64'))
+    const RELOJ = `(() => { let vt = 0, id = 0; const q = new Map(); performance.now = () => vt
+      window.requestAnimationFrame = (cb) => { q.set(++id, cb); return id }; window.cancelAnimationFrame = (i) => q.delete(i)
+      window.__avanzar = (ms) => { vt += ms; const c = [...q]; q.clear(); c.forEach(([, f]) => f(vt)) } })()`
+    for (const [nombre, vw, vh, dsf] of [['1080x1920', 360, 640, 3], ['1080x1080', 540, 540, 2]]) {
+      const fdir = join(dir, nombre); mkdirSync(fdir, { recursive: true })
+      const ctx = await browser.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: dsf, colorScheme: 'dark', serviceWorkers: 'block' })
+      await ctx.addInitScript(RELOJ); await ctx.addInitScript(() => { localStorage.setItem('palazo.inicio.sonido', '0'); document.addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend', '<style>.splash-saltar{display:none!important}</style>')) })
+      const p = await ctx.newPage(); await p.goto(base + '#/bienvenida'); await p.waitForSelector('[data-testid=splash]'); await p.evaluate(() => document.fonts.ready)
+      for (let k = 0; k < N; k++) {
+        await p.evaluate((ms) => window.__avanzar(ms), k ? 1000 / FPS : 0); await p.waitForTimeout(8)
+        await p.screenshot({ path: join(fdir, `f${String(k).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 92 })
+      }
+      await ctx.close()
+      const salida = join(DIR_VIDEOS, `animacion-inicio-${nombre}.mp4`)
+      execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(fdir, 'f%04d.jpg'), '-i', wav,
+        '-vf', `scale=${nombre.split('x')[0]}:${nombre.split('x')[1]}:flags=lanczos,format=yuv420p`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-r', String(FPS),
+        '-c:a', 'aac', '-b:a', '128k', '-ar', '44100', '-shortest', '-movflags', '+faststart', salida])
+      console.log(salida, SEG + ' s', (statSync(salida).size / 1e6).toFixed(1) + ' MB')
+    }
+    rmSync(dir, { recursive: true, force: true })
   }
   await browser.close()
 }

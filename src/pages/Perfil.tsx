@@ -11,6 +11,9 @@ import { NivelBadge } from '../components/NivelBadge'
 import { PanelJugador } from '../components/PanelJugador'
 import { Tabs } from '../components/Tabs'
 import { Tarjeta } from '../components/Tarjeta'
+import { Interruptor } from '../components/ControlesEmision'
+import { CLAVE_ANIMACION, CLAVE_SONIDO, guardarAjuste, leerAjustes } from '../lib/inicio'
+import { verSplashAhora } from '../splash'
 import { useToast } from '../components/Toast'
 import { actualizarPerfil, rehacerNivel, restaurarDePapelera } from '../data/acciones'
 import { useStore } from '../data/store'
@@ -166,12 +169,29 @@ function MiPerfil() {
       </Tarjeta>
       )}
 
+      <AjustesInicio />
+
       <Tarjeta titulo="Acerca de Palazo">
         <FirmaAutor variante="completa" />
         <div className="fila-sep"><small>Versión</small><small>{__APP_VERSION__}</small></div>
         <div className="fila-sep enlaces-legales"><Link to="/terminos">Términos de uso</Link><Link to="/privacidad">Privacidad</Link></div>
       </Tarjeta>
     </>
+  )
+}
+
+function AjustesInicio() {
+  const [aj, setAj] = useState(leerAjustes)
+  const cambiar = (clave: typeof CLAVE_ANIMACION | typeof CLAVE_SONIDO, v: boolean) => {
+    guardarAjuste(clave, v)
+    setAj(leerAjustes())
+  }
+  return (
+    <Tarjeta titulo="Animación de inicio">
+      <Interruptor titulo="Animación de inicio" ayuda="Al abrir la app, una vez por sesión." valor={aj.animacion} onChange={(v) => cambiar(CLAVE_ANIMACION, v)} />
+      <Interruptor titulo="Sonido de inicio" ayuda="Si el navegador lo bloquea, suena al tocar la pantalla durante la animación." valor={aj.sonido} onChange={(v) => cambiar(CLAVE_SONIDO, v)} />
+      <button className="btn sec peq" onClick={verSplashAhora}>Ver ahora</button>
+    </Tarjeta>
   )
 }
 

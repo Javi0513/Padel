@@ -1,0 +1,44 @@
+/* Animación de inicio: solo transform/opacity en los elementos animados (la línea de tiempo la mueve SplashInicio.tsx). */
+.splash {
+  position: fixed; inset: 0; z-index: 10000; overflow: hidden; background: #080b08; color: var(--text, #EEF2EE);
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; cursor: pointer;
+  will-change: opacity;
+}
+.splash-estage { position: absolute; inset: 0; will-change: transform; }
+.splash-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.splash-destello {
+  position: absolute; inset: -5%; opacity: 0; pointer-events: none; will-change: opacity;
+  background: radial-gradient(circle at 50% 46%, #fff 0%, #F4FFD0 28%, rgba(198, 255, 74, 0.85) 62%, rgba(166, 248, 0, 0.55) 100%);
+}
+.splash-centro {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: clamp(10px, 2.4vmin, 22px); text-align: center; pointer-events: none;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  transform: translateY(-4vh);
+}
+.splash-logo-caja { position: relative; width: min(82vw, 78vmin); aspect-ratio: 693 / 180; }
+.splash-brillo {
+  position: absolute; inset: -60% -12%; opacity: 0; will-change: transform, opacity;
+  background: radial-gradient(ellipse at center, rgba(166, 248, 0, 0.42) 0%, rgba(166, 248, 0, 0.14) 38%, transparent 68%);
+}
+.splash-logo { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; will-change: transform, opacity; transform-origin: 50% 50%; }
+.splash-eslogan {
+  margin: 0; opacity: 0; will-change: transform, opacity;
+  font-family: var(--font-display, 'Barlow Condensed', sans-serif); font-style: italic; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.06em; font-size: clamp(16px, 4.4vmin, 30px); line-height: 1.1; color: #EEF2EE;
+}
+.splash-firma {
+  display: inline-flex; align-items: center; gap: 8px; opacity: 0; will-change: transform, opacity;
+  font-size: clamp(12px, 2.4vmin, 15px); color: #B8BEC4;
+}
+.splash-firma img { width: clamp(18px, 3.2vmin, 24px); height: auto; aspect-ratio: 1; border-radius: 50%; }
+.splash-firma strong { color: #EEF2EE; font-weight: 600; }
+.splash-saltar {
+  position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom));
+  min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(238, 242, 238, 0.35);
+  background: rgba(8, 11, 8, 0.55); color: #EEF2EE; font: 600 13px/1 var(--font-body, Inter, system-ui, sans-serif);
+  opacity: 0.85;
+}
+.splash-saltar:focus-visible { outline: 3px solid #A6F800; outline-offset: 2px; }
+.splash-solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.splash.reducido .splash-centro { transform: none; }

@@ -6,10 +6,12 @@ Material listo para publicar sobre la app Palazo y su ficha (`portfolio.md`). Na
 - `portfolio.md`: ficha (frontmatter + secciones fijas).
 - `logo/`: `palazo-logo.svg`, `palazo-mark.svg`, `icon-512.png` (copiados de `public/brand/`) y `palazo-logo-1080x1080.png` (logo centrado sobre #080b08).
 - `imagenes/`: capturas limpias (JPG, móvil 390x844 a 3x, ordenador 1440x900 y tableta 1180x820) y piezas para Instagram (PNG 1080x1350 y 1080x1080: `post-*`, `carrusel-*`).
-- `videos/`: MP4 verticales 1080x1920, H.264 + yuv420p, 30 fps, sin audio.
+- `videos/`: MP4 verticales 1080x1920, H.264 + yuv420p, 30 fps, sin audio salvo el reel de la animación de inicio.
   - `recorrido-app-americano-1080x1920.mp4` (~34 s): bienvenida, inicio, jugar, americano, podio.
   - `directo-marcador-tv-1080x1920.mp4` (~37 s): programar, enlaces, emisión con marcador TV, vista del equipo.
   - `app-movil-tableta-ordenador-1080x1920.mp4` (~16 s): la app adaptándose de móvil a ordenador.
+  - `animacion-inicio-1080x1920.mp4` y `animacion-inicio-1080x1080.mp4` (3,4 s, con audio AAC 128k): animación de inicio con su sonido sintetizado + 1 s de Bienvenida. Fotogramas deterministas (reloj virtual) y sonido renderizado con `OfflineAudioContext` desde el mismo módulo `src/lib/sonidoInicio.ts`.
+- `audio/sonido-inicio.wav`: el sonido de inicio renderizado (16 bit, 44,1 kHz, mono).
 - `generar.mjs` (todo), `capturas.mjs`, `piezas.mjs`, `videos.mjs`, `lib/comun.mjs` (utilidades).
 
 ## Regenerar
@@ -20,9 +22,10 @@ node portfolio/generar.mjs                    # capturas + piezas + vídeos (omi
 node portfolio/generar.mjs --app=/ruta/a/worktree-compilado
 node portfolio/generar.mjs --solo=piezas      # solo piezas y logo (a partir de las capturas existentes)
 node portfolio/generar.mjs --solo=videos --videos=recorrido
+node portfolio/generar.mjs --solo=videos --videos=inicio   # reel de la animación de inicio (necesita `npx rolldown`, incluido con Vite 8)
 ```
 Opciones: `--app=RUTA` (app compilada; de ahí se leen `dist/assets` para las fuentes y `public/brand`), `--url=URL` (app ya servida),
-`--solo=capturas,piezas,videos`, `--videos=recorrido,directo,pantallas`, `--emision=DIR`.
+`--solo=capturas,piezas,videos`, `--videos=recorrido,directo,pantallas,inicio`, `--emision=DIR`.
 
 ### Directo (emisión con PeerJS local)
 Emitir necesita un servidor PeerJS. Compila una copia con

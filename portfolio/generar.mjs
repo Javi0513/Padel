@@ -1,5 +1,5 @@
 // Regenera todo el portfolio: capturas, logo + piezas de Instagram y vídeos.
-// Uso: node portfolio/generar.mjs [--app=RUTA] [--emision=DIR_BUILD_EMISION] [--url=URL] [--solo=capturas,piezas,videos] [--videos=recorrido,directo,pantallas]
+// Uso: node portfolio/generar.mjs [--app=RUTA] [--emision=DIR_BUILD_EMISION] [--url=URL] [--solo=capturas,piezas,videos] [--videos=recorrido,directo,pantallas,inicio]
 //  --app=RUTA       app compilada (npm run build; hace falta dist/ y public/brand/). Por defecto, la raíz del repositorio.
 //  --emision=DIR    copia compilada con VITE_PEER_HOST=127.0.0.1 VITE_PEER_PORT=9100 VITE_PEER_PATH=/pj VITE_PEER_SECURE=false
 //                   (ver README). Arranca un PeerServer local y la sirve; sin ella se omiten las capturas y el vídeo de directo.
