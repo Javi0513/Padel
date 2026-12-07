@@ -19,6 +19,14 @@ de presupuesto JAVI AI (carpeta `dossier/`, ver `dossier/README.md`): edita `dos
 `dossier/capturas.mjs` si hay pantallas nuevas y regenera con `node dossier/generar.mjs`.
 Revisa las páginas, sube `dossier/Dossier-Palazo.pdf` y envíaselo al usuario.
 El dossier debe describir siempre todo lo que tiene la app en ese momento.
+Guárdalo SIEMPRE automáticamente, sin preguntar, en `dossier/Dossier-Palazo.pdf` (mismo nombre,
+reemplazando el anterior; no crear copias por versión) y súbelo al repositorio.
+
+# Novedades de cada versión (obligatorio)
+
+Cada vez que se publique una versión nueva, añade su entrada en `src/data/novedades.ts`
+(versión, fecha y 2-4 puntos cortos en lenguaje de usuario). La app la muestra con una animación
+rápida al abrir tras actualizar.
 
 # Portfolio para Instagram (JAVI AI) (obligatorio)
 
