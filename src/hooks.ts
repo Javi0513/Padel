@@ -5,6 +5,7 @@ import type { TipoPapelera } from './data/types'
 import type { Coord } from './lib/distancia'
 import { useAuth, cuentaActual } from './data/authStore'
 import { useStore } from './data/store'
+import { MSG_GEO_NO_DISPONIBLE, mensajeErrorGeo } from './lib/geoloc'
 
 export interface Ubicacion extends Coord {
   fuente: 'gps' | 'perfil'
@@ -17,7 +18,7 @@ export function useUbicacion() {
   const [error, setError] = useState<string | null>(null)
   const pedir = useCallback(() => {
     if (!('geolocation' in navigator)) {
-      setError('Tu navegador no admite geolocalización.')
+      setError(`${MSG_GEO_NO_DISPONIBLE} Usamos la ubicación de tu perfil.`)
       return
     }
     navigator.geolocation.getCurrentPosition(
@@ -26,8 +27,8 @@ export function useUbicacion() {
         marcarHito('ubicacion')
         setError(null)
       },
-      () => setError('No se pudo obtener tu ubicación; usamos la de tu perfil.'),
-      { timeout: 8000 },
+      (err) => setError(`${mensajeErrorGeo(err)} Usamos la ubicación de tu perfil.`),
+      { timeout: 10000, maximumAge: 60000 },
     )
   }, [])
   const ubicacion: Ubicacion = gps ? { ...gps, fuente: 'gps' } : { lat: yo.lat, lng: yo.lng, fuente: 'perfil' }

@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode } from 'react'
+import type { InputHTMLAttributes, ReactNode, Ref } from 'react'
 
 interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> {
   id: string
@@ -6,6 +6,7 @@ interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> {
   error?: string | null
   ayuda?: ReactNode
   extra?: ReactNode
+  ref?: Ref<HTMLInputElement>
 }
 
 /** Campo de formulario accesible con mensaje de error bajo el input. */

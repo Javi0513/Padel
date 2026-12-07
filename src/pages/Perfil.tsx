@@ -22,6 +22,8 @@ import { modoRemoto } from '../lib/supabase'
 import type { Mano, Posicion } from '../data/types'
 import { useUbicacion, useYo } from '../hooks'
 import { estadisticasGlobales } from '../lib/estadisticas'
+import { ciudadCercana } from '../lib/ciudadCercana'
+import { MUNICIPIOS } from '../data/municipios'
 import { clasificacionLiga, ligaDeJugador } from '../lib/liga'
 import { fechaCorta, fechaLarga, pct } from '../lib/formato'
 import { formatoNivel } from '../lib/nivel'
@@ -62,8 +64,9 @@ function MiPerfil() {
     const ini = nombre.split(' ').filter(Boolean).map((x) => x[0]).slice(0, 2).join('').toUpperCase() || '?'
     actualizarPerfil({ nombre, avatar: { ...yo.avatar, iniciales: ini } })
   }
+  const cercana = ubicacion.fuente === 'gps' ? ciudadCercana(ubicacion) : null
   const aplicarUbicacion = () => {
-    actualizarPerfil({ lat: Math.round(ubicacion.lat * 1000) / 1000, lng: Math.round(ubicacion.lng * 1000) / 1000 })
+    actualizarPerfil({ lat: Math.round(ubicacion.lat * 100) / 100, lng: Math.round(ubicacion.lng * 100) / 100 })
     toast('Ubicación del perfil actualizada')
   }
 
@@ -84,7 +87,8 @@ function MiPerfil() {
 
       <Tarjeta titulo="Mis datos">
         <label className="campo"><span>Nombre</span><input value={yo.nombre} onChange={(e) => setNombre(e.target.value)} /></label>
-        <label className="campo"><span>Ciudad</span><input value={yo.ciudad} onChange={(e) => actualizarPerfil({ ciudad: e.target.value })} /></label>
+        <label className="campo"><span>Ciudad</span><input list="municipios" value={yo.ciudad} onChange={(e) => actualizarPerfil({ ciudad: e.target.value })} /></label>
+        <datalist id="municipios">{MUNICIPIOS.map((m) => <option key={m[0]} value={m[0]} />)}</datalist>
         <div className="dos">
           <label className="campo"><span>Posición preferida</span>
             <select value={yo.posicion} onChange={(e) => actualizarPerfil({ posicion: e.target.value as Posicion })}>
@@ -100,10 +104,16 @@ function MiPerfil() {
         </div>
         <label className="campo"><span>Nota de disponibilidad (opcional)</span><input value={yo.disponibilidad} onChange={(e) => actualizarPerfil({ disponibilidad: e.target.value })} placeholder="Ej.: prefiero pistas cubiertas" /></label>
         <div className="fila-sep">
-          <small>Ubicación: {yo.lat.toFixed(3)}, {yo.lng.toFixed(3)}</small>
+          <small>Ubicación: {yo.lat.toFixed(2)}, {yo.lng.toFixed(2)}</small>
           {ubicacion.fuente === 'gps' ? <button className="btn sec peq" onClick={aplicarUbicacion}>Guardar mi posición</button> : <button className="btn sec peq" onClick={pedir}>Detectar</button>}
         </div>
         {error && <small role="alert">{error}</small>}
+        {cercana && cercana !== yo.ciudad && (
+          <div className="fila-sep">
+            <small>Estás cerca de {cercana}.</small>
+            <button className="btn sec peq" onClick={() => actualizarPerfil({ ciudad: cercana })}>Usar “{cercana}” como ciudad</button>
+          </div>
+        )}
       </Tarjeta>
 
       <PanelJugador player={yo} />

@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { FirmaAutor } from '../components/FirmaAutor'
 import { AuthSplit } from '../components/AuthSplit'
@@ -10,6 +10,9 @@ import type { Mano, Posicion } from '../data/types'
 import { CuestionarioNivel } from '../components/CuestionarioNivel'
 import { fortaleza, validarEmail, validarPassword } from '../lib/auth'
 import { modoRemoto } from '../lib/supabase'
+import { ciudadCercana } from '../lib/ciudadCercana'
+import { MSG_GEO_NO_DISPONIBLE, mensajeErrorGeo } from '../lib/geoloc'
+import { MUNICIPIOS } from '../data/municipios'
 
 type Errores = Record<string, string | undefined>
 
@@ -22,6 +25,9 @@ export function Registro() {
   const [errores, setErrores] = useState<Errores>({})
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
   const [avisoGeo, setAvisoGeo] = useState<string | null>(null)
+  const [ofrecida, setOfrecida] = useState<string | null>(null)
+  const ciudadEscrita = useRef(false)
+  const ciudadRef = useRef<HTMLInputElement>(null)
   const [cargando, setCargando] = useState(false)
   const [confirmar, setConfirmar] = useState(false)
   const f = fortaleza(d.password)
@@ -50,18 +56,33 @@ export function Registro() {
   }
 
   const usarUbicacion = () => {
+    setOfrecida(null)
     if (!('geolocation' in navigator)) {
-      setAvisoGeo('Tu navegador no admite geolocalización; usaremos Madrid.')
+      setAvisoGeo(`${MSG_GEO_NO_DISPONIBLE} Escribe tu ciudad; usaremos Madrid como zona.`)
       return
     }
     setAvisoGeo('Buscando tu ubicación…')
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setCoords({ lat: Math.round(pos.coords.latitude * 1000) / 1000, lng: Math.round(pos.coords.longitude * 1000) / 1000, gps: true })
-        setAvisoGeo('Ubicación detectada.')
+        const lat = pos.coords.latitude
+        const lng = pos.coords.longitude
+        setCoords({ lat: Math.round(lat * 100) / 100, lng: Math.round(lng * 100) / 100, gps: true })
+        const ciudad = ciudadCercana({ lat, lng })
+        if (!ciudad) {
+          setAvisoGeo('Ubicación detectada. Escribe tu ciudad.')
+          ciudadRef.current?.focus()
+          return
+        }
+        setAvisoGeo(`Ubicación detectada: cerca de ${ciudad}`)
+        const actual = p.ciudad.trim()
+        if (!actual || !ciudadEscrita.current || actual === ciudad) {
+          setP((x) => ({ ...x, ciudad }))
+          ciudadEscrita.current = false
+          limpiar('ciudad')
+        } else setOfrecida(ciudad)
       },
-      () => setAvisoGeo('No se pudo obtener tu ubicación; usaremos Madrid.'),
-      { timeout: 8000 },
+      (err) => setAvisoGeo(`${mensajeErrorGeo(err)} Escribe tu ciudad; usaremos Madrid como zona.`),
+      { timeout: 10000, maximumAge: 60000 },
     )
   }
 
@@ -148,7 +169,14 @@ export function Registro() {
                 <option value="diestro">Diestro</option><option value="zurdo">Zurdo</option>
               </select></div>
           </div>
-          <Campo id="ciudad" etiqueta="Ciudad" autoComplete="address-level2" value={p.ciudad} onChange={(e) => { setP({ ...p, ciudad: e.target.value }); limpiar('ciudad') }} error={errores.ciudad} />
+          <Campo id="ciudad" etiqueta="Ciudad" autoComplete="address-level2" list="municipios" ref={ciudadRef} value={p.ciudad} onChange={(e) => { ciudadEscrita.current = true; setOfrecida(null); setP({ ...p, ciudad: e.target.value }); limpiar('ciudad') }} error={errores.ciudad} />
+          <datalist id="municipios">{MUNICIPIOS.map((m) => <option key={m[0]} value={m[0]} />)}</datalist>
+          {ofrecida && (
+            <div className="fila-sep aviso" role="status">
+              <small>¿Usar “{ofrecida}”?</small>
+              <button type="button" className="btn sec peq" onClick={() => { setP({ ...p, ciudad: ofrecida }); ciudadEscrita.current = false; setOfrecida(null) }}>Usar “{ofrecida}”</button>
+            </div>
+          )}
           <div className="fila-sep geo">
             <button type="button" className="btn sec peq" onClick={usarUbicacion}>Usar mi ubicación</button>
             <small role="status">{avisoGeo ?? (coords.gps ? 'Ubicación detectada.' : 'Si no, usaremos Madrid.')}</small>

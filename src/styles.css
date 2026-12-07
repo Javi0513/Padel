@@ -108,6 +108,16 @@ input:focus-visible, select:focus-visible { outline-offset: 0; }
 .titulo-seccion.sec { margin: 8px 2px 0; font-size: 20px; }
 .swoosh { display: block; filter: drop-shadow(0 0 4px var(--neon-glow)); }
 
+/* Franja fija bajo la barra de estado de iOS (viewport-fit=cover + barra translúcida):
+   opaca, del color de fondo, para que el contenido al hacer scroll no se vea por debajo de la hora/batería.
+   z-index 25: sobre el contenido y las cabeceras (5), el riel (20) y el vídeo del directo (10); bajo la emisión a
+   pantalla completa (30, fondo negro propio), la cabecera del directo (30) y las hojas/toasts (40+). */
+body::before {
+  content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--bg);
+  z-index: 25; pointer-events: none;
+}
+body:has(.emision)::before { display: none; }
+
 /* Layout */
 .app {
   width: 100%; max-width: 480px; margin: 0 auto; min-height: 100dvh; background: var(--bg); position: relative;
@@ -127,8 +137,8 @@ input:focus-visible, select:focus-visible { outline-offset: 0; }
 .cabecera {
   display: flex; align-items: center; gap: 10px; padding: calc(14px + env(safe-area-inset-top)) 16px 12px;
   position: sticky; top: 0; z-index: 5;
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
 }
 .cabecera h1 {
   font-family: var(--font-display); font-style: italic; font-weight: 800; text-transform: uppercase;
@@ -823,7 +833,10 @@ img, svg, video, canvas { max-width: 100%; }
   .app:has(.directo-layout > .video-caja) { padding: 0; }
   .app:has(.directo-layout > .video-caja) > .bottom-nav { display: none; }
   .app:has(.directo-layout > .video-caja) > main { max-width: none; }
+  /* Directo a pantalla completa: el vídeo llega hasta el borde, sin franja bajo la barra de estado. */
+  body:has(.directo-layout > .video-caja)::before { display: none; }
   .app:has(.directo-layout > .video-caja) .cabecera {
+    border-bottom: 0;
     position: fixed; top: 0; left: 0; right: auto; z-index: 30; width: auto; max-width: 60vw; background: rgba(0, 0, 0, 0.55);
     -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0 0 14px 0; color: #fff;
     padding: calc(6px + env(safe-area-inset-top)) 12px 6px calc(8px + env(safe-area-inset-left));
