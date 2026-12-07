@@ -109,3 +109,9 @@ td.pz { color: #2a7a0f; font-weight: 700 }
 .rol.neg li::before { background: #fff }
 .fotos.rolfotos { gap: 5mm; margin-top: 5mm; padding: 0 8mm }
 .fotos.rolfotos img { height: 118mm }
+
+/* Animación de inicio (v0.8.0) */
+.tira { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2.5mm; margin-top: 4mm }
+.tira figure { text-align: center }
+.tira img { display: block; width: 100%; border-radius: 2mm; background: #0a0f0a }
+.tira figcaption { color: #6b7178; font-size: 7pt; margin-top: 1.2mm }

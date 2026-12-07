@@ -32,3 +32,6 @@ y ejecuta el generador con `PALAZO_URL_EMISION=http://localhost:4182/`. Sin esa 
 
 ## Capturas del partido programado (v0.7.0)
 `programar-enlaces`, `equipo-estadisticas`, `anotador-mando` y `emision-controles-horizontal` también necesitan la copia con servidor PeerJS local (`PALAZO_URL_EMISION`): el organizador programa el partido, y el anotador y el equipo entran por enlace en otros contextos del navegador, sin cuenta. Los controles de grabación ahora están en la barra flotante y en Ajustes.
+
+## Animación de inicio (v0.8.0)
+El splash tapa la app en el arranque, así que `capturas.mjs` marca `palazo.inicio.visto` en sessionStorage (init script en todos los contextos). Los fotogramas `capturas/inicio-anim-1..5.jpg` salen de `portfolio/videos/animacion-inicio-1080x1920.mp4` con ffmpeg (t = 0.40, 0.62, 0.80, 1.05 y 1.75 s; `scale=540:-1,crop=540:400:0:190`).

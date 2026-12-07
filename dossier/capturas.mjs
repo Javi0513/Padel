@@ -30,6 +30,13 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
       // Para servir la copia local bajo https://javi0513.github.io/Padel/ y que pueda hablar con el servidor PeerJS en 127.0.0.1
       '--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessForWebSockets,PrivateNetworkAccessRespectPreflightResults,BlockInsecurePrivateNetworkRequests,LocalNetworkAccessWebSockets'],
   })
+  // v0.8.0: la animación de inicio no debe tapar las capturas: se marca como vista en sessionStorage antes de navegar, en todos los contextos.
+  const newContext0 = browser.newContext.bind(browser)
+  browser.newContext = async (...a) => {
+    const c = await newContext0(...a)
+    await c.addInitScript(() => { try { sessionStorage.setItem('palazo.inicio.visto', '1') } catch {} })
+    return c
+  }
   const nuevo = async (real = false) => {
     const ctx = await browser.newContext({
       viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: 'dark',
