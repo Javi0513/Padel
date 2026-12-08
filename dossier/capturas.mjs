@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flujoFormatos } from '../portfolio/lib/formatos.mjs'
-import { saltarNovedades, tarjetaNovedades, registroUbicacion, pantallasConfirmacion } from '../portfolio/lib/comun.mjs'
+import { saltarNovedades, tarjetaNovedades, registroUbicacion, pantallasConfirmacion, pantallasHistoria, pantallasAvisos } from '../portfolio/lib/comun.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
@@ -73,6 +73,9 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
 
   // v0.10.0: confirmación del resultado por el rival
   await pantallasConfirmacion(browser, base, (n, q) => jpg(q, 'confirmacion-' + n))
+  // v0.11.0: avisos en el móvil y «Compartir historia» (PNG 1080x1920 descargados de la app)
+  await pantallasAvisos(browser, base, (n, q) => jpg(q, 'avisos-' + n))
+  await pantallasHistoria(browser, base, (n, q) => jpg(q, 'historia-' + n), (n, d) => d.saveAs(f('historia-' + n + '.png')))
 
   // Con sesión demo
   const { ctx, p } = await nuevo()

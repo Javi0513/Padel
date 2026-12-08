@@ -1,6 +1,6 @@
 # Dossier de producto de Palazo
 
-Genera `Dossier-Palazo.pdf` (A4, 19 páginas) con el mismo formato que el dossier de JAVI AI.
+Genera `Dossier-Palazo.pdf` (A4, 20 páginas) con el mismo formato que el dossier de JAVI AI.
 
 ## Archivos
 - `plantilla.html` + `estilos.css`: el documento. Los textos se editan directamente en el HTML (una `<section class="pagina">` por página).
@@ -48,3 +48,6 @@ La página 16 es nueva (19 páginas). `capturas.mjs` marca `palazo.version.vista
 
 ## Confirmación del resultado por el rival (v0.10.0)
 La página 17 es nueva (19 páginas). `capturas.mjs` usa `pantallasConfirmacion` (`portfolio/lib/comun.mjs`) y saca `confirmacion-inicio`, `confirmacion-hoja` y `confirmacion-disputa` con la app en modo demo (pendientes `mp1` y `mp2` del seed; la disputa se inyecta en el estado local).
+
+## Avisos en el móvil y compartir historia (v0.11.0)
+La página 18 es nueva (20 páginas; la comparativa pasa a la 19 y «Lo que viene» a la 20). `capturas.mjs` usa `pantallasAvisos` y `pantallasHistoria` (`portfolio/lib/comun.mjs`): `avisos-*.jpg`, `historia-hoja-*.jpg` y los PNG 1080x1920 descargados `historia-partido.png` / `historia-torneo.png` (modo demo).

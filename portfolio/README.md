@@ -53,3 +53,6 @@ Las capturas ponen `localStorage['palazo.version.vista']` = versión del `packag
 
 ## Confirmación del resultado (v0.10.0)
 `imagenes/confirmacion-pendientes.png` (Inicio con «Pendientes de confirmar») y `imagenes/confirmacion-no-es-correcto.png` (hoja de disputa), PNG 390x844 @3, con `pantallasConfirmacion` de `lib/comun.mjs` (app compilada en modo demo; la disputa se inyecta en el estado local). Los vídeos no se han regenerado en esta versión.
+
+## Avisos e historias (v0.11.0)
+`imagenes/historia-partido.png` y `imagenes/historia-torneo.png` (1080x1920, descargados de la app con `pantallasHistoria` de `lib/comun.mjs`; al partido demo se le inyecta cambio de nivel y duración) y `imagenes/avisos-movil-perfil.png` / `avisos-movil-inicio.png` (390x844 @2, `pantallasAvisos`). Salen de `node dossier/generar.mjs` (`dossier/capturas/`) con la app compilada en modo demo; los vídeos no se han regenerado.

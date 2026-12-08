@@ -149,3 +149,63 @@ export async function pantallasConfirmacion(browser, base, guardar, { viewport =
   await guardar('disputa', p)
   await ctx.close()
 }
+
+// v0.11.0: «Compartir historia». Con el partido demo más reciente (se le inyecta cambio de nivel y duración) y el primer torneo finalizado.
+// `guardar(nombre, página)` recibe pantallas (resumen, hoja-partido, torneo, hoja-torneo) y `guardarDescarga(nombre, descarga)` los PNG 1080x1920 (partido, torneo).
+export async function pantallasHistoria(browser, base, guardar, guardarDescarga, { viewport = { width: 390, height: 844 }, dsf = 2 } = {}) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: dsf, colorScheme: 'dark', serviceWorkers: 'block', hasTouch: true, acceptDownloads: true })
+  await ctx.addInitScript(SALTAR_INICIO)
+  await ctx.addInitScript(saltarNovedades())
+  const p = await ctx.newPage()
+  await entrarDemo(p, base)
+  const st = await p.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('padel-v1'))
+    const mios = s.matches.filter((m) => m.estado === 'finalizado' && m.confirmacion === 'confirmado' && m.tipo !== 'amistoso' && (m.parejaA.includes('me') || m.parejaB.includes('me')))
+    return { id: mios[0]?.id, torneos: s.torneos.filter((t) => t.estado === 'finalizado').map((t) => t.id) }
+  })
+  await p.evaluate((id) => {
+    const s = JSON.parse(localStorage.getItem('padel-v1')); const m = s.matches.find((x) => x.id === id)
+    m.cambioNivel = { me: 0.08 }; m.duracionMin = 74; localStorage.setItem('padel-v1', JSON.stringify(s))
+  }, st.id)
+  const hoja = async (pref, nombreDescarga) => {
+    const btn = p.getByRole('button', { name: 'Compartir historia' })
+    await btn.scrollIntoViewIfNeeded(); await p.waitForTimeout(300)
+    await guardar(pref, p)
+    await btn.click(); await p.waitForSelector('.imagen-historia'); await p.waitForTimeout(600)
+    await guardar('hoja-' + pref, p)
+    const dl = p.waitForEvent('download')
+    await p.getByRole('button', { name: 'Descargar' }).click()
+    await guardarDescarga(nombreDescarga, await dl)
+  }
+  await p.goto(base + '#/partido/' + st.id); await p.reload(); await p.waitForTimeout(1000)
+  await hoja('partido', 'partido')
+  for (const tid of st.torneos) {
+    await p.goto(base + '#/torneos/' + tid); await p.waitForTimeout(800)
+    if (await p.getByRole('button', { name: 'Compartir historia' }).count()) { await hoja('torneo', 'torneo'); break }
+  }
+  await ctx.close()
+}
+
+// v0.11.0: avisos en el móvil. guardar('inicio-invitacion'|'inicio-activado'|'perfil-on'|'perfil-ios', página). Notificaciones permitidas; el de iPhone sin instalar usa un user agent de iOS.
+export async function pantallasAvisos(browser, base, guardar, { viewport = { width: 390, height: 844 }, dsf = 2 } = {}) {
+  const abrir = async (extra = {}) => {
+    const ctx = await browser.newContext({ viewport, deviceScaleFactor: dsf, colorScheme: 'dark', serviceWorkers: 'block', hasTouch: true, ...extra })
+    await ctx.addInitScript(SALTAR_INICIO); await ctx.addInitScript(saltarNovedades())
+    const p = await ctx.newPage(); await entrarDemo(p, base)
+    return { ctx, p }
+  }
+  const perfil = async (p) => {
+    await p.goto(base + '#/perfil'); await p.waitForTimeout(800)
+    await p.locator('.avisos-movil').evaluate((e) => { e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -66) }); await p.waitForTimeout(300)
+  }
+  const a = await abrir({ permissions: ['notifications'] })
+  await a.p.locator('text=Pendientes de confirmar').waitFor({ timeout: 8000 })
+  await guardar('inicio-invitacion', a.p)
+  await a.p.getByRole('button', { name: 'Activar avisos' }).click(); await a.p.waitForTimeout(800)
+  await guardar('inicio-activado', a.p)
+  await perfil(a.p); await guardar('perfil-on', a.p)
+  await a.ctx.close()
+  const b = await abrir({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1' })
+  await perfil(b.p); await guardar('perfil-ios', b.p)
+  await b.ctx.close()
+}
