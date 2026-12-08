@@ -1,4 +1,5 @@
 import type { DetallePunto, Golpe, Lado, Match, TipoPunto } from '../data/types'
+import { cuenta } from './confirmacion'
 
 export const GOLPES: Golpe[] = ['remate', 'bandeja', 'vibora', 'volea', 'globo', 'dejada', 'salida', 'fondo', 'saque']
 export const TIPOS_PUNTO: TipoPunto[] = ['ganador', 'error']
@@ -111,7 +112,7 @@ export interface GolpesAgregados {
 export function golpesPorJugador(id: string, matches: Match[]): GolpesAgregados {
   const a: GolpesAgregados = { partidos: 0, ganadores: 0, errores: 0, porGolpe: vacioPorGolpe(), golpeEstrella: null, puntosPareja: 0, pctGanadores: 0 }
   for (const m of matches) {
-    if (m.estado !== 'finalizado' || !tieneDetalle(m) || !ladoDeJugador(m, id)) continue
+    if (m.estado !== 'finalizado' || !cuenta(m) || !tieneDetalle(m) || !ladoDeJugador(m, id)) continue
     const j = golpesDePartido(m)[id]
     a.partidos++
     a.ganadores += j.ganadores

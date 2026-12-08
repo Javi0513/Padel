@@ -101,7 +101,7 @@ export function EmitirPartido() {
   const terminar = () => {
     em.parar()
     finalizarDirecto(m.id)
-    toast(estado.ganador ? (m.tipo === 'amistoso' ? 'Amistoso guardado (el nivel no cambia)' : 'Partido guardado y niveles actualizados') : 'Partido cerrado')
+    toast(estado.ganador ? (m.tipo === 'amistoso' ? 'Amistoso guardado (el nivel no cambia)' : 'Partido guardado. Tu nivel cambiará cuando la otra pareja confirme el resultado') : 'Partido cerrado')
     nav(`/partido/${m.id}`, { replace: true })
   }
   /** Con grabación en marcha o sin guardar: se para, se guarda si el usuario quiere y se termina el partido. */

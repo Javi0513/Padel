@@ -32,6 +32,13 @@ export type TipoPartido = 'amistoso' | 'competitivo'
 
 export type EstadoPartido = 'programado' | 'en_directo' | 'finalizado'
 
+/**
+ * Confirmación del resultado por la pareja rival (solo partidos competitivos finalizados):
+ * pendiente -> confirmado (cambia el nivel) | disputado -> (corregir: pendiente | anular: anulado).
+ * Sin valor (datos antiguos), amistosos y simulados = 'confirmado'. Ver lib/confirmacion.ts.
+ */
+export type EstadoConfirmacion = 'pendiente' | 'confirmado' | 'disputado' | 'anulado'
+
 export type Golpe = 'remate' | 'bandeja' | 'vibora' | 'volea' | 'globo' | 'dejada' | 'salida' | 'fondo' | 'saque'
 export type TipoPunto = 'ganador' | 'error'
 
@@ -62,6 +69,20 @@ export interface Match {
   cambioNivel?: Record<string, number>
   /** Votos de MVP: id del votante -> id del jugador votado */
   votosMvp?: Record<string, string>
+  /** Estado de confirmación del resultado (ausente = confirmado) */
+  confirmacion?: EstadoConfirmacion
+  /** Jugador que registró el resultado: la pareja rival suya es la que confirma */
+  registradoPor?: string
+  /** Quien confirmó; ausente en un partido confirmado = confirmación automática a las 72 h */
+  confirmadoPor?: string
+  confirmadoEn?: string
+  /** Motivo (opcional, máx. 140) y autor de la disputa */
+  disputaMotivo?: string
+  disputadoPor?: string
+  /** Sube 1 cada vez que quien registró corrige el resultado (empieza en 1) */
+  versionResultado?: number
+  /** Desde cuándo espera confirmación (se reinicia al corregir): de aquí salen las 72 h */
+  pendienteDesde?: string
 }
 
 export interface OpenMatch {
@@ -257,7 +278,7 @@ export interface EstadoOnboarding {
   celebrado?: boolean
 }
 
-export const VERSION_ESQUEMA = 5
+export const VERSION_ESQUEMA = 6
 
 export interface AppState {
   /** Versión del esquema guardado (ver migrarEstado) */

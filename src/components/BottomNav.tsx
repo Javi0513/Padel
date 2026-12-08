@@ -1,4 +1,7 @@
 import { NavLink } from 'react-router-dom'
+import { cuentaActual, useAuth } from '../data/authStore'
+import { useStore } from '../data/store'
+import { porConfirmar } from '../lib/confirmacion'
 import { FirmaAutor } from './FirmaAutor'
 import { Icono } from './Icono'
 import { Logo, Marca } from './Marca'
@@ -12,6 +15,9 @@ const ITEMS = [
 ]
 
 export function BottomNav() {
+  const { matches } = useStore()
+  const id = cuentaActual(useAuth())?.playerId
+  const pendientes = id ? porConfirmar(matches, id).length : 0
   return (
     <nav className="bottom-nav" aria-label="Navegación principal">
       <div className="nav-marca"><Logo size={40} /><Marca /></div>
@@ -20,6 +26,7 @@ export function BottomNav() {
           <NavLink key={i.to} to={i.to} end={i.end} className={({ isActive }) => (isActive ? 'activa' : '')}>
             <Icono n={i.icono} />
             <span>{i.label}</span>
+            {i.to === '/' && pendientes > 0 && <b className="nav-badge" aria-label={`${pendientes} ${pendientes === 1 ? 'resultado' : 'resultados'} por confirmar`}>{pendientes}</b>}
           </NavLink>
         ))}
       </div>

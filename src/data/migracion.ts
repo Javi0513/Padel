@@ -5,6 +5,11 @@ import { FORMATOS, configSocialPorDefecto, esFormatoSocial } from '../lib/format
 import { configAbiertoValida, esFormatoGrupos } from '../lib/torneoAbierto'
 import { VERSION_ESQUEMA, type AppState, type Match, type Tournament } from './types'
 
+/** v6: los partidos finalizados anteriores a la confirmación quedan «confirmados» (conservan su cambio de nivel). */
+function migrarPartido(m: Match): Match {
+  return m.estado === 'finalizado' && !m.confirmacion ? { ...m, confirmacion: 'confirmado' } : m
+}
+
 function migrarTorneo(t: Tournament): Tournament {
   const formato = FORMATOS.includes(t.formato) ? t.formato : 'liguilla'
   if (esFormatoGrupos(formato)) return { ...t, formato, configAbierto: configAbiertoValida(t.configAbierto) }
@@ -28,6 +33,8 @@ function migrarTorneo(t: Tournament): Tournament {
  * v5: torneos de parejas con opciones (`opciones`: categoría, reglas de partido, tercer puesto, pistas/horario) y los formatos nuevos
  *     Abierto y Grupos + cuadro final (`configAbierto`, `grupos`, `cuadroFinal`, `semillasFinal`) y Eliminatoria con consolación (`consolacion`).
  *     Todo es opcional: los torneos anteriores no cambian; a los de grupos se les completan los ajustes que falten.
+ * v6: confirmación del resultado por la pareja rival: los partidos tienen `confirmacion` (pendiente/confirmado/disputado/anulado), `registradoPor`,
+ *     `pendienteDesde`, etc. Los finalizados anteriores pasan a 'confirmado'; el nivel ya aplicado no se recalcula.
  * Devuelve null si el contenido no es un estado reconocible.
  */
 export function migrarEstado(raw: unknown, ahora = Date.now()): AppState | null {
@@ -45,7 +52,7 @@ export function migrarEstado(raw: unknown, ahora = Date.now()): AppState | null 
       franjas: Array.isArray(p.franjas) ? p.franjas : franjasDesdeTexto(p.disponibilidad ?? ''),
       fiabilidad: typeof p.fiabilidad === 'number' ? p.fiabilidad : fiabilidadJugador(p.id, o.matches as Match[]),
     })),
-    matches: o.matches,
+    matches: o.matches.map(migrarPartido),
     abiertos: Array.isArray(o.abiertos) ? o.abiertos : [],
     torneos: Array.isArray(o.torneos) ? o.torneos.map(migrarTorneo) : [],
     ligas: Array.isArray(o.ligas) ? o.ligas : [],

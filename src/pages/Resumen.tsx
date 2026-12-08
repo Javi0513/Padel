@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Avatar } from '../components/Avatar'
 import { Cabecera, HojaConfirmar, Vacio } from '../components/Comunes'
+import { AccionesResultado, ChipEstado } from '../components/Confirmacion'
 import { EtiquetaTipo } from '../components/SelectorTipo'
 import { Tarjeta } from '../components/Tarjeta'
 import { TarjetaCompartir } from '../components/TarjetaCompartir'
@@ -10,6 +11,7 @@ import { votarMvp } from '../data/acciones'
 import { useStore } from '../data/store'
 import type { Match, Player } from '../data/types'
 import { useEliminar, useYo } from '../hooks'
+import { estadoDe, esRival, registro, textoPlazo } from '../lib/confirmacion'
 import { mvpDe } from '../lib/estadisticas'
 import { fechaLarga, nombreAbreviado } from '../lib/formato'
 import { distribucionGolpes, ETIQUETA_GOLPE, golpesDePartido, tieneDetalle } from '../lib/golpes'
@@ -44,6 +46,8 @@ function ResumenPartido({ m, players }: { m: Match; players: Player[] }) {
   const maxBarra = Math.max(1, ...dist.map((d) => d.ganadores + d.errores))
   const nombreA = m.parejaA.map(nom).join(' / ')
   const nombreB = m.parejaB.map(nom).join(' / ')
+  const estado = estadoDe(m)
+  const nombreRegistrador = m.registradoPor ? nom(m.registradoPor) : ''
   const cambios = m.cambioNivel ? ids.filter((i) => m.cambioNivel![i] !== undefined) : []
 
   return (
@@ -55,6 +59,7 @@ function ResumenPartido({ m, players }: { m: Match; players: Player[] }) {
             <small>{fechaLarga(m.fecha)}{m.club ? ` · ${m.club}` : ''}</small>
             <span className="fila-botones" style={{ gap: 6, flexWrap: 'nowrap' }}>
               <EtiquetaTipo tipo={m.tipo} />
+              <ChipEstado m={m} />
               {m.duracionMin && <span className="etiqueta">{m.duracionMin} min</span>}
             </span>
           </div>
@@ -67,6 +72,35 @@ function ResumenPartido({ m, players }: { m: Match; players: Player[] }) {
             </div>
           ))}
         </Tarjeta>
+
+        {estado === 'pendiente' && (
+          <Tarjeta className="confirmacion" titulo="Pendiente de confirmar">
+            <div className="card-estado-resultado">
+              {esRival(m, yo.id) ? (
+                <small>{nombreRegistrador} registró este resultado. Si es correcto, confírmalo; si no, díselo con «No es correcto». Si nadie responde, se confirma solo en {textoPlazo(m)}.</small>
+              ) : registro(m, yo.id) ? (
+                <small>Tu nivel cambiará cuando la otra pareja confirme el resultado. Si nadie responde, se confirma solo en {textoPlazo(m)}.</small>
+              ) : (
+                <small>El nivel de los cuatro cambiará cuando la pareja rival de quien lo registró confirme el resultado (o en {textoPlazo(m)}).</small>
+              )}
+              <AccionesResultado m={m} registrador="siempre" />
+            </div>
+          </Tarjeta>
+        )}
+        {estado === 'disputado' && (
+          <Tarjeta className="confirmacion" titulo="Resultado en disputa">
+            <div className="card-estado-resultado">
+              <p className="aviso-disputa" role="status">
+                {nom(m.disputadoPor ?? '')} dice que el resultado no es correcto{m.disputaMotivo ? `: «${m.disputaMotivo}».` : '.'} El nivel no cambia hasta que se aclare.
+              </p>
+              {registro(m, yo.id) ? <AccionesResultado m={m} registrador="siempre" /> : <small>{nombreRegistrador} puede corregirlo o anularlo.</small>}
+              {esRival(m, yo.id) && !registro(m, yo.id) && <small>Si te equivocaste al disputarlo, también puedes confirmarlo.</small>}
+            </div>
+          </Tarjeta>
+        )}
+        {estado === 'anulado' && (
+          <Tarjeta titulo="Partido anulado"><small>Este resultado se anuló: no cuenta para el nivel ni las estadísticas.</small></Tarjeta>
+        )}
 
         <Tarjeta titulo="MVP del partido">
           {mvp && <div className="fila-sep"><span className="insignia-mvp" aria-label="MVP">MVP</span><strong>{nom(mvp)}</strong></div>}
@@ -100,7 +134,7 @@ function ResumenPartido({ m, players }: { m: Match; players: Player[] }) {
 
         {m.tipo === 'amistoso' && (
           <Tarjeta titulo="Partido amistoso">
-            <small>Los partidos amistosos no cambian el nivel ni la fiabilidad de los jugadores.</small>
+            <small>Los partidos amistosos no cambian el nivel ni la fiabilidad de los jugadores y no necesitan confirmación.</small>
           </Tarjeta>
         )}
 

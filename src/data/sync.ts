@@ -10,12 +10,12 @@ import { modoRemoto, supabase } from '../lib/supabase'
 import { avisar } from './avisos'
 import { aplicarSesionRemota, marcarRemoto } from './authStore'
 import {
-  apuntarseRemoto, cancelarSolicitudRemoto, cargarTodo, crearAbiertoRemoto, crearTorneoRemoto, empujarTorneoRemoto,
+  anularPartidoRemoto, apuntarseRemoto, cancelarSolicitudRemoto, cargarTodo, confirmarPartidoRemoto, confirmarVencidosRemoto, corregirPartidoRemoto, disputarPartidoRemoto, crearAbiertoRemoto, crearTorneoRemoto, empujarTorneoRemoto,
   fijarNivelInicial, guardarPerfil, inscribirRemoto, marcarEliminado, playerAParche, quitarInscritoRemoto,
   purgarPapeleraRemota, registrarPartidoRemoto, resolverRemoto, salirRemoto, solicitarRemoto, votarMvpRemoto, type DatosRemotos,
 } from './remoto'
 import { estadoVacio, getState, setState } from './store'
-import type { Match, OpenMatch, Player, Tournament } from './types'
+import type { Lado, Match, OpenMatch, Player, SetScore, Tournament } from './types'
 
 export type Op =
   | { t: 'perfil'; id: string; parche: Record<string, unknown> }
@@ -28,6 +28,10 @@ export type Op =
   | { t: 'abierto.resolver'; id: string; jugador: string; aceptar: boolean }
   | { t: 'eliminado'; tipo: 'abierto' | 'partido' | 'torneo'; id: string; eliminado: boolean }
   | { t: 'partido.registrar'; partido: Match }
+  | { t: 'partido.confirmar'; id: string }
+  | { t: 'partido.disputar'; id: string; motivo: string }
+  | { t: 'partido.corregir'; id: string; sets: SetScore[]; ganador: Lado }
+  | { t: 'partido.anular'; id: string }
   | { t: 'partido.mvp'; id: string; jugador: string }
   | { t: 'torneo.crear'; torneo: Tournament }
   | { t: 'torneo.inscribir'; id: string; jugador: string; companero: string | null }
@@ -85,6 +89,10 @@ export async function ejecutar(op: Op): Promise<void> {
     case 'eliminado':
       return marcarEliminado(op.tipo === 'abierto' ? 'open_matches' : op.tipo === 'partido' ? 'matches' : 'tournaments', op.id, op.eliminado)
     case 'partido.registrar': return registrarPartidoRemoto(op.partido)
+    case 'partido.confirmar': return confirmarPartidoRemoto(op.id)
+    case 'partido.disputar': return disputarPartidoRemoto(op.id, op.motivo)
+    case 'partido.corregir': return corregirPartidoRemoto(op.id, op.sets, op.ganador)
+    case 'partido.anular': return anularPartidoRemoto(op.id)
     case 'partido.mvp': return votarMvpRemoto(op.id, op.jugador)
     case 'torneo.crear': return crearTorneoRemoto(op.torneo)
     case 'torneo.inscribir': return inscribirRemoto(op.id, op.jugador, op.companero)
@@ -177,6 +185,8 @@ export function aplicarRemoto(d: DatosRemotos) {
 }
 
 let refrescando: Promise<void> | null = null
+let ultimoVencidos = 0
+const INTERVALO_VENCIDOS_MS = 60000
 
 /** Trae el estado remoto a la caché. Devuelve false si falla (se sigue con la caché). */
 export async function refrescar(): Promise<boolean> {
@@ -189,6 +199,11 @@ export async function refrescar(): Promise<boolean> {
   let ok = true
   refrescando = (async () => {
     try {
+      // Confirma en el servidor los resultados pendientes con más de 72 h (como mucho una vez por minuto; si falla, no importa).
+      if (Date.now() - ultimoVencidos > INTERVALO_VENCIDOS_MS) {
+        ultimoVencidos = Date.now()
+        await confirmarVencidosRemoto().catch(() => 0)
+      }
       aplicarRemoto(await cargarTodo())
     } catch (e) {
       ok = false
@@ -225,6 +240,7 @@ function cancelarRealtime() {
 async function alCambiarSesion(user: { id: string; email?: string; created_at?: string } | null) {
   if (!user) {
     usuarioId = null
+    ultimoVencidos = 0
     cancelarRealtime()
     outbox = []
     guardarOutbox()

@@ -51,7 +51,7 @@ export function JugarEmparejar() {
       tipo,
     })
     setRegistrando(false)
-    toast(tipo === 'competitivo' ? 'Resultado registrado y niveles actualizados' : 'Amistoso registrado (el nivel no cambia)')
+    toast(tipo === 'competitivo' ? 'Resultado registrado. Tu nivel cambiará cuando la otra pareja confirme el resultado' : 'Amistoso registrado (el nivel no cambia)', { ms: 4500 })
     nav(`/partido/${partido.id}`)
   }
 

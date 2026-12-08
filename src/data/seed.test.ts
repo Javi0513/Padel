@@ -19,8 +19,12 @@ describe('seed', () => {
     }
     expect(new Set(s.players.map((p) => Math.floor(p.nivel))).size).toBeGreaterThanOrEqual(4)
   })
-  it('60 partidos finalizados, 6 abiertos, torneos y liga', () => {
-    expect(s.matches.filter((m) => m.estado === 'finalizado')).toHaveLength(60)
+  it('60 partidos confirmados (+ 2 pendientes de que confirme la demo), 6 abiertos, torneos y liga', () => {
+    expect(s.matches.filter((m) => m.estado === 'finalizado' && m.confirmacion === 'confirmado')).toHaveLength(60)
+    const pend = s.matches.filter((m) => m.confirmacion === 'pendiente')
+    expect(pend).toHaveLength(2)
+    // Le toca confirmar a la demo: la registró otro jugador de la pareja contraria
+    for (const m of pend) { expect(m.parejaB).toContain('me'); expect(m.parejaA).toContain(m.registradoPor) }
     expect(s.matches.filter((m) => m.estado === 'en_directo')).toHaveLength(2)
     expect(s.abiertos).toHaveLength(6)
     expect(s.torneos.map((t) => t.estado).sort()).toEqual(['en_curso', 'en_curso', 'finalizado', 'inscripcion'])

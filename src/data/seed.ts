@@ -153,6 +153,7 @@ function crearPartidos(rng: Rng, jugadores: Player[], ahora: number): Match[] {
       sets: generarSets(rng, ganador, Math.abs(pA - 0.5) < 0.2),
       ganador,
       estado: 'finalizado',
+      confirmacion: 'confirmado',
       // Algunos amistosos para variar; el resto (y los datos antiguos) son competitivos
       ...(i % 8 === 5 ? { tipo: 'amistoso' as const } : {}),
       club: club.nombre,
@@ -360,11 +361,27 @@ function crearDirecto(rng: Rng, jugadores: Player[], ahora: number): Match[] {
   ]
 }
 
+/**
+ * Resultados registrados por otros jugadores que le toca confirmar a la cuenta demo (se ven en «Pendientes de confirmar»).
+ * Son recientes y no cambian niveles hasta que se confirmen. No consumen el generador aleatorio.
+ */
+function crearPendientesDemo(jugadores: Player[], ahora: number): Match[] {
+  const hay = (...ids: string[]) => ids.every((i) => jugadores.some((p) => p.id === i))
+  const pend = (id: string, registrador: string, A: [string, string], B: [string, string], sets: SetScore[], ganador: Lado, horas: number, club: string): Match => ({
+    id, fecha: iso(ahora - (horas + 1) * 3600000), parejaA: A, parejaB: B, sets, ganador, estado: 'finalizado', tipo: 'competitivo',
+    club, pista: 'Pista 3', confirmacion: 'pendiente', registradoPor: registrador, versionResultado: 1, pendienteDesde: iso(ahora - horas * 3600000),
+  })
+  const out: Match[] = []
+  if (hay('p4', 'p7', 'p3')) out.push(pend('mp1', 'p4', ['p4', 'p7'], [DEMO_ID, 'p3'], [[6, 3], [6, 4]], 'A', 6, CLUBES[0].nombre))
+  if (hay('p5', 'p9', 'p2')) out.push(pend('mp2', 'p5', ['p5', 'p9'], [DEMO_ID, 'p2'], [[7, 5], [4, 6], [6, 4]], 'A', 30, CLUBES[1].nombre))
+  return out
+}
+
 /** Estado inicial determinista (dada la misma fecha de referencia). */
 export function generarSeed(ahora: number = Date.now(), semilla = 20260101): AppState {
   const rng = crearRng(semilla)
   const players = crearJugadores(rng, ahora)
-  const matches = [...crearPartidos(rng, players, ahora), ...crearDirecto(rng, players, ahora)]
+  const matches = [...crearPartidos(rng, players, ahora), ...crearDirecto(rng, players, ahora), ...crearPendientesDemo(players, ahora)]
   const abiertos = crearAbiertos(rng, players, ahora)
   // La demo ya está apuntada a uno de los partidos abiertos (el último)
   const ultimo = abiertos[abiertos.length - 1]

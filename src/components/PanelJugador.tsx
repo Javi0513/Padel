@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Estadistica, HojaConfirmar, Racha } from './Comunes'
+import { ChipEstado } from './Confirmacion'
 import { Icono } from './Icono'
 import { GraficoLinea } from './GraficoLinea'
 import { Tarjeta } from './Tarjeta'
 import { useStore } from '../data/store'
 import { useEliminar, useYo } from '../hooks'
+import { estadoDe } from '../lib/confirmacion'
 import { estadisticasJugador, mvpDe, resultadosDeJugador } from '../lib/estadisticas'
 import { ETIQUETA_GOLPE, golpesPorJugador } from '../lib/golpes'
 import { fechaCorta, nombrePareja, pct, textoSets } from '../lib/formato'
@@ -19,7 +21,7 @@ export function PanelJugador({ player, historial = 8 }: { player: Player; histor
   const e = estadisticasJugador(player, matches)
   const gp = golpesPorJugador(player.id, matches)
   const nom = (id: string) => players.find((p) => p.id === id)?.nombre ?? '—'
-  const res = resultadosDeJugador(player.id, matches).slice(-historial).reverse()
+  const res = resultadosDeJugador(player.id, matches, true).slice(-historial).reverse()
   return (
     <>
       <Tarjeta titulo="Evolución del nivel">
@@ -63,6 +65,7 @@ export function PanelJugador({ player, historial = 8 }: { player: Player; histor
                 <span className="fila-texto">
                   <strong>con {nom(r.companero).split(' ')[0]}{mvpDe(r.match) === player.id && <span className="insignia-mvp peq" aria-label="MVP">MVP</span>}</strong>
                   <small>{fechaCorta(r.match.fecha)}{r.match.tipo === 'amistoso' ? ' · Amistoso' : ''} · vs {nombrePareja(r.rivales, players)}</small>
+                  {estadoDe(r.match) !== 'confirmado' && <span><ChipEstado m={r.match} /></span>}
                 </span>
                 <small>{textoSets(r.match.sets.map(([a, b]) => (r.match.parejaA.includes(player.id) ? [a, b] : [b, a])))}</small>
               </Link>

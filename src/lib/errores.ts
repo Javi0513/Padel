@@ -28,6 +28,12 @@ const POR_CODIGO: Record<string, string> = {
   fecha_futura: 'La fecha del partido no puede estar en el futuro.',
   jugadores_repetidos: 'Los cuatro jugadores deben ser distintos.',
   jugador_inexistente: 'Alguno de los jugadores ya no existe.',
+  no_es_rival: 'Solo la pareja rival de quien registró el resultado puede confirmarlo o disputarlo.',
+  no_registrador: 'Solo quien registró el resultado puede corregirlo o anularlo.',
+  estado_invalido: 'El resultado ya no está en un estado que permita esa acción.',
+  motivo_largo: 'El motivo es demasiado largo (máximo 140 caracteres).',
+  ganador_invalido: 'El resultado no tiene un ganador válido.',
+  sets_invalidos: 'El resultado no es válido.',
 }
 
 /** Mensaje para mostrar al usuario ante un error de datos. */

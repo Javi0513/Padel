@@ -80,7 +80,24 @@ describe('partidos', () => {
       id: 'm1', fecha: 'f', a1: 'a', a2: 'b', b1: 'c', b2: 'd', sets: [[6, 4]], ganador: 'B', tipo: 'amistoso', club: null, pista: null,
       competicion_id: null, duracion_min: null, cambio_nivel: { a: -0.2 }, golpes: null, votos_mvp: { a: 'c' },
     })
-    expect(r).toEqual({ id: 'm1', fecha: 'f', parejaA: ['a', 'b'], parejaB: ['c', 'd'], sets: [[6, 4]], ganador: 'B', estado: 'finalizado', tipo: 'amistoso', cambioNivel: { a: -0.2 }, votosMvp: { a: 'c' } })
+    expect(r).toEqual({ id: 'm1', fecha: 'f', parejaA: ['a', 'b'], parejaB: ['c', 'd'], sets: [[6, 4]], ganador: 'B', estado: 'finalizado', tipo: 'amistoso', cambioNivel: { a: -0.2 }, votosMvp: { a: 'c' }, confirmacion: 'confirmado' })
+  })
+  it('partidoDesdeFila mapea el estado de confirmación y sus campos', () => {
+    const base = {
+      id: 'm1', fecha: 'f', a1: 'a', a2: 'b', b1: 'c', b2: 'd', sets: [[6, 4]] as [number, number][], ganador: 'A', tipo: 'competitivo', club: null, pista: null,
+      competicion_id: null, duracion_min: null, cambio_nivel: {}, golpes: null, votos_mvp: null,
+    }
+    const p = partidoDesdeFila({ ...base, estado: 'pendiente', registrado_por: 'a', pendiente_desde: 'p', version_resultado: 2 })
+    expect(p).toMatchObject({ confirmacion: 'pendiente', registradoPor: 'a', pendienteDesde: 'p', versionResultado: 2 })
+    const d = partidoDesdeFila({ ...base, estado: 'disputado', registrado_por: 'a', disputa_motivo: 'no fue así', disputado_por: 'c' })
+    expect(d).toMatchObject({ confirmacion: 'disputado', disputaMotivo: 'no fue así', disputadoPor: 'c' })
+    const c = partidoDesdeFila({ ...base, estado: 'confirmado', confirmado_por: null, confirmado_en: 'e' })
+    expect(c.confirmacion).toBe('confirmado')
+    expect(c.confirmadoPor).toBeUndefined()
+    expect(c.confirmadoEn).toBe('e')
+    // Servidor sin la migración 0003 o valor desconocido: confirmado
+    expect(partidoDesdeFila({ ...base, estado: 'raro' }).confirmacion).toBe('confirmado')
+    expect(partidoDesdeFila(base).confirmacion).toBe('confirmado')
   })
 })
 

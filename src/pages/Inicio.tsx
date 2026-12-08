@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { EstadoVacio, Racha } from '../components/Comunes'
 import { CabeceraMarca } from '../components/CabeceraMarca'
 import { PrimerosPasos } from '../components/PrimerosPasos'
+import { TarjetasConfirmacion } from '../components/Confirmacion'
 import { Tarjeta } from '../components/Tarjeta'
 import { Avatar } from '../components/Avatar'
 import { Icono } from '../components/Icono'
@@ -39,6 +40,7 @@ export function Inicio() {
           <small>Bienvenido de nuevo</small>
           <h1>Hola, <span className="cromo">{yo.nombre.split(' ')[0]}</span></h1>
         </section>
+        <TarjetasConfirmacion />
         <PrimerosPasos />
         {!liga && (
           <Tarjeta className="hero" titulo="Tu temporada empieza aquí">

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { avanzarSimulados, eliminar, marcarHito, restaurarDePapelera } from './data/acciones'
+import { avanzarSimulados, confirmarVencidosLocal, eliminar, marcarHito, restaurarDePapelera, simularRivalesConfirman } from './data/acciones'
 import { useToast } from './components/Toast'
 import type { TipoPapelera } from './data/types'
 import type { Coord } from './lib/distancia'
@@ -66,4 +66,17 @@ export function useEliminar() {
       accion: { texto: 'Deshacer', onClick: () => { restaurarDePapelera(`${tipo}:${id}`); toast('Restaurado') } },
     })
   }, [toast])
+}
+
+/**
+ * Modo local/demo: confirma los pendientes vencidos (72 h) y simula que la pareja rival demo confirma a los ~5 s.
+ * Con servidor no hace nada (confirmar_vencidos se llama en sync.ts y los rivales son personas reales).
+ */
+export function useConfirmacionLocal(ms = 1000) {
+  useEffect(() => {
+    const tick = () => { confirmarVencidosLocal(); simularRivalesConfirman() }
+    tick()
+    const t = setInterval(tick, ms)
+    return () => clearInterval(t)
+  }, [ms])
 }

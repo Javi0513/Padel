@@ -6,6 +6,7 @@ import { modoRemoto } from './lib/supabase'
 import { NuevaPassword } from './pages/NuevaPassword'
 import { programarRefresco } from './data/sync'
 import { useStore } from './data/store'
+import { useConfirmacionLocal } from './hooks'
 import { Bienvenida } from './pages/Bienvenida'
 import { Entrar } from './pages/Entrar'
 import { Registro } from './pages/Registro'
@@ -34,6 +35,7 @@ export function App() {
   const sesion = cuentaActual(auth)
   const remoto = useRemoto()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  useConfirmacionLocal()
 
   if (modoRemoto) {
     if (!remoto.listo) return <div className="app sin-nav"><main><p className="aviso" role="status">Cargando…</p></main></div>

@@ -13,6 +13,16 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    version: '0.10.0',
+    fecha: '2026-12-08',
+    titulo: 'Resultados confirmados',
+    puntos: [
+      'Ahora el rival confirma los partidos competitivos antes de que cambie el nivel.',
+      'Si no responde en 72 h, el resultado se confirma solo.',
+      'Puedes avisar si un resultado no es correcto, y quien lo registró lo corrige o lo anula.',
+    ],
+  },
+  {
     version: '0.9.2',
     fecha: '2026-12-07',
     titulo: 'Novedades al actualizar',

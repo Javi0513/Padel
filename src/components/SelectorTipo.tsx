@@ -12,7 +12,7 @@ export function SelectorTipo({ valor, onChange }: { valor: TipoPartido; onChange
           </button>
         ))}
       </div>
-      <small>{valor === 'competitivo' ? 'Cambia el nivel y la fiabilidad de los jugadores.' : 'No cambia el nivel ni la fiabilidad.'}</small>
+      <small>{valor === 'competitivo' ? 'Cambia el nivel y la fiabilidad cuando la otra pareja confirma el resultado.' : 'No cambia el nivel ni la fiabilidad.'}</small>
     </div>
   )
 }

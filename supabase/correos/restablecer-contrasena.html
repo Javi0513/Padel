@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="supported-color-schemes" content="dark">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <title>Restablece tu contraseña de Palazo</title>
+</head>
+<body style="margin:0;padding:0;background-color:#080b08;">
+  <!-- Texto de vista previa (se ve en la bandeja de entrada, no dentro del correo) -->
+  <div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">Elige una contraseña nueva para tu cuenta de Palazo.</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#080b08" style="background-color:#080b08;">
+    <tr>
+      <td align="center" style="padding:32px 12px;">
+        <!--[if mso]><table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+        <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;">
+          <!-- Logo -->
+          <tr>
+            <td align="center" style="padding:8px 0 28px 0;">
+              <span style="font-family:'Arial Black', 'Helvetica Neue', Impact, Arial, sans-serif;font-size:40px;line-height:44px;font-weight:900;font-style:italic;letter-spacing:6px;color:#A6F800;text-shadow:0 0 14px rgba(166,248,0,0.45);">PALAZO</span>
+              <div style="font-family:'Segoe UI', Helvetica, Arial, sans-serif;font-size:11px;line-height:16px;letter-spacing:3px;color:#7a8086;text-transform:uppercase;padding-top:4px;">Pádel con nivel</div>
+            </td>
+          </tr>
+          <!-- Tarjeta -->
+          <tr>
+            <td bgcolor="#0d110d" style="background-color:#0d110d;border:1px solid #243016;border-radius:20px;padding:40px 36px;">
+              <h1 style="margin:0 0 18px 0;font-family:'Segoe UI', Helvetica, Arial, sans-serif;font-size:26px;line-height:32px;font-weight:800;color:#eef2ee;text-align:center;">Restablece tu contraseña</h1>
+              <p style="margin:0 0 14px 0;font-family:'Segoe UI', Helvetica, Arial, sans-serif;font-size:16px;line-height:25px;color:#b9c4b5;text-align:center;">Hemos recibido una petición para cambiar la contraseña de tu cuenta.</p>
+              <p style="margin:0 0 14px 0;font-family:'Segoe UI', Helvetica, Arial, sans-serif;font-size:16px;line-height:25px;color:#b9c4b5;text-align:center;">Pulsa el botón para elegir una nueva. El enlace caduca pronto y solo sirve una vez.</p>
+              <div style="height:14px;line-height:14px;font-size:14px;">&nbsp;</div>
+
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;">
+                <tr>
+                  <td align="center" bgcolor="#A6F800" style="border-radius:14px;background-color:#A6F800;">
+                    <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;padding:18px 40px;font-family:'Segoe UI', Helvetica, Arial, sans-serif;font-size:18px;line-height:20px;font-weight:800;color:#050605;text-decoration:none;border-radius:14px;">Elegir nueva contraseña</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:28px 0 6px 0;font-family:'Segoe UI', Helvetica, Arial, sans-serif;font-size:13px;line-height:20px;color:#8c968c;">Si el botón no funciona, copia y pega este enlace en tu navegador:</p>
+              <p style="margin:0;font-family:'Segoe UI', Helvetica, Arial, sans-serif;font-size:13px;line-height:20px;word-break:break-all;"><a href="{{ .ConfirmationURL }}" target="_blank" style="color:#A6F800;text-decoration:underline;">{{ .ConfirmationURL }}</a></p>
+            </td>
+          </tr>
+          <!-- Pie -->
+          <tr>
+            <td align="center" style="padding:26px 20px 8px 20px;">
+              <p style="margin:0 0 10px 0;font-family:'Segoe UI', Helvetica, Arial, sans-serif;font-size:12px;line-height:19px;color:#7a8086;">Recibes este correo porque se pidió restablecer la contraseña de la cuenta {{ .Email }} en <a href="{{ .SiteURL }}" target="_blank" style="color:#9ba39b;text-decoration:underline;">Palazo</a>. Si no has sido tú, ignóralo: tu contraseña actual sigue funcionando.</p>
+              <p style="margin:0;font-family:'Segoe UI', Helvetica, Arial, sans-serif;font-size:12px;line-height:19px;color:#5c6370;">Palazo, by <span style="color:#A6F800;">JaviAI</span></p>
+            </td>
+          </tr>
+        </table>
+        <!--[if mso]></td></tr></table><![endif]-->
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

@@ -1,4 +1,5 @@
 import { esReal, type Match, type Player } from '../data/types'
+import { cuenta as confirmado } from './confirmacion'
 import { FIABILIDAD_MIN_RANKING } from './fiabilidad'
 import { redondear2 } from './nivel'
 
@@ -9,11 +10,11 @@ export const PARTIDOS_CLUB = 2
 
 const norm = (s: string) => s.trim().toLowerCase()
 
-/** Clubes donde el jugador ha jugado al menos `min` partidos finalizados. */
+/** Clubes donde el jugador ha jugado al menos `min` partidos finalizados y confirmados. */
 export function clubesDeJugador(id: string, matches: Match[], min = PARTIDOS_CLUB): string[] {
   const cuenta = new Map<string, number>()
   for (const m of matches) {
-    if (m.estado !== 'finalizado' || !m.club) continue
+    if (m.estado !== 'finalizado' || !m.club || !confirmado(m)) continue
     if (!m.parejaA.includes(id) && !m.parejaB.includes(id)) continue
     cuenta.set(m.club, (cuenta.get(m.club) ?? 0) + 1)
   }

@@ -1,4 +1,5 @@
 import { ELIMINADO_ID, esReal, type Match, type Player } from '../data/types'
+import { cuenta } from './confirmacion'
 
 export interface ResultadoJugador {
   match: Match
@@ -45,12 +46,16 @@ export function mvpDe(m: Pick<Match, 'parejaA' | 'parejaB' | 'votosMvp'>): strin
   return mejor
 }
 
-const finalizado = (m: Match) => m.estado === 'finalizado' && m.ganador !== null
+/** Cuenta para estadísticas: finalizado, con ganador y confirmado (los amistosos nacen confirmados; pendientes, en disputa y anulados no cuentan). */
+const finalizado = (m: Match) => m.estado === 'finalizado' && m.ganador !== null && cuenta(m)
 
-/** Resultados de un jugador, de más antiguo a más reciente. */
-export function resultadosDeJugador(id: string, matches: Match[]): ResultadoJugador[] {
+/**
+ * Resultados de un jugador, de más antiguo a más reciente. Por defecto solo los confirmados;
+ * con `incluirNoConfirmados` también pendientes, en disputa y anulados (para el historial, con su chip de estado).
+ */
+export function resultadosDeJugador(id: string, matches: Match[], incluirNoConfirmados = false): ResultadoJugador[] {
   return matches
-    .filter(finalizado)
+    .filter((m) => (incluirNoConfirmados ? m.estado === 'finalizado' && m.ganador !== null : finalizado(m)))
     .filter((m) => m.parejaA.includes(id) || m.parejaB.includes(id))
     .sort((a, b) => a.fecha.localeCompare(b.fecha))
     .map((m) => {

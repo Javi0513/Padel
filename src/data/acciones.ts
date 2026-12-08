@@ -1,9 +1,10 @@
-import { actualizarNiveles, nivelPareja } from '../lib/nivel'
-import { fiabilidadJugador } from '../lib/fiabilidad'
+import { nivelPareja } from '../lib/nivel'
+import { MAX_MOTIVO, puedeAnular, puedeConfirmar, puedeCorregir, puedeDisputar } from '../lib/confirmacion'
+import { anular, aplicarNiveles, confirmar, confirmarVencidos, corregir, disputar, sellarRegistro, simularRivalesDemo } from '../lib/transiciones'
 import { generarParejas } from '../lib/emparejamiento'
 import { reproducir, setsFinales, sumarPunto } from '../lib/puntuacion'
 import {
-  cuadroTerminado, generarEliminatoria, generarPartidosLiguilla, registrarResultadoCuadro,
+  cuadroTerminado, ganadorDeSets, generarEliminatoria, generarPartidosLiguilla, registrarResultadoCuadro,
 } from '../lib/torneo'
 import {
   aplicarResultadoAbierto, configAbiertoValida, esFormatoGrupos, formarParejasEquilibradas, generarCuadroTorneo, iniciarAbierto, intercambiarJugadores, deshacerParejas,
@@ -105,41 +106,84 @@ export function resolverSolicitud(id: string, jugadorId: string, aceptar: boolea
 
 /* ---------- Partidos y niveles ---------- */
 
-function aplicarNiveles(s: AppState, m: Match): { players: Player[]; cambio: Record<string, number> } {
-  // Los amistosos no cambian nivel ni fiabilidad
-  if (!m.ganador || m.tipo === 'amistoso') return { players: s.players, cambio: {} }
-  const todos = s.matches.some((x) => x.id === m.id) ? s.matches : [...s.matches, m]
-  const get = (id: string) => s.players.find((p) => p.id === id)!
-  const j = (id: string) => ({ nivel: get(id).nivel, fiabilidad: get(id).fiabilidad })
-  const r = actualizarNiveles([j(m.parejaA[0]), j(m.parejaA[1])], [j(m.parejaB[0]), j(m.parejaB[1])], m.ganador)
-  const nuevos = new Map<string, number>([
-    [m.parejaA[0], r.a[0]], [m.parejaA[1], r.a[1]], [m.parejaB[0], r.b[0]], [m.parejaB[1], r.b[1]],
-  ])
-  const cambio: Record<string, number> = {}
-  nuevos.forEach((n, id) => { cambio[id] = Math.round((n - get(id).nivel) * 100) / 100 })
-  const players = s.players.map((p) =>
-    nuevos.has(p.id)
-      ? {
-          ...p, nivel: nuevos.get(p.id)!, fiabilidad: fiabilidadJugador(p.id, todos),
-          historialNivel: [...p.historialNivel, { fecha: m.fecha, nivel: nuevos.get(p.id)! }],
-        }
-      : p,
-  )
-  return { players, cambio }
-}
-
-/** Guarda un partido finalizado y actualiza niveles si es competitivo (guarda también el cambio de nivel de cada jugador). */
-export function registrarPartido(datos: Omit<Match, 'id' | 'estado'>, conNiveles = true): Match {
-  let match: Match = { ...datos, id: uid('m'), estado: 'finalizado' }
+/**
+ * Guarda un partido finalizado. Un competitivo queda «pendiente de confirmar» y NO cambia el nivel hasta que la pareja
+ * rival lo confirme (o pasen 72 h); un amistoso nace confirmado. Si quien registra no juega el partido no hay rival que
+ * confirme (solo posible sin servidor) y se confirma al momento.
+ */
+export function registrarPartido(datos: Omit<Match, 'id' | 'estado'>): Match {
+  let match: Match = sellarRegistro({ ...datos, id: uid('m'), estado: 'finalizado' }, idActual())
   setState((s) => {
-    if (!conNiveles) return { ...s, matches: [...s.matches, match] }
+    if (match.confirmacion === 'pendiente') return { ...s, matches: [...s.matches, match] }
     const { players, cambio } = aplicarNiveles(s, match)
     match = { ...match, cambioNivel: cambio }
     return { ...s, matches: [...s.matches, match], players }
   })
-  // El servidor aplica los niveles de forma autoritativa (registrar_partido) y el refresco sustituye lo optimista.
+  // El servidor decide el estado y aplica los niveles al confirmar (registrar_partido / confirmar_partido); el refresco sustituye lo optimista.
   encolar({ t: 'partido.registrar', partido: match })
   return match
+}
+
+/** La pareja rival confirma el resultado: se aplican los niveles de los 4 (una sola vez). */
+export function confirmarPartido(id: string): boolean {
+  const yo = idActual()
+  const m = getState().matches.find((x) => x.id === id)
+  if (!m || !puedeConfirmar(m, yo)) return false
+  setState((s) => confirmar(s, id, yo))
+  encolar({ t: 'partido.confirmar', id })
+  return true
+}
+
+/** «No es correcto»: el partido pasa a «En disputa» (motivo opcional, máx. 140) y no cambia el nivel. */
+export function disputarPartido(id: string, motivo?: string): boolean {
+  const yo = idActual()
+  const m = getState().matches.find((x) => x.id === id)
+  if (!m || !puedeDisputar(m, yo)) return false
+  const texto = (motivo ?? '').trim().slice(0, MAX_MOTIVO)
+  setState((s) => disputar(s, id, yo, texto))
+  encolar({ t: 'partido.disputar', id, motivo: texto })
+  return true
+}
+
+/** Quien registró corrige el resultado: vuelve a pendiente y la otra pareja debe confirmarlo de nuevo. */
+export function corregirPartido(id: string, sets: SetScore[]): boolean {
+  const yo = idActual()
+  const m = getState().matches.find((x) => x.id === id)
+  const ganador = ganadorDeSets(sets)
+  if (!m || !ganador || !puedeCorregir(m, yo)) return false
+  setState((s) => corregir(s, id, yo, sets, ganador))
+  encolar({ t: 'partido.corregir', id, sets, ganador })
+  return true
+}
+
+export function anularPartido(id: string): boolean {
+  const yo = idActual()
+  const m = getState().matches.find((x) => x.id === id)
+  if (!m || !puedeAnular(m, yo)) return false
+  setState((s) => anular(s, id, yo))
+  encolar({ t: 'partido.anular', id })
+  return true
+}
+
+/**
+ * Confirma los pendientes con más de 72 h. Con servidor lo hace confirmar_vencidos() (se llama al iniciar sesión y al refrescar,
+ * ver sync.ts); sin servidor (demo) se aplica aquí sobre el estado local.
+ */
+export function confirmarVencidosLocal() {
+  if (modoRemoto) return
+  const { estado, n } = confirmarVencidos(getState(), idActual())
+  if (n) setState(() => estado)
+}
+
+/**
+ * SIMULACIÓN SOLO PARA EL MODO LOCAL/DEMO: no hay otros usuarios reales, así que la pareja rival demo confirma sola a los ~5 s
+ * los partidos que registra el usuario. Si el usuario es de la pareja rival, le toca a él (no se simula).
+ */
+export function simularRivalesConfirman() {
+  if (modoRemoto) return
+  const s = getState()
+  const estado = simularRivalesDemo(s, idActual())
+  if (estado !== s) setState(() => estado)
 }
 
 /** Rehace el nivel con el cuestionario (solo con pocos partidos competitivos). */
@@ -230,7 +274,10 @@ export function finalizarDirecto(id: string, subir = true, duracion?: 'auto' | '
     const duracionMin = m.directo.simulado || duracion === 'ninguna' ? undefined : Math.max(1, Math.round((Date.now() - Date.parse(m.fecha)) / 60000))
     let fin: Match = { ...m, estado: 'finalizado', sets: setsFinales(e), ganador: e.ganador, ...(duracionMin ? { duracionMin } : {}) }
     if (!fin.ganador || m.directo.simulado) return { ...s, matches: s.matches.map((x) => (x.id === id ? fin : x)) }
+    // Competitivo -> pendiente de confirmar (sin cambiar niveles); amistoso -> confirmado
+    fin = sellarRegistro(fin, idActual())
     const matches = s.matches.map((x) => (x.id === id ? fin : x))
+    if (fin.confirmacion === 'pendiente') return { ...s, matches }
     const { players, cambio } = aplicarNiveles({ ...s, matches }, fin)
     fin = { ...fin, cambioNivel: cambio }
     return { ...s, players, matches: matches.map((x) => (x.id === id ? fin : x)) }

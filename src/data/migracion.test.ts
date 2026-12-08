@@ -35,7 +35,7 @@ describe('migración del store', () => {
     v3.torneos.push({ id: 'x', nombre: 'Social', formato: 'americano', fecha: '', club: '', nivelMin: 1, nivelMax: 7, estado: 'inscripcion', parejas: [], sueltos: ['me'], partidos: [] })
     v3.torneos.push({ id: 'y', nombre: 'Raro', formato: 'desconocido', fecha: '', club: '', nivelMin: 1, nivelMax: 7, estado: 'inscripcion', parejas: [], sueltos: [], partidos: [] })
     const m = migrarEstado(v3, AHORA)!
-    expect(m.version).toBe(5)
+    expect(m.version).toBe(6)
     expect(m.torneos.slice(0, s.torneos.length)).toEqual(s.torneos)
     const x = m.torneos.find((t) => t.id === 'x')!
     expect(x.configSocial).toMatchObject({ pistas: 2, puntos: 24 })
@@ -48,12 +48,29 @@ describe('migración del store', () => {
     const v4 = JSON.parse(JSON.stringify({ ...s, version: 4 }))
     v4.torneos.push({ id: 'g', nombre: 'Grupos', formato: 'grupos', fecha: '', club: '', nivelMin: 3, nivelMax: 5, estado: 'inscripcion', parejas: [], sueltos: [], partidos: [], configAbierto: { clasifican: 99 } })
     const m = migrarEstado(v4, AHORA)!
-    expect(m.version).toBe(5)
+    expect(m.version).toBe(6)
     expect(m.torneos.slice(0, s.torneos.length)).toEqual(s.torneos)
     expect(m.torneos.find((t) => t.id === 'g')!.configAbierto).toEqual({ inscripcion: 'ambas', grupos: 'dividir', clasifican: 4 })
     expect(m.torneos.find((t) => t.formato === 'abierto')!.cuadroFinal?.length).toBeGreaterThan(0)
   })
   it('rechaza contenido irreconocible', () => {
     for (const x of [null, 3, 'x', {}, { players: [] }]) expect(migrarEstado(x)).toBeNull()
+  })
+  it('v5 -> v6: los partidos finalizados sin confirmación pasan a «confirmado» y conservan su cambio de nivel', () => {
+    const s = generarSeed(AHORA)
+    const viejo = JSON.parse(JSON.stringify(s)) as typeof s
+    for (const m of viejo.matches) { delete m.confirmacion; delete m.registradoPor; delete m.pendienteDesde; delete m.versionResultado }
+    viejo.matches[0].cambioNivel = { me: 0.05 }
+    const m = migrarEstado(viejo, AHORA)!
+    expect(m.version).toBe(6)
+    expect(m.matches.filter((x) => x.estado === 'finalizado').every((x) => x.confirmacion === 'confirmado')).toBe(true)
+    expect(m.matches.filter((x) => x.estado !== 'finalizado').every((x) => x.confirmacion === undefined)).toBe(true)
+    expect(m.matches[0].cambioNivel).toEqual({ me: 0.05 })
+    expect(m.players.map((p) => p.nivel)).toEqual(viejo.players.map((p) => p.nivel))
+  })
+  it('respeta un estado de confirmación ya guardado', () => {
+    const s = generarSeed(AHORA)
+    const m = migrarEstado(JSON.parse(JSON.stringify(s)), AHORA)!
+    expect(m.matches.find((x) => x.id === 'mp1')?.confirmacion).toBe('pendiente')
   })
 })

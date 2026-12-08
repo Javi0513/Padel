@@ -4,7 +4,7 @@
  */
 import { supabase } from '../lib/supabase'
 import type {
-  Match, OpenMatch, Pareja, PartidoTorneo, Player, Posicion, Mano, RondaSocial, SetScore, Tournament, TipoPartido,
+  Match, EstadoConfirmacion, OpenMatch, Pareja, PartidoTorneo, Player, Posicion, Mano, RondaSocial, SetScore, Tournament, TipoPartido,
   ConfigSocial, ConfigAbierto, OpcionesTorneo, FormatoTorneo, EstadoTorneo, Lado, Avatar,
 } from './types'
 import { ELIMINADO_ID, JUGADOR_ELIMINADO } from './types'
@@ -69,7 +69,18 @@ export interface PartidoFila {
   cambio_nivel: Record<string, number> | null
   golpes: Match['directo'] | null
   votos_mvp: Record<string, string> | null
+  /** Confirmación del resultado (0003_confirmacion.sql); ausente en servidores sin esa migración = confirmado */
+  estado?: string | null
+  registrado_por?: string | null
+  confirmado_por?: string | null
+  confirmado_en?: string | null
+  disputa_motivo?: string | null
+  disputado_por?: string | null
+  version_resultado?: number | null
+  pendiente_desde?: string | null
 }
+
+const ESTADOS: EstadoConfirmacion[] = ['pendiente', 'confirmado', 'disputado', 'anulado']
 
 export interface TorneoFila {
   id: string
@@ -234,6 +245,14 @@ export function partidoDesdeFila(f: PartidoFila): Match {
     ...(f.duracion_min ? { duracionMin: f.duracion_min } : {}),
     cambioNivel: f.cambio_nivel ?? {},
     ...(f.votos_mvp && Object.keys(f.votos_mvp).length ? { votosMvp: f.votos_mvp } : {}),
+    confirmacion: ESTADOS.find((e) => e === f.estado) ?? 'confirmado',
+    ...(f.registrado_por ? { registradoPor: f.registrado_por } : {}),
+    ...(f.confirmado_por ? { confirmadoPor: f.confirmado_por } : {}),
+    ...(f.confirmado_en ? { confirmadoEn: f.confirmado_en } : {}),
+    ...(f.disputa_motivo ? { disputaMotivo: f.disputa_motivo } : {}),
+    ...(f.disputado_por ? { disputadoPor: f.disputado_por } : {}),
+    ...(f.version_resultado ? { versionResultado: f.version_resultado } : {}),
+    ...(f.pendiente_desde ? { pendienteDesde: f.pendiente_desde } : {}),
   }
 }
 
@@ -489,6 +508,28 @@ export async function marcarEliminado(tabla: 'open_matches' | 'matches' | 'tourn
 
 export async function registrarPartidoRemoto(m: Match) {
   ok(await cliente().rpc('registrar_partido', partidoARpc(m)))
+}
+
+export async function confirmarPartidoRemoto(id: string) {
+  ok(await cliente().rpc('confirmar_partido', { p_partido: id }))
+}
+
+export async function disputarPartidoRemoto(id: string, motivo: string) {
+  ok(await cliente().rpc('disputar_partido', { p_partido: id, p_motivo: motivo || null }))
+}
+
+export async function corregirPartidoRemoto(id: string, sets: SetScore[], ganador: Lado) {
+  ok(await cliente().rpc('corregir_partido', { p_partido: id, p_sets: sets, p_ganador: ganador }))
+}
+
+export async function anularPartidoRemoto(id: string) {
+  ok(await cliente().rpc('anular_partido', { p_partido: id }))
+}
+
+/** Confirma en el servidor los pendientes con más de 72 h en los que juega el usuario. Devuelve cuántos. */
+export async function confirmarVencidosRemoto(): Promise<number> {
+  const n = ok<number | null>(await cliente().rpc('confirmar_vencidos'))
+  return n ?? 0
 }
 
 export async function votarMvpRemoto(partidoId: string, jugadorId: string) {

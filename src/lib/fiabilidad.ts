@@ -1,12 +1,13 @@
 import type { Match } from '../data/types'
+import { cuenta } from './confirmacion'
 
 export const FIABILIDAD_MIN_RANKING = 30
 /** Partidos competitivos a partir de los cuales ya no se puede rehacer el cuestionario. */
 export const PARTIDOS_REHACER = 5
 
-/** Un partido cambia nivel y fiabilidad solo si está finalizado, tiene ganador, no es simulado y no es amistoso. */
+/** Un partido cambia nivel y fiabilidad solo si está finalizado, tiene ganador, no es simulado, no es amistoso y está confirmado. */
 export const esCompetitivo = (m: Match) =>
-  m.estado === 'finalizado' && !!m.ganador && m.tipo !== 'amistoso' && !m.directo?.simulado
+  m.estado === 'finalizado' && !!m.ganador && m.tipo !== 'amistoso' && !m.directo?.simulado && cuenta(m)
 
 /**
  * Fiabilidad 0–100 a partir de los partidos competitivos jugados (satura hacia 100)

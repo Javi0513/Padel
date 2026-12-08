@@ -16,7 +16,8 @@ La app funciona en **dos modos**:
 2. Pega el contenido de `supabase/migrations/0001_inicial.sql` y pulsa **Run**.
 3. Es idempotente: puedes volver a ejecutarlo sin romper nada.
 4. **Después ejecuta también `supabase/migrations/0002_abierto.sql`** (también idempotente): amplía la lista de formatos de torneo con `abierto`, `grupos` y `consolacion`. Sin ella el servidor rechaza crear esos torneos. No cambia tablas ni políticas: los grupos, el cuadro final, la consolación y las opciones (categoría, reglas de partido, tercer puesto, pistas y horario) se guardan en las columnas `config` y `cuadro` (jsonb) que ya existían.
-5. Comprueba en *Table Editor* que existen `profiles`, `open_matches`, `open_match_players`, `matches`, `tournaments`, `tournament_entries` y `tournament_rounds`, todas con RLS activado.
+5. **Y por último `supabase/migrations/0003_confirmacion.sql`** (también idempotente; hay que ejecutarla **después de 0001 y 0002**): añade la confirmación del resultado por la pareja rival (columnas `estado`, `confirmado_por`, `confirmado_en`, `disputa_motivo`, `disputado_por`, `version_resultado`, `pendiente_desde` en `matches`) y las funciones `confirmar_partido`, `disputar_partido`, `corregir_partido`, `anular_partido` y `confirmar_vencidos`. Cambia `registrar_partido`: un partido competitivo queda **pendiente** y no mueve el nivel hasta que se confirma. Los partidos que ya existían quedan como `confirmado`. Sin esta migración la app antigua seguiría aplicando el nivel al registrar, y la nueva no podría confirmar partidos.
+6. Comprueba en *Table Editor* que existen `profiles`, `open_matches`, `open_match_players`, `matches`, `tournaments`, `tournament_entries` y `tournament_rounds`, todas con RLS activado.
 
 ## 3. Configurar Auth
 
@@ -41,7 +42,15 @@ La migración añade `open_matches`, `open_match_players`, `tournaments`, `tourn
 ## Modelo de seguridad (resumen)
 
 - Perfiles legibles por usuarios autenticados (sin email). Cada uno solo edita **su** perfil y únicamente columnas no sensibles: `nivel`, `fiabilidad`, `partidos_competitivos` e `historial_nivel` no son editables (privilegios por columna).
-- Los niveles solo cambian mediante `registrar_partido()` (security definer): exige que quien registra sea uno de los 4 jugadores, aplica la misma fórmula que la app y es idempotente por id.
+- Los niveles solo cambian al **confirmarse** un partido competitivo (security definer, misma fórmula que la app): `registrar_partido()` exige que quien registra sea uno de los 4 jugadores, es idempotente por id y deja el partido `pendiente` sin tocar niveles; `confirmar_partido()` (solo la pareja rival de quien registró) o la confirmación automática por plazo aplican el cambio de los 4 una sola vez, con el nivel que cada uno tenga en ese momento.
+- **Confirmación del resultado** (0003): `pendiente` → `confirmado` (confirma la pareja rival) · `disputado` («No es correcto», con motivo opcional de hasta 140 caracteres; quien registró lo corrige con `corregir_partido`, que vuelve a pendiente y sube `version_resultado`, o lo anula con `anular_partido`) · `anulado`. Los amistosos nacen `confirmado`. Si nadie de la pareja rival responde en **72 h** se confirma solo (para que un rival inactivo no bloquee a jugadores honestos): la app llama a `confirmar_vencidos()` al iniciar sesión y al refrescar, y confirma los pendientes vencidos en los que juega quien llama (`confirmado_por` queda a `null` = confirmación automática). Las funciones son idempotentes, solo las ejecuta `authenticated` y `estado`, niveles y demás columnas no son editables directamente. Se mantiene el límite de 20 partidos registrados cada 24 h. Los rankings y estadísticas cuentan solo partidos confirmados. Opcional, para que se confirmen aunque nadie abra la app (pg_cron, ver el comentario de `confirmar_vencidos` en la migración):
+  ```sql
+  select cron.schedule('palazo-confirmar-vencidos', '*/30 * * * *', $cron$
+    select public.confirmar_interno(id, null) from public.matches
+    where estado = 'pendiente' and eliminado_en is null and pendiente_desde < now() - interval '72 hours'
+    order by pendiente_desde, creado;
+  $cron$);
+  ```
 - `fijar_nivel_inicial()` guarda el cuestionario de nivel (solo con menos de 5 partidos competitivos).
 - Partidos abiertos: apuntarse/salir/aceptar por funciones (`apuntarse_partido`, `salir_partido`, `resolver_solicitud`); cualquiera puede pedir plaza solo para sí.
 - Torneos: crea y gestiona el organizador; cada jugador se inscribe a sí mismo.
@@ -56,6 +65,10 @@ La migración añade `open_matches`, `open_match_players`, `tournaments`, `tourn
   ```
 - La ubicación del perfil se redondea a 2 decimales (~1 km) con un trigger.
 
+## Plantillas de correo
+
+Las plantillas en español de Supabase Auth (confirmar registro, restablecer contraseña, enlace mágico, cambio de correo y reautenticación) están en `supabase/correos/`; ver su `README.md` para el asunto de cada una y dónde pegarlas.
+
 ## Fuera de la fase 1
 
-Ligas (solo demo/local), invitaciones directas entre jugadores, confirmación del rival al registrar un partido y la gestión de torneos por varios organizadores quedan para fases posteriores.
+Ligas (solo demo/local), invitaciones directas entre jugadores y la gestión de torneos por varios organizadores quedan para fases posteriores.
