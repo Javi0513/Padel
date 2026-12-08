@@ -33,6 +33,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,svg,webp}'],
         cleanupOutdatedCaches: true,
+        // Avisos push: el manejo de 'push' y 'notificationclick' vive en public/sw-push.js
+        importScripts: ['sw-push.js'],
         // La navegación (index.html) va primero a la red para no quedarse en una versión vieja
         navigateFallback: null,
         runtimeCaching: [

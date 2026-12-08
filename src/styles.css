@@ -977,3 +977,12 @@ body:has(.emision) .toasts { bottom: auto; top: calc(70px + env(safe-area-inset-
 .contador-motivo { align-self: flex-end; }
 .campo textarea { width: 100%; resize: vertical; }
 .card-estado-resultado { display: flex; flex-direction: column; gap: 10px; }
+
+/* Compartir como historia (1080x1920) */
+.btn-historia { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.imagen-historia { width: auto; max-width: 100%; max-height: 58dvh; align-self: center; aspect-ratio: 9 / 16; border-radius: 14px; border: 1px solid var(--border); display: block; background: var(--bg); }
+
+/* Avisos push */
+.pasos-avisos { margin: 6px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: var(--text-2); }
+.pasos-avisos strong { color: var(--text); }
+.tarjeta.invitar-avisos { border-color: var(--border-strong); }

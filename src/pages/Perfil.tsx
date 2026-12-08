@@ -9,6 +9,7 @@ import { RejillaDisponibilidad } from '../components/RejillaDisponibilidad'
 import { GraficoBarras } from '../components/GraficoBarras'
 import { NivelBadge } from '../components/NivelBadge'
 import { PanelJugador } from '../components/PanelJugador'
+import { AvisosMovil } from '../components/AvisosMovil'
 import { Tabs } from '../components/Tabs'
 import { Tarjeta } from '../components/Tarjeta'
 import { Interruptor } from '../components/ControlesEmision'
@@ -180,6 +181,8 @@ function MiPerfil() {
         ) : <button className="btn peligro" onClick={() => setConfirmar(true)}>Restablecer datos de prueba</button>}
       </Tarjeta>
       )}
+
+      <AvisosMovil />
 
       <AjustesInicio />
 

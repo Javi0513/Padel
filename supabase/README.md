@@ -65,6 +65,19 @@ La migración añade `open_matches`, `open_match_players`, `tournaments`, `tourn
   ```
 - La ubicación del perfil se redondea a 2 decimales (~1 km) con un trigger.
 
+## Avisos push (0004)
+
+Avisos en el móvil (Web Push con VAPID). No hace falta ninguna clave ni secreto: la función genera las claves VAPID sola y las guarda en una tabla privada. Todo se hace desde el panel web de Supabase.
+
+1. **Extensiones** (solo si el paso 3 avisa de que no pudo activarlas): Database → Extensions → activa `pg_net` y `pg_cron`.
+2. **Edge Function**: Edge Functions → *Deploy a new function* → *Via Editor* → nombre **`push`** (exactamente) → borra el código de ejemplo y pega todo `supabase/functions/push/index.ts` → desactiva **Verify JWT** (interruptor del propio editor o, tras crearla, Edge Functions → `push` → Details/Settings → *Verify JWT with legacy secret* en off) → **Deploy**. La función es pública pero inocua: solo vacía la cola de avisos, que solo rellenan los triggers del servidor.
+3. **SQL**: SQL Editor → *New query* → pega `supabase/migrations/0004_push.sql` (después de 0001, 0002 y 0003) → **Run**. Es idempotente. Crea las tablas `push_suscripciones`, `push_preferencias`, `notificaciones_cola` y `push_config`, los triggers de avisos y los trabajos de pg_cron (cada minuto envía lo pendiente; a diario avisa de los torneos de mañana). Si ves un aviso «No se pudo activar pg_net/pg_cron», haz el paso 1 y vuelve a ejecutarlo. La URL de la función está en `public.push_url()`: si cambias de proyecto, edítala ahí y vuelve a ejecutar el archivo.
+4. **Comprobar**: abre `https://yxrnzbdpyhqxfppoqhrw.supabase.co/functions/v1/push?accion=clave`; debe devolver `{"clave":"B..."}` (la clave pública VAPID). Si da 404, la función no se llama `push` o no está desplegada. Después, en la app: Perfil → *Avisos en el móvil* → activar.
+
+Avisos que se envían (cada usuario los puede desactivar por tipo): **Confirmaciones** (te registran un resultado contra ti, lo corrigen, lo disputan o lo confirman), **Partidos abiertos** (alguien se une o pide plaza, te aceptan, falta un jugador, alguien se baja) y **Torneos** (empieza mañana, ya está en marcha). Sin dispositivo suscrito no se encola nada. En iPhone solo funciona con la app añadida a la pantalla de inicio (iOS 16.4 o superior). No hay aviso del «siguiente partido» de un torneo porque los partidos del cuadro no tienen fecha/hora en el modelo.
+
+La cola se limpia sola a los 7 días. Con la app antigua o sin la función desplegada, todo sigue funcionando; solo falta la opción de avisos.
+
 ## Plantillas de correo
 
 Las plantillas en español de Supabase Auth (confirmar registro, restablecer contraseña, enlace mágico, cambio de correo y reautenticación) están en `supabase/correos/`; ver su `README.md` para el asunto de cada una y dónde pegarlas.

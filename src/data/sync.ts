@@ -7,6 +7,7 @@
  */
 import { esErrorDeRed, etiquetaError } from '../lib/errores'
 import { modoRemoto, supabase } from '../lib/supabase'
+import { dispararEnvio } from '../lib/push'
 import { avisar } from './avisos'
 import { aplicarSesionRemota, marcarRemoto } from './authStore'
 import {
@@ -37,6 +38,9 @@ export type Op =
   | { t: 'torneo.inscribir'; id: string; jugador: string; companero: string | null }
   | { t: 'torneo.quitar'; id: string; jugador: string }
   | { t: 'torneo.empujar'; id: string }
+
+/** Operaciones tras las que el servidor encola avisos push: se avisa a la función `push` para enviarlos al instante. */
+const OPS_CON_AVISO = new Set<Op['t']>(['partido.registrar', 'partido.disputar', 'partido.confirmar', 'partido.corregir', 'abierto.apuntarse', 'abierto.salir', 'abierto.solicitar', 'abierto.resolver'])
 
 export const OUTBOX_KEY = 'padel-outbox-v1'
 const REINTENTO_MS = 15000
@@ -142,6 +146,7 @@ async function vaciar(): Promise<void> {
         const op = outbox[0]
         try {
           await ejecutar(op)
+          if (OPS_CON_AVISO.has(op.t)) dispararEnvio()
           hubo = true
           avisadoSinRed = false
         } catch (e) {

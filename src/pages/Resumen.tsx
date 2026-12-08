@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Avatar } from '../components/Avatar'
 import { Cabecera, HojaConfirmar, Vacio } from '../components/Comunes'
+import { CompartirHistoria } from '../components/CompartirHistoria'
 import { AccionesResultado, ChipEstado } from '../components/Confirmacion'
 import { EtiquetaTipo } from '../components/SelectorTipo'
 import { Tarjeta } from '../components/Tarjeta'
@@ -15,6 +16,7 @@ import { estadoDe, esRival, registro, textoPlazo } from '../lib/confirmacion'
 import { mvpDe } from '../lib/estadisticas'
 import { fechaLarga, nombreAbreviado } from '../lib/formato'
 import { distribucionGolpes, ETIQUETA_GOLPE, golpesDePartido, tieneDetalle } from '../lib/golpes'
+import { datosHistoriaPartido } from '../lib/historia'
 import { formatoNivel } from '../lib/nivel'
 
 /** Pantalla /partido/:id: resumen del partido, cambio de nivel, votación MVP, golpes y tarjeta para compartir. */
@@ -72,6 +74,8 @@ function ResumenPartido({ m, players }: { m: Match; players: Player[] }) {
             </div>
           ))}
         </Tarjeta>
+
+        <CompartirHistoria datos={datosHistoriaPartido(m, players, yo.id, fechaLarga(m.fecha))} className="btn" />
 
         {estado === 'pendiente' && (
           <Tarjeta className="confirmacion" titulo="Pendiente de confirmar">

@@ -18,6 +18,7 @@ import { formatoNivel } from '../lib/nivel'
 import { NOMBRE_SEXO, semillasPorNivel, textoNivel, tieneRangoNivel } from '../lib/formatosTorneo'
 import { programarPartidos, textoProgramacion, type Programacion } from '../lib/horarios'
 import { textoReglas } from '../lib/reglasPartido'
+import { CompartirHistoria } from '../components/CompartirHistoria'
 import { campeon, tercerPuesto } from '../lib/torneo'
 import { campeonAbierto, esFormatoGrupos, gruposPorDefecto, opcionesGrupos, parejasPrevistas } from '../lib/torneoAbierto'
 import { campeonConsolacion } from '../lib/torneoConsolacion'
@@ -93,6 +94,9 @@ function TorneoVista({ id }: { id?: string }) {
           {opc?.horario && <small>{opc.horario.pistas} {opc.horario.pistas === 1 ? 'pista' : 'pistas'}{opc.horario.inicio ? ` · desde las ${opc.horario.inicio}` : ''} · {opc.horario.duracionMin} min por partido (orientativo)</small>}
           {t.configSocial && <small>{t.configSocial.pistas} {t.configSocial.pistas === 1 ? 'pista' : 'pistas'} · partidos a {t.configSocial.puntos} puntos · {t.configSocial.rondas} rondas</small>}
           {ganadorFinal && <strong>Campeones: {nombreP(ganadorFinal)}</strong>}
+          {ganadorFinal && t.estado === 'finalizado' && (
+            <CompartirHistoria className="btn sec" datos={{ tipo: 'torneo', nombre: t.nombre, fecha: fechaCorta(t.fecha), club: t.club, formato: NOMBRE_FORMATO[t.formato], campeones: nombreAbr(ganadorFinal).split(' / ') }} />
+          )}
           {tercero && <small>Tercer puesto: {nombreP(tercero)}</small>}
           {t.formato === 'consolacion' && campeonConsolacion(t) && <small>Campeones de la consolación: {nombreP(campeonConsolacion(t))}</small>}
         </Tarjeta>

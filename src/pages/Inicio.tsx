@@ -3,6 +3,7 @@ import { EstadoVacio, Racha } from '../components/Comunes'
 import { CabeceraMarca } from '../components/CabeceraMarca'
 import { PrimerosPasos } from '../components/PrimerosPasos'
 import { TarjetasConfirmacion } from '../components/Confirmacion'
+import { InvitarAvisos } from '../components/AvisosMovil'
 import { Tarjeta } from '../components/Tarjeta'
 import { Avatar } from '../components/Avatar'
 import { Icono } from '../components/Icono'
@@ -41,6 +42,7 @@ export function Inicio() {
           <h1>Hola, <span className="cromo">{yo.nombre.split(' ')[0]}</span></h1>
         </section>
         <TarjetasConfirmacion />
+        <InvitarAvisos />
         <PrimerosPasos />
         {!liga && (
           <Tarjeta className="hero" titulo="Tu temporada empieza aquí">

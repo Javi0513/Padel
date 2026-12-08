@@ -13,6 +13,16 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    version: '0.11.0',
+    fecha: '2026-12-08',
+    titulo: 'Avisos en el móvil',
+    puntos: [
+      'Recibe un aviso en el móvil cuando te piden confirmar un resultado o cambia uno de tus partidos.',
+      'Elige qué avisos quieres desde tu perfil: confirmaciones, partidos abiertos y torneos.',
+      'Comparte tus resultados como historia de Instagram.',
+    ],
+  },
+  {
     version: '0.10.0',
     fecha: '2026-12-08',
     titulo: 'Resultados confirmados',
