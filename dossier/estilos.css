@@ -143,3 +143,6 @@ td { padding-top: 2.1mm; padding-bottom: 2.1mm }
 .fotos.c2.tel img { height: auto; width: 64mm; margin: 0 auto; object-fit: cover; border: .3mm solid #d9dde1 }
 .fotos.c2.izq { margin-top: 5mm !important; gap: 4mm }
 .fotos.c2.izq img { height: 52mm; width: 100%; object-fit: cover; object-position: top }
+
+.fotos.c3.tel3 { gap: 4mm; margin-top: 6mm }
+.fotos.c3.tel3 img { height: auto; border: .3mm solid #d9dde1 }

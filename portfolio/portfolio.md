@@ -3,7 +3,7 @@ nombre: Palazo
 publicable: no
 cliente: no
 estado: en desarrollo
-actualizado: 2026-12-07
+actualizado: 2026-12-08
 ---
 ## Qué es
 Palazo es una app web de pádel (PWA) para encontrar partido, organizar torneos y emitir los partidos en directo desde el móvil.
@@ -17,15 +17,17 @@ Para jugadores de pádel, organizadores y familias. Hoy un partido o un american
 - **Directo con vídeo y marcador TV desde el móvil**, con tres enlaces para tres papeles: familia (mira), equipo (estadísticas en vivo) y anotador (pone los puntos).
 - **Grabación con el marcador incrustado** y guardado de jugadas de 15 s.
 - **Ciudad automática y novedades al actualizar** (v0.9.1-0.9.2): «Usar mi ubicación» rellena la ciudad más cercana sin servicios externos, y al actualizar sale una tarjeta animada con lo nuevo.
+- **Resultados confirmados por el rival** (v0.10.0): un partido competitivo queda «Pendiente» hasta que la pareja rival lo confirma (o pasan 72 h); «No es correcto» abre una disputa con motivo y quien lo registró puede corregirlo o anularlo, así el nivel solo cambia con resultados confirmados. Los correos de cuenta salen en español, con diseño Palazo y remitente propio.
 - **Funciona en móvil, tableta y ordenador sin instalar nada**: se abre desde el navegador.
 
 ## Resultado o dato real
-10 versiones publicadas en una semana (0.1 a 0.9.2), 322 tests automáticos, 18 páginas de dossier de producto y servidor activo desde el 7 de diciembre de 2026 (cuentas reales y datos compartidos entre dispositivos). Usuarios reales: pendiente. Los datos de las capturas y vídeos son de una cuenta de demostración, no de jugadores reales.
+11 versiones publicadas en una semana (0.1 a 0.10.0), 346 tests automáticos, 19 páginas de dossier de producto y servidor activo desde el 7 de diciembre de 2026 (cuentas reales y datos compartidos entre dispositivos). Usuarios reales: pendiente. Los datos de las capturas y vídeos son de una cuenta de demostración, no de jugadores reales.
 
 ## Tecnologías
 React 19, TypeScript, Vite, PWA, WebRTC (PeerJS), MediaRecorder/canvas, Supabase (preparado), GitHub Pages/Actions, Vitest, Playwright.
 
 ## Mejor material para publicar
+0. `imagenes/confirmacion-pendientes.png` y `imagenes/confirmacion-no-es-correcto.png` (v0.10.0): Inicio con «Pendientes de confirmar» y la hoja «No es correcto» (cuenta demo, datos de ejemplo).
 0. `imagenes/novedades-movil.png` y `imagenes/ubicacion-ciudad.png` (v0.9.1-0.9.2): la tarjeta de novedades y la ciudad detectada al registrarse (geolocalización emulada, datos de ejemplo).
 1. `videos/reel-torneo-abierto-1080x1920.mp4` (~25 s, novedad v0.9.0): crear un torneo abierto, parejas equilibradas, todos contra todos y cuadro simétrico con el ganador avanzando hasta el trofeo, con rótulos cortos. Acompañado de `imagenes/post-cuadro-1080x1350.png` («Tu cuadro de torneo, como en la tele») y las capturas `cuadro-simetrico-ordenador.png`, `cuadro-tableta.png` y `cuadro-movil-horizontal.png`.
 2. `videos/directo-marcador-tv-1080x1920.mp4`: es lo más diferencial (programar, 3 enlaces, marcador TV con puntos sumándose, vista del equipo). Ojo: la cámara es una pista simulada, no un partido real.
@@ -34,6 +36,7 @@ React 19, TypeScript, Vite, PWA, WebRTC (PeerJS), MediaRecorder/canvas, Supabase
 5. `imagenes/post-americano-1080x1350.png` y el carrusel `carrusel-01` a `carrusel-04`: titular claro, capturas legibles y firma de JaviAI, listos para subir.
 
 ## Ideas de publicación
+- **Post/carrusel: "Tu nivel solo sube con resultados confirmados"**. Ángulo: el rival confirma (o disputa) el marcador antes de que cambie el nivel; si no responde en 72 h se confirma solo. Usa `confirmacion-pendientes` y `confirmacion-no-es-correcto`.
 - **Reel corto (8-12 s): "Así te avisa Palazo de lo nuevo"**. Ángulo: la app se actualiza y al abrirla sale una tarjeta animada con las novedades, una vez por versión. Usa `imagenes/novedades-movil.png` (390x844 @3) y, para la ciudad, `imagenes/ubicacion-ciudad.png` («Ubicación detectada: cerca de Madrid»). Reel de vídeo pendiente de grabar.
 - **Reel (25 s): "Tu torneo abierto en 4 pasos"**. Ángulo: sin categorías, Palazo junta al fuerte con el flojo, todos contra todos y cuadro simétrico donde el ganador avanza solo. Usa `reel-torneo-abierto`.
 - **Post 4:5: "Tu cuadro de torneo, como en la tele"**. Ángulo: el cuadro de dos mitades con trofeo en la final, en ordenador y móvil. Usa `post-cuadro-1080x1350` (y `cuadro-simetrico-ordenador` para una story apaisada).
@@ -44,4 +47,4 @@ React 19, TypeScript, Vite, PWA, WebRTC (PeerJS), MediaRecorder/canvas, Supabase
 - **Post cuadrado: "3 enlaces, 3 papeles: familia, equipo y anotador"**. Ángulo: un partido, tres vistas distintas. Usa `post-enlaces-1080x1080`.
 - **Carrusel (4 láminas): "Encuentra partido, sube de nivel"**. Ángulo: portada, nivel Elo, torneos y llamada a probarla. Usa `carrusel-01` a `carrusel-04`.
 - **Reel corto: "Una app, cualquier pantalla"** (antes/después de PC: el mismo torneo en móvil, tableta y ordenador). Usa `app-movil-tableta-ordenador`.
-- **Post: "Construida con IA por JaviAI"**. Ángulo: proceso y cifras reales (10 versiones en una semana, 322 tests), honesto sobre que aún no hay usuarios.
+- **Post: "Construida con IA por JaviAI"**. Ángulo: proceso y cifras reales (11 versiones en una semana, 346 tests), honesto sobre que aún no hay usuarios.

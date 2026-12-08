@@ -50,3 +50,6 @@ Desde la v0.9.0 la app publicada usa el servidor (Supabase, `.env.production`). 
 
 ## Novedades al actualizar (v0.9.2)
 Las capturas ponen `localStorage['palazo.version.vista']` = versión del `package.json` (`saltarNovedades` en `lib/comun.mjs`) para que la tarjeta no tape la app; `tarjetaNovedades` y `registroUbicacion` (geolocalización emulada 40.4168,-3.7038) sacan las capturas específicas.
+
+## Confirmación del resultado (v0.10.0)
+`imagenes/confirmacion-pendientes.png` (Inicio con «Pendientes de confirmar») y `imagenes/confirmacion-no-es-correcto.png` (hoja de disputa), PNG 390x844 @3, con `pantallasConfirmacion` de `lib/comun.mjs` (app compilada en modo demo; la disputa se inyecta en el estado local). Los vídeos no se han regenerado en esta versión.

@@ -1,6 +1,6 @@
 # Dossier de producto de Palazo
 
-Genera `Dossier-Palazo.pdf` (A4, 18 páginas) con el mismo formato que el dossier de JAVI AI.
+Genera `Dossier-Palazo.pdf` (A4, 19 páginas) con el mismo formato que el dossier de JAVI AI.
 
 ## Archivos
 - `plantilla.html` + `estilos.css`: el documento. Los textos se editan directamente en el HTML (una `<section class="pagina">` por página).
@@ -44,4 +44,7 @@ El splash tapa la app en el arranque, así que `capturas.mjs` marca `palazo.inic
 Desde la v0.9.0 la app publicada usa el servidor (Supabase, `.env.production`). Para capturas con datos de ejemplo compila el worktree en modo demo: `npx vite build --mode demo` (no carga `.env.production`).
 
 ## Ciudad automática y novedades (v0.9.1-0.9.2)
-La página 16 es nueva (18 páginas). `capturas.mjs` marca `palazo.version.vista` en todos los contextos y saca `novedades-tarjeta` y `registro-ubicacion` con los helpers de `portfolio/lib/comun.mjs`.
+La página 16 es nueva (19 páginas). `capturas.mjs` marca `palazo.version.vista` en todos los contextos y saca `novedades-tarjeta` y `registro-ubicacion` con los helpers de `portfolio/lib/comun.mjs`.
+
+## Confirmación del resultado por el rival (v0.10.0)
+La página 17 es nueva (19 páginas). `capturas.mjs` usa `pantallasConfirmacion` (`portfolio/lib/comun.mjs`) y saca `confirmacion-inicio`, `confirmacion-hoja` y `confirmacion-disputa` con la app en modo demo (pendientes `mp1` y `mp2` del seed; la disputa se inyecta en el estado local).

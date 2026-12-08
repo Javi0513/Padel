@@ -116,3 +116,36 @@ export async function registroUbicacion(browser, base, { viewport = { width: 390
   await p.getByText('Tu nivel inicial').first().evaluate((e) => { e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -98) }); await p.waitForTimeout(300)
   return { ctx, p }
 }
+
+// v0.10.0: confirmación del resultado por el rival (datos demo). Devuelve las pantallas ya preparadas en { inicio, hoja, disputa } llamando a `guardar(nombre, página)`.
+// - inicio: Inicio con la tarjeta «Pendientes de confirmar (2)» (mp1 y mp2 del seed demo)
+// - hoja: hoja «No es correcto» con un motivo escrito
+// - disputa: «Esperando confirmación» con un resultado propio en disputa (se inyecta en el estado local; los pendientes se quitan para que la tarjeta quede arriba)
+export async function pantallasConfirmacion(browser, base, guardar, { viewport = { width: 390, height: 844 }, dsf = 2 } = {}) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: dsf, colorScheme: 'dark', serviceWorkers: 'block', hasTouch: true })
+  await ctx.addInitScript(SALTAR_INICIO)
+  await ctx.addInitScript(saltarNovedades())
+  const p = await ctx.newPage()
+  await entrarDemo(p, base)
+  await p.locator('text=Pendientes de confirmar (2)').waitFor({ timeout: 8000 })
+  await p.waitForTimeout(500)
+  await guardar('inicio', p)
+  await p.locator('[data-partido=mp2]').getByRole('button', { name: 'No es correcto' }).click(); await p.waitForTimeout(400)
+  await p.fill('#motivo-disputa', 'El segundo set lo ganamos nosotros por 6-4'); await p.waitForTimeout(300)
+  await guardar('hoja', p)
+  await p.getByRole('button', { name: 'Cancelar' }).click(); await p.waitForTimeout(300)
+  await p.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('padel-v1'))
+    const ahora = new Date().toISOString()
+    s.matches = s.matches.filter((m) => m.id !== 'mp1' && m.id !== 'mp2')
+    s.matches.push({ id: 'mx1', fecha: ahora, parejaA: ['me', 'p4'], parejaB: ['p7', 'p3'], sets: [[6, 4], [6, 3]], ganador: 'A', estado: 'finalizado', tipo: 'competitivo',
+      club: s.matches[0]?.club, pista: 'Pista 3', confirmacion: 'disputado', registradoPor: 'me', versionResultado: 1, pendienteDesde: ahora,
+      disputadoPor: 'p7', disputaMotivo: 'Perdimos 4-6 6-3 7-5, no 6-4 6-3' })
+    localStorage.setItem('padel-v1', JSON.stringify(s))
+  })
+  await p.reload(); await p.waitForTimeout(900)
+  await p.addStyleTag({ content: '.toasts{display:none!important}.cabecera{background:var(--bg)!important}' })
+  await p.locator('.aviso-disputa').waitFor({ timeout: 8000 })
+  await guardar('disputa', p)
+  await ctx.close()
+}

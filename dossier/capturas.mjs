@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flujoFormatos } from '../portfolio/lib/formatos.mjs'
-import { saltarNovedades, tarjetaNovedades, registroUbicacion } from '../portfolio/lib/comun.mjs'
+import { saltarNovedades, tarjetaNovedades, registroUbicacion, pantallasConfirmacion } from '../portfolio/lib/comun.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
@@ -70,6 +70,9 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
   // v0.9.1 / v0.9.2: tarjeta de novedades y registro con «Ubicación detectada» (geolocalización emulada 40.4168,-3.7038)
   { const { ctx, p } = await tarjetaNovedades(browser, base, { dsf: 2 }); await jpg(p, 'novedades-tarjeta'); await ctx.close() }
   { const { ctx, p } = await registroUbicacion(browser, base, { dsf: 2 }); await jpg(p, 'registro-ubicacion'); await ctx.close() }
+
+  // v0.10.0: confirmación del resultado por el rival
+  await pantallasConfirmacion(browser, base, (n, q) => jpg(q, 'confirmacion-' + n))
 
   // Con sesión demo
   const { ctx, p } = await nuevo()

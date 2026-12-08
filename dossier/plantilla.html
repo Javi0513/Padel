@@ -30,7 +30,7 @@
     <h2>Una sola app para todo tu pádel</h2>
     <p class="entradilla">Palazo sustituye al grupo de WhatsApp, la libreta de resultados y las hojas de cálculo del torneo. Encuentras jugadores y partidos cerca de ti, apuntas el marcador en directo (con vídeo si quieres), ves tus estadísticas y tu nivel (con su fiabilidad), y organizas torneos, ligas y americanos. Todo sin instalar nada: es una app web (PWA) que funciona en móvil, tableta y ordenador, y se adapta a cada pantalla.</p>
     <div class="cajas">
-      <div class="caja"><b>Para jugadores</b><p>Encuentra partido a tu nivel, con emparejamiento equilibrado y probabilidad de victoria. Tu nivel (1.0–7.0) arranca con un cuestionario de 8 preguntas y se ajusta con cada partido competitivo. Tienes estadísticas, golpes, rankings y ficha pública.</p></div>
+      <div class="caja"><b>Para jugadores</b><p>Encuentra partido a tu nivel, con emparejamiento equilibrado y probabilidad de victoria. Tu nivel (1.0–7.0) arranca con un cuestionario de 8 preguntas y se ajusta con cada partido confirmado. Tienes estadísticas, golpes, rankings y ficha pública.</p></div>
       <div class="caja"><b>Para organizadores de torneos y ligas</b><p>Elige entre ocho formatos de torneo (eliminatoria, liguilla, grupos, abierto con parejas equilibradas, consolación, rey de la pista, americano y mexicano), con cuadro simétrico y clasificaciones que se calculan solas. Abre la inscripción y sigue cuadro, rondas y clasificación en la misma app.</p></div>
       <div class="caja"><b>Para familias y amigos que siguen el partido</b><p>Reciben un enlace o un QR y ven el marcador (y el vídeo) en directo desde su móvil, sin cuenta y sin instalar nada. Y pueden grabar lo que ven.</p></div>
       <div class="caja"><b>Para clubes</b><p>Una forma moderna de animar a los socios: partidos abiertos, torneos y ligas con cuadro visual y marcador estilo TV para los partidos importantes.</p></div>
@@ -54,8 +54,9 @@
       <div><i>14</i><b>En cualquier pantalla</b><span>Móvil, tableta y ordenador; giro de pantalla.</span></div>
       <div><i>15</i><b>Cuenta y seguridad</b><span>Servidor activo, papelera y animación de inicio.</span></div>
       <div><i>16</i><b>Ciudad automática y novedades</b><span>Ubicación a ciudad y tarjeta al actualizar.</span></div>
-      <div><i>17</i><b>Por qué Palazo</b><span>Comparativa: móvil, tableta y ordenador.</span></div>
-      <div><i>18</i><b>Lo que viene</b><span>Hoja de ruta, planes y contacto.</span></div>
+      <div><i>17</i><b>Resultados confirmados</b><span>Confirma el rival; correos propios.</span></div>
+      <div><i>18</i><b>Por qué Palazo</b><span>Comparativa: móvil, tableta y ordenador.</span></div>
+      <div><i>19</i><b>Lo que viene</b><span>Hoja de ruta, planes y contacto.</span></div>
     </div>
   </div>{{PIE}}
 </section>
@@ -591,11 +592,11 @@
 <section class="pagina">{{CAB}}
   <div class="cont">
     <div class="seccion">Lo último</div>
-    <h2>Ciudad automática y novedades <span class="nuevo">NUEVO</span></h2>
-    <p class="entradilla">Dos mejoras de la versión {{VERSION}} para que empezar y estar al día cueste menos: Palazo rellena tu ciudad y te cuenta lo nuevo cada vez que se actualiza.</p>
+    <h2>Ciudad automática y novedades</h2>
+    <p class="entradilla">Dos mejoras de la versión 0.9.2 para que empezar y estar al día cueste menos: Palazo rellena tu ciudad y te cuenta lo nuevo cada vez que se actualiza.</p>
     <div class="cols">
       <div>
-        <h3>Ciudad automática <span class="nuevo">NUEVO</span></h3>
+        <h3>Ciudad automática</h3>
         <ul>
           <li>«<b>Usar mi ubicación</b>» rellena la ciudad más cercana con una lista de ~750 municipios dentro de la app: sin servicios externos.</li>
           <li>Si ya habías escrito otra ciudad, <b>te pregunta</b> antes de cambiarla.</li>
@@ -604,7 +605,7 @@
         </ul>
       </div>
       <div>
-        <h3>Novedades al actualizar <span class="nuevo">NUEVO</span></h3>
+        <h3>Novedades al actualizar</h3>
         <ul>
           <li>Tarjeta animada al abrir tras actualizar (después de la intro): <b>una vez por versión</b>, con 2-4 puntos en lenguaje de usuario.</li>
           <li>No sale a usuarios nuevos ni en los enlaces de familia, equipo y anotador.</li>
@@ -615,6 +616,43 @@
     <div class="fotos c2 tel">
       <figure><img src="capturas/registro-ubicacion.jpg"><figcaption>Registro, paso 2: «Ubicación detectada: cerca de Madrid»</figcaption></figure>
       <figure><img src="capturas/novedades-tarjeta.jpg"><figcaption>Tarjeta de novedades al abrir tras actualizar</figcaption></figure>
+    </div>
+  </div>{{PIE}}
+</section>
+
+<!-- 7c. RESULTADOS CONFIRMADOS POR EL RIVAL -->
+<section class="pagina">{{CAB}}
+  <div class="cont">
+    <div class="seccion">Lo último</div>
+    <h2>Resultados confirmados por el rival <span class="nuevo">NUEVO</span></h2>
+    <p class="entradilla">Versión {{VERSION}}: un resultado competitivo ya no cambia tu nivel hasta que la otra pareja lo confirma. Así el nivel es justo y nadie sube por un marcador mal apuntado.</p>
+    <div class="cols">
+      <div>
+        <h3>Cómo funciona</h3>
+        <ul>
+          <li>Al registrar un partido competitivo queda <b>«Pendiente»</b> y el nivel no se mueve.</li>
+          <li>La pareja rival ve en Inicio la tarjeta <b>«Pendientes de confirmar»</b> (con un contador en la barra) y pulsa <b>Confirmar</b>.</li>
+          <li>Si <b>no responde en 72 h</b>, el resultado se confirma solo.</li>
+          <li>El nivel solo cambia con partidos <b>confirmados</b>, y una sola vez.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Si no es correcto</h3>
+        <ul>
+          <li><b>«No es correcto»</b> abre una disputa, con un motivo opcional de hasta 140 caracteres: el resultado queda «En disputa» y no cambia el nivel de nadie.</li>
+          <li>Quien lo registró ve la tarjeta <b>«Esperando confirmación»</b> y puede <b>Corregir resultado</b> (se vuelve a enviar) o <b>Anular</b>.</li>
+        </ul>
+        <h3>Correos de cuenta en español <span class="nuevo">NUEVO</span></h3>
+        <ul>
+          <li>Registro, enlace mágico, restablecer contraseña y cambio de correo, con el <b>diseño Palazo</b>.</li>
+          <li>Se envían desde un <b>remitente propio</b> de JAVI AI, no desde uno genérico.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="fotos c3 tel3">
+      <figure><img src="capturas/confirmacion-inicio.jpg"><figcaption>Inicio: «Pendientes de confirmar (2)»</figcaption></figure>
+      <figure><img src="capturas/confirmacion-hoja.jpg"><figcaption>Hoja «No es correcto» con motivo</figcaption></figure>
+      <figure><img src="capturas/confirmacion-disputa.jpg"><figcaption>«Esperando confirmación»: resultado en disputa</figcaption></figure>
     </div>
   </div>{{PIE}}
 </section>
@@ -642,9 +680,10 @@
         <li><b>Enlaces previos por rol</b>: programas el partido y envías enlaces de familia, equipo y anotador, con QR y sin cuenta ni app.</li>
         <li><b>Anotador remoto sin cuenta</b>: otra persona anota y controla la emisión (puntos, grabar, jugadas) desde su móvil.</li>
         <li><b>Grabación del partido con marcador incrustado</b> y jugadas de 15 s, también para los espectadores.</li>
-        <li><b>Golpes jugada a jugada</b> (ganadores, errores y golpe estrella) y <b>resumen con MVP e imagen</b> para compartir el resultado en un toque.</li>
+        <li><b>Golpes jugada a jugada</b> (ganadores, errores y golpe estrella) y <b>resumen con MVP e imagen</b> para compartir.</li>
         <li><b>Una app web que se adapta</b> a móvil, tableta y ordenador, con giro de pantalla sin perder el estado.</li>
         <li><b>Cuadro simétrico y parejas equilibradas sin categorías</b>: en el formato Abierto, Palazo junta al de más nivel con el de menos y todos juegan todos contra todos antes del cuadro final.</li>
+        <li><b>Resultados confirmados por el rival</b>, con disputa y corrección: el nivel no se mueve con marcadores dudosos.</li>
         <li><b>Torneos, ligas y formatos sociales</b> (americano, mexicano, rey de la pista) en la misma app, junto a partidos abiertos y estadísticas.</li>
       </ul>
     </div>
@@ -660,10 +699,8 @@
     <div style="margin-top:2mm">
         <h3>Hoja de ruta</h3>
         <ul>
-          <li><b>Confirmación del resultado por el rival</b>.</li>
-          <li><b>Ligas en servidor</b>, con inscripción y clasificación compartidas entre dispositivos.</li>
-          <li><b>Correo propio para las confirmaciones</b>, con más envíos.</li>
-          <li><b>Directos para muchos espectadores</b> con Cloudflare.</li>
+                    <li><b>Ligas en servidor</b>, con inscripción y clasificación compartidas entre dispositivos.</li>
+                    <li><b>Directos para muchos espectadores</b> con Cloudflare.</li>
           <li><b>Notificaciones</b> y <b>tiendas</b>: Google Play y App Store.</li>
         </ul>
         <h3>Planes <span class="prop">PROPUESTA · precios por confirmar</span></h3>

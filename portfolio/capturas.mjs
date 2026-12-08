@@ -3,7 +3,7 @@
 import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { lanzar, servirReal, entrarDemo, REAL, CAMARA_SIMULADA, SALTAR_INICIO, saltarNovedades, tarjetaNovedades, registroUbicacion } from './lib/comun.mjs'
+import { lanzar, servirReal, entrarDemo, REAL, CAMARA_SIMULADA, SALTAR_INICIO, saltarNovedades, tarjetaNovedades, registroUbicacion, pantallasConfirmacion } from './lib/comun.mjs'
 import { flujoFormatos } from './lib/formatos.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
@@ -108,6 +108,9 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
   // v0.9.1 y v0.9.2: tarjeta de novedades (usuario que venía de la 0.9.1) y registro con la ciudad detectada (geolocalización emulada: Madrid)
   { const { ctx: c, p: q } = await tarjetaNovedades(browser, base, { dsf: 3 }); await q.screenshot({ path: join(DIR_IMAGENES, 'novedades-movil.png') }); await c.close() }
   { const { ctx: c, p: q } = await registroUbicacion(browser, base, { dsf: 3 }); await q.screenshot({ path: join(DIR_IMAGENES, 'ubicacion-ciudad.png') }); await c.close() }
+
+  // v0.10.0: confirmación del resultado por el rival (pendientes en Inicio y hoja «No es correcto»), PNG 390x844 @3
+  await pantallasConfirmacion(browser, base, async (n, q) => { if (n !== 'disputa') await q.screenshot({ path: join(DIR_IMAGENES, n === 'inicio' ? 'confirmacion-pendientes.png' : 'confirmacion-no-es-correcto.png') }) }, { dsf: 3 })
 
   if (!baseEmision) { console.log('Sin PALAZO_URL_EMISION: se omiten las capturas de directo.'); await browser.close(); return }
 
