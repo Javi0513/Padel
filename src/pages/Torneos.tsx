@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Cabecera, Hoja } from '../components/Comunes'
 import { TituloSeccion } from '../components/TituloSeccion'
 import { Tarjeta } from '../components/Tarjeta'
+import { PuntoChat } from '../components/BotonChat'
+import { useMapaNoLeidos } from '../data/chat'
 import { useToast } from '../components/Toast'
 import { crearTorneo } from '../data/acciones'
 import { CLUBES } from '../data/seed'
@@ -22,10 +24,11 @@ const SECCIONES: { estado: EstadoTorneo; titulo: string }[] = [
 ]
 
 export function TarjetaTorneo({ t }: { t: Tournament }) {
+  const sinLeer = useMapaNoLeidos()
   return (
     <Tarjeta to={`/torneos/${t.id}`}>
       <div className="fila-sep">
-        <strong>{t.nombre}</strong>
+        <strong>{t.nombre} <PuntoChat n={sinLeer[`t:${t.id}`] ?? 0} /></strong>
         <span className="etiqueta">{NOMBRE_FORMATO[t.formato]}</span>
       </div>
       <small>{fechaCorta(t.fecha)} · {t.club}</small>

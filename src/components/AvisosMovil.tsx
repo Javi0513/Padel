@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Tarjeta } from './Tarjeta'
 import { Interruptor } from './ControlesEmision'
 import { useToast } from './Toast'
+import { useChatDisponible } from '../data/chat'
 import { useStore } from '../data/store'
 import { useYo } from '../hooks'
 import { porConfirmar } from '../lib/confirmacion'
@@ -20,6 +21,7 @@ const TIPOS: { clave: keyof PreferenciasAvisos; titulo: string; ayuda: string }[
   { clave: 'confirmaciones', titulo: 'Confirmaciones', ayuda: 'Cuando te piden confirmar un resultado, o responden al tuyo.' },
   { clave: 'partidos', titulo: 'Partidos abiertos', ayuda: 'Alguien se une, falta un jugador o cambia tu partido.' },
   { clave: 'torneos', titulo: 'Torneos', ayuda: 'Empieza mañana o ya está en marcha.' },
+  { clave: 'mensajes', titulo: 'Mensajes del chat', ayuda: 'Cuando alguien escribe en el chat de tus partidos y torneos.' },
 ]
 
 /** Sección «Avisos en el móvil» del perfil: interruptor principal y los tres tipos de aviso. */
@@ -27,6 +29,7 @@ export function AvisosMovil() {
   const yo = useYo()
   const toast = useToast()
   const { estado, recargar } = useAvisos()
+  const chat = useChatDisponible()
   const [ocupado, setOcupado] = useState(false)
 
   if (estado.tipo === 'cargando') return null
@@ -67,7 +70,7 @@ export function AvisosMovil() {
     cuerpo = (
       <>
         <Interruptor titulo="Avisos en el móvil" ayuda={estado.simulado ? 'Modo de prueba: se simulan en este dispositivo.' : 'Recibe un aviso aunque no tengas la app abierta.'} valor={activo} onChange={(v) => void cambiarPrincipal(v)} disabled={ocupado} />
-        {activo && TIPOS.map((t) => (
+        {activo && TIPOS.filter((t) => t.clave !== 'mensajes' || chat).map((t) => (
           <Interruptor key={t.clave} titulo={t.titulo} ayuda={t.ayuda} valor={prefs[t.clave]} onChange={(v) => void cambiarTipo(t.clave, v)} />
         ))}
       </>

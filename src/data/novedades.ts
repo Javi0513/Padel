@@ -13,6 +13,16 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    version: '0.12.0',
+    fecha: '2026-12-09',
+    titulo: 'Chat en partidos y torneos',
+    puntos: [
+      'Chatea con los jugadores de tu partido abierto y con los inscritos de tu torneo.',
+      'Respuestas rápidas: «Llevo bolas», «Llego 5 min tarde», «¿Qué pista?» y «¡Allí estoy!».',
+      'Avisos de mensajes nuevos en el móvil (los puedes quitar desde tu perfil).',
+    ],
+  },
+  {
     version: '0.11.0',
     fecha: '2026-12-08',
     titulo: 'Avisos en el móvil',

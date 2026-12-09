@@ -78,6 +78,15 @@ Avisos que se envían (cada usuario los puede desactivar por tipo): **Confirmaci
 
 La cola se limpia sola a los 7 días. Con la app antigua o sin la función desplegada, todo sigue funcionando; solo falta la opción de avisos.
 
+## Chat (0005)
+
+Chat de cada partido abierto y de cada torneo, con avisos de mensajes nuevos. Solo hay que ejecutar un SQL (después de 0001-0004; los avisos usan la cola y el cron de 0004):
+
+1. **SQL**: SQL Editor → *New query* → pega `supabase/migrations/0005_chat.sql` → **Run**. Es idempotente (se puede repetir). Crea `chat_mensajes` y `chat_leidos`, sus políticas RLS, el límite anti-spam, las funciones `chat_borrar`, `chat_marcar_leido` y `chat_no_leidos`, la preferencia de avisos `mensajes` (en `push_preferencias`), el trigger que encola los avisos y añade `chat_mensajes` a la publicación `supabase_realtime`.
+2. **Comprobar**: Table Editor → deben aparecer `chat_mensajes` y `chat_leidos`; Database → Replication → `supabase_realtime` incluye `chat_mensajes`. En la app (con dos cuentas): abre un partido abierto en el que estén ambos apuntados (o un torneo con ambos inscritos) → botón **Chat** → escribe; el otro debe verlo al instante y recibir el aviso en el móvil si tiene los avisos activados. Si la tabla no existe, la app simplemente no muestra el botón Chat.
+
+Quién participa: en un partido abierto, el creador y los jugadores **apuntados o aceptados** (quien solo ha pedido plaza no lee ni escribe hasta que lo aceptan); en un torneo, el organizador y los inscritos (jugador y compañero). No se editan mensajes; el autor borra los suyos y el creador/organizador cualquiera (borrado lógico: el texto se vacía). Límite: 20 mensajes por minuto y usuario. Avisos: como mucho uno por sala y usuario cada 2 minutos mientras no haya leído la sala, con interruptor «Mensajes del chat» en Perfil → Avisos en el móvil.
+
 ## Plantillas de correo
 
 Las plantillas en español de Supabase Auth (confirmar registro, restablecer contraseña, enlace mágico, cambio de correo y reautenticación) están en `supabase/correos/`; ver su `README.md` para el asunto de cada una y dónde pegarlas.

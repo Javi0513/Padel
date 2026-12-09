@@ -3,6 +3,8 @@ import { Avatar } from '../components/Avatar'
 import { Hoja, HojaConfirmar, Vacio } from '../components/Comunes'
 import { EtiquetaTipo, SelectorTipo } from '../components/SelectorTipo'
 import { NivelBadge } from '../components/NivelBadge'
+import { BotonChat, PuntoChat } from '../components/BotonChat'
+import { useMapaNoLeidos } from '../data/chat'
 import { useToast } from '../components/Toast'
 import { apuntarse, cancelarSolicitud, crearAbierto, desapuntarse, resolverSolicitud, solicitarPlaza } from '../data/acciones'
 import type { TipoPartido } from '../data/types'
@@ -28,6 +30,7 @@ export function JugarAbiertos() {
   const [detalle, setDetalle] = useState<string | null>(null)
   const [f, setF] = useState<FiltrosAbiertos>(FILTROS_INICIALES)
   const eliminar = useEliminar()
+  const sinLeer = useMapaNoLeidos()
   const lista = filtrarAbiertos(abiertos, f, yo.nivel, ubicacion).sort((a, b) => a.fecha.localeCompare(b.fecha))
   const hayFiltros = f.tipo !== 'todos' || f.compatibles || f.maxKm !== null || f.fecha !== 'todas'
 
@@ -66,7 +69,7 @@ export function JugarAbiertos() {
         return (
           <article key={o.id} className="tarjeta" aria-label={`Partido en ${o.club}`}>
             <div className="fila-sep">
-              <strong>{fechaCorta(o.fecha)} · {hora(o.fecha)}</strong>
+              <strong>{fechaCorta(o.fecha)} · {hora(o.fecha)} <PuntoChat n={sinLeer[`p:${o.id}`] ?? 0} /></strong>
               <span className={`etiqueta${libres === 0 ? ' amarilla' : ''}`}>{libres === 0 ? 'Completo' : `${libres} ${libres === 1 ? 'plaza libre' : 'plazas libres'}`}</span>
             </div>
             <small>{o.club} · {km(haversineKm(ubicacion, o))} · Nivel {formatoNivel(o.nivelMin)}–{formatoNivel(o.nivelMax)}</small>
@@ -152,6 +155,7 @@ function HojaDetalleAbierto({ id, onCerrar }: { id: string; onCerrar: () => void
         })}
         {libres > 0 && <small>{libres} {libres === 1 ? 'plaza libre' : 'plazas libres'}</small>}
       </div>
+      <BotonChat sala={{ tipo: 'p', id: o.id }} />
       {esCreador ? (
         <>
           <strong>Solicitudes de plaza ({solicitudes.length})</strong>

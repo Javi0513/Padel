@@ -27,6 +27,7 @@ import { ResultadoImportar } from './pages/ResultadoImportar'
 import { Perfil } from './pages/Perfil'
 import { JugadorPagina } from './pages/Jugador'
 import { Resumen } from './pages/Resumen'
+import { ChatSala } from './pages/ChatSala'
 
 export function App() {
   const { pathname } = useLocation()
@@ -103,6 +104,7 @@ export function App() {
           <Route path="/perfil" element={<Perfil />} />
           <Route path="/jugador/:id" element={<JugadorPagina />} />
           <Route path="/partido/:id" element={<Resumen />} />
+          <Route path="/chat/:tipo/:id" element={<ChatSala />} />
           <Route path="*" element={<Inicio />} />
         </Routes>
       </main>

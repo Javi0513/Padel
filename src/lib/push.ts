@@ -11,14 +11,16 @@ export interface PreferenciasAvisos {
   confirmaciones: boolean
   partidos: boolean
   torneos: boolean
+  /** Mensajes del chat (migración 0005) */
+  mensajes: boolean
 }
-export const PREFERENCIAS_POR_DEFECTO: PreferenciasAvisos = { confirmaciones: true, partidos: true, torneos: true }
+export const PREFERENCIAS_POR_DEFECTO: PreferenciasAvisos = { confirmaciones: true, partidos: true, torneos: true, mensajes: true }
 
 /** Normaliza una fila de la base de datos (o nada): lo que falta o no es booleano queda activado. */
 export function normalizarPreferencias(raw: unknown): PreferenciasAvisos {
   const o = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>
   const b = (k: keyof PreferenciasAvisos) => (typeof o[k] === 'boolean' ? (o[k] as boolean) : true)
-  return { confirmaciones: b('confirmaciones'), partidos: b('partidos'), torneos: b('torneos') }
+  return { confirmaciones: b('confirmaciones'), partidos: b('partidos'), torneos: b('torneos'), mensajes: b('mensajes') }
 }
 
 export interface EntornoPush {
@@ -172,7 +174,7 @@ export async function cargarEstadoAvisos(): Promise<EstadoAvisos> {
   if (soporte !== 'ok') return { tipo: soporte }
   if (!(await obtenerClavePublica())) return { tipo: 'no-disponible' }
   try {
-    const { data, error } = await supabase!.from('push_preferencias').select('confirmaciones, partidos, torneos').maybeSingle()
+    const { data, error } = await supabase!.from('push_preferencias').select('*').maybeSingle()
     if (error) throw error
     const sub = await suscripcionActual()
     if (!sub && Notification.permission === 'denied') return { tipo: 'bloqueado' }
@@ -234,8 +236,13 @@ export async function desactivarAvisos(): Promise<boolean> {
 export async function guardarPreferencias(prefs: PreferenciasAvisos, usuarioId: string): Promise<boolean> {
   if (!modoRemoto) { guardarDemo({ ...leerDemo(), prefs }); return true }
   try {
-    const { error } = await supabase!.from('push_preferencias').upsert({ usuario: usuarioId, ...prefs, actualizado_en: new Date().toISOString() }, { onConflict: 'usuario' })
-    return !error
+    const fila = { usuario: usuarioId, ...prefs, actualizado_en: new Date().toISOString() }
+    const { error } = await supabase!.from('push_preferencias').upsert(fila, { onConflict: 'usuario' })
+    if (!error) return true
+    // Sin la migración 0005 la columna `mensajes` no existe: se guardan solo las preferencias de 0004.
+    const { mensajes: _omitida, ...sinMensajes } = fila
+    void _omitida
+    return !(await supabase!.from('push_preferencias').upsert(sinMensajes, { onConflict: 'usuario' })).error
   } catch {
     return false
   }

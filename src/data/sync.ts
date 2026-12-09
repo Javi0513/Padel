@@ -9,6 +9,7 @@ import { esErrorDeRed, etiquetaError } from '../lib/errores'
 import { modoRemoto, supabase } from '../lib/supabase'
 import { dispararEnvio } from '../lib/push'
 import { avisar } from './avisos'
+import { detenerChat, iniciarChat } from './chat'
 import { aplicarSesionRemota, marcarRemoto } from './authStore'
 import {
   anularPartidoRemoto, apuntarseRemoto, cancelarSolicitudRemoto, cargarTodo, confirmarPartidoRemoto, confirmarVencidosRemoto, corregirPartidoRemoto, disputarPartidoRemoto, crearAbiertoRemoto, crearTorneoRemoto, empujarTorneoRemoto,
@@ -235,11 +236,13 @@ function suscribirRealtime() {
   for (const table of TABLAS_REALTIME) c = c.on('postgres_changes', { event: '*', schema: 'public', table }, () => programarRefresco())
   c.subscribe()
   canal = c
+  if (usuarioId) iniciarChat(usuarioId)
 }
 
 function cancelarRealtime() {
   canal?.unsubscribe()
   canal = null
+  detenerChat()
 }
 
 async function alCambiarSesion(user: { id: string; email?: string; created_at?: string } | null) {
