@@ -254,6 +254,31 @@ function crearLiga(rng: Rng, jugadores: Player[], ahora: number): League {
   return { id: 'liga1', nombre: 'Liga Pádel Madrid Norte', temporada: '2026/27', miEquipoId: 'e1', equipos, partidos }
 }
 
+/**
+ * Liga de ejemplo a la que te invita un amigo (sin partidos jugados): sirve para probar «Aceptar / Rechazar» y «Salir de la liga»
+ * sin servidor (las ligas solo existen en el modo local). No consume el generador aleatorio.
+ */
+export function crearLigaInvitacion(jugadores: Player[], ahora: number): League | null {
+  const ids = jugadores.map((p) => p.id)
+  const par = (a: string, b: string) => [a, b] as [string, string]
+  const libres = ids.filter((i) => /^p\d+$/.test(i) && !['p3', 'p4'].includes(i)).slice(10, 16)
+  if (!ids.includes(DEMO_ID) || !ids.includes('p4') || libres.length < 6) return null
+  const nombres = ['Los Pichichis', 'Rebote Club', 'Net Cord', 'Los de la Red']
+  const equipos = [par(DEMO_ID, 'p4'), par(libres[0], libres[1]), par(libres[2], libres[3]), par(libres[4], libres[5])].map((jugadoresEq, i) => ({ id: `ei${i + 1}`, nombre: nombres[i], jugadores: jugadoresEq }))
+  const hoy = new Date(ahora)
+  hoy.setUTCHours(0, 0, 0, 0)
+  const partidos: PartidoLiga[] = []
+  for (const j of generarCalendarioLiguilla(equipos.map((e) => e.id))) {
+    j.partidos.forEach(([a, b], k) => {
+      partidos.push({
+        id: `lpi${j.jornada}-${k}`, jornada: j.jornada, fecha: iso(hoy.getTime() + (j.jornada * 7 + k) * dia + 19 * 3600000),
+        club: CLUBES[(k + j.jornada) % CLUBES.length].nombre, pista: `Pista ${k + 1}`, equipoA: a, equipoB: b, sets: [], ganador: null,
+      })
+    })
+  }
+  return { id: 'liga2', nombre: 'Liga de Invierno Palazo', temporada: '2026/27', miEquipoId: 'ei1', equipos, partidos, invitacion: { de: 'p4' } }
+}
+
 function crearParejas(jugadores: Player[], ids: string[], nombres?: string[]): Pareja[] {
   const lv = (id: string) => jugadores.find((p) => p.id === id)!.nivel
   const res: Pareja[] = []
@@ -389,6 +414,8 @@ export function generarSeed(ahora: number = Date.now(), semilla = 20260101): App
   abiertos.push(crearAbiertoDemo(players, ahora))
   const torneos = crearTorneos(rng, players, ahora)
   const ligas = [crearLiga(rng, players, ahora)]
+  const ligaInvitacion = crearLigaInvitacion(players, ahora)
+  if (ligaInvitacion) ligas.push(ligaInvitacion)
   // Fiabilidad inicial calculada a partir de los partidos competitivos de cada jugador
   for (const p of players) p.fiabilidad = fiabilidadJugador(p.id, matches)
   // La cuenta demo arranca con casi todos los primeros pasos hechos (le faltan probar el marcador e inscribirse en un torneo).

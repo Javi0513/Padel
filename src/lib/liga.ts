@@ -19,4 +19,14 @@ export const proximoPartidoLiga = (liga: League, equipoId: string) => partidosDe
 
 /** Liga en la que participa el jugador con su equipo (la liga guarda `miEquipoId` del usuario demo). */
 export const ligaDeJugador = (ligas: League[], jugadorId: string) =>
-  ligas.find((l) => l.equipos.some((e) => e.id === l.miEquipoId && e.jugadores.includes(jugadorId)))
+  ligas.find((l) => !l.invitacion && l.equipos.some((e) => e.id === l.miEquipoId && e.jugadores.includes(jugadorId)))
+
+/** Ligas a las que me han invitado y aún no he respondido. */
+export const invitacionesLiga = (ligas: League[], jugadorId: string) =>
+  ligas.filter((l) => l.invitacion && l.equipos.some((e) => e.id === l.miEquipoId && e.jugadores.includes(jugadorId)))
+
+/** Salir de la liga: mi equipo se retira y sus partidos desaparecen de la competición. */
+export function retirarEquipo(liga: League): League {
+  const id = liga.miEquipoId
+  return { ...liga, equipos: liga.equipos.filter((e) => e.id !== id), partidos: liga.partidos.filter((p) => p.equipoA !== id && p.equipoB !== id), miEquipoId: '' }
+}

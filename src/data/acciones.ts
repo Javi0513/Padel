@@ -15,6 +15,7 @@ import {
   aplicarResultado, esFormatoSocial, generarSiguienteRonda, rondaCompleta, validarParticipantes, validarResultado, type EntradaRonda,
 } from '../lib/formatosSociales'
 import { moverAPapelera, restaurar } from '../lib/papelera'
+import { retirarEquipo } from '../lib/liga'
 import { getState, setState } from './store'
 import { idActual } from './authStore'
 import { modoRemoto } from '../lib/supabase'
@@ -548,4 +549,21 @@ export function restaurarDePapelera(idPapelera: string) {
   setState((s) => restaurar(s, idPapelera))
   const [tipo, ...resto] = idPapelera.split(':')
   if (tipo === 'abierto' || tipo === 'partido' || tipo === 'torneo') encolar({ t: 'eliminado', tipo, id: resto.join(':'), eliminado: false })
+}
+
+/* ---------- Ligas (solo local/demo: no hay tablas de ligas en el servidor) ---------- */
+
+/** Acepta la invitación a una liga: pasas a participar. */
+export function aceptarInvitacionLiga(id: string) {
+  setState((s) => ({ ...s, ligas: s.ligas.map((l) => (l.id === id && l.invitacion ? { ...l, invitacion: undefined } : l)) }))
+}
+
+/** Rechaza la invitación: la liga desaparece de tu lista. */
+export function rechazarInvitacionLiga(id: string) {
+  setState((s) => ({ ...s, ligas: s.ligas.filter((l) => !(l.id === id && l.invitacion)) }))
+}
+
+/** Salir de una liga en la que participas: tu equipo se retira (y sus partidos); la clasificación sigue visible como espectador. */
+export function salirDeLiga(id: string) {
+  setState((s) => ({ ...s, ligas: s.ligas.map((l) => (l.id === id ? retirarEquipo(l) : l)) }))
 }

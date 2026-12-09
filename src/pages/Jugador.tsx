@@ -1,5 +1,7 @@
 import { modoRemoto } from '../lib/supabase'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { AccionesAmistad } from '../components/Social'
+import { useSocialDisponible } from '../data/socialEstado'
 import { Avatar } from '../components/Avatar'
 import { Cabecera, Vacio } from '../components/Comunes'
 import { Fiabilidad } from '../components/Fiabilidad'
@@ -19,6 +21,8 @@ export function JugadorPagina() {
   const toast = useToast()
   const { ubicacion } = useUbicacion()
   const yo = useYo()
+  const [params] = useSearchParams()
+  const socialOk = useSocialDisponible()
   const p = players.find((x) => x.id === id)
   if (!p) return <><Cabecera titulo="Jugador" atras /><Vacio>Jugador no encontrado.</Vacio></>
   const esYo = p.id === yo.id
@@ -39,7 +43,7 @@ export function JugadorPagina() {
             {p.franjas.length > 0 ? <RejillaDisponibilidad valor={p.franjas} /> : <small>Sin indicar.</small>}
             {p.disponibilidad && <small>Nota: {p.disponibilidad}</small>}
           </div>
-          {esYo ? <Link className="btn sec" to="/perfil">Editar perfil</Link> : (
+          {esYo ? <Link className="btn sec" to="/perfil">Editar perfil</Link> : socialOk ? <AccionesAmistad jugador={p} proponer={params.get('add') === '1'} /> : (
             <button className="btn" onClick={() => toast(modoRemoto ? 'Comparte el enlace de la app con esta persona para quedar.' : `Invitación enviada a ${p.nombre.split(' ')[0]} (simulada)`)}>Invitar a jugar</button>
           )}
         </Tarjeta>

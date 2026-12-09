@@ -1,18 +1,20 @@
 /**
- * Chat del partido abierto y del torneo: lógica pura (se prueba en chat.test.ts). Sin red ni React.
- * Una «sala» es un partido abierto ('p') o un torneo ('t').
+ * Chat: lógica pura (se prueba en chat.test.ts). Sin red ni React.
+ * Una «sala» es un partido abierto ('p'), un torneo ('t'), una conversación directa entre dos amigos ('d') o una peña ('g').
  */
 import { esErrorNoDisponible } from './push'
 import { esErrorDeRed } from './errores'
 import type { OpenMatch, Tournament } from '../data/types'
+import type { Conversacion } from './conversaciones'
+import type { Pena } from './penas'
 
-export type TipoSala = 'p' | 't'
+export type TipoSala = 'p' | 't' | 'd' | 'g'
 export interface Sala { tipo: TipoSala; id: string }
 
 export const claveSala = (s: Sala) => `${s.tipo}:${s.id}`
 export const rutaChat = (s: Sala) => `/chat/${s.tipo}/${s.id}`
 export const salaDeRuta = (tipo: string | undefined, id: string | undefined): Sala | null =>
-  (tipo === 'p' || tipo === 't') && id ? { tipo, id } : null
+  (tipo === 'p' || tipo === 't' || tipo === 'd' || tipo === 'g') && id ? { tipo, id } : null
 
 export const MAX_TEXTO = 500
 
@@ -110,16 +112,29 @@ export const textoContador = (n: number) => (n > 99 ? '99+' : String(n))
 
 /* ---------- Participantes ---------- */
 
+/** Datos necesarios para saber quién participa en cada tipo de sala. */
+export interface DatosSala {
+  abiertos: OpenMatch[]
+  torneos: Tournament[]
+  conversaciones?: Conversacion[]
+  penas?: Pena[]
+}
+
 /**
  * ¿Participa `yo` en la sala? Partido abierto: creador + jugadores apuntados (no los que solo han pedido plaza).
- * Torneo: organizador + inscritos. Con `permisivo` (modo local/demo, donde no hay permisos reales) cualquier torneo no
- * finalizado cuenta, para poder probar el chat.
+ * Torneo: organizador + inscritos. Directo: uno de los dos. Peña: miembro. Con `permisivo` (modo local/demo, donde no hay
+ * permisos reales) cualquier torneo no finalizado cuenta, para poder probar el chat.
  */
-export function esParticipante(sala: Sala, yo: string, datos: { abiertos: OpenMatch[]; torneos: Tournament[] }, permisivo = false): boolean {
+export function esParticipante(sala: Sala, yo: string, datos: DatosSala, permisivo = false): boolean {
   if (sala.tipo === 'p') {
     const o = datos.abiertos.find((x) => x.id === sala.id)
     return !!o && (o.creador === yo || o.jugadores.includes(yo))
   }
+  if (sala.tipo === 'd') {
+    const c = datos.conversaciones?.find((x) => x.id === sala.id)
+    return !!c && (c.a === yo || c.b === yo)
+  }
+  if (sala.tipo === 'g') return !!datos.penas?.find((x) => x.id === sala.id)?.miembros.some((m) => m.id === yo)
   const t = datos.torneos.find((x) => x.id === sala.id)
   if (!t) return false
   if (permisivo && t.estado !== 'finalizado') return true
@@ -130,17 +145,24 @@ export function participantesTorneo(t: Tournament): string[] {
   return [...new Set([...(t.creador ? [t.creador] : []), ...t.sueltos, ...t.parejas.flatMap((p) => p.jugadores), ...(t.participantesSociales ?? [])])]
 }
 
-export function participantesSala(sala: Sala, datos: { abiertos: OpenMatch[]; torneos: Tournament[] }): string[] {
+export function participantesSala(sala: Sala, datos: DatosSala): string[] {
   if (sala.tipo === 'p') {
     const o = datos.abiertos.find((x) => x.id === sala.id)
     return o ? [...new Set([o.creador, ...o.jugadores])] : []
   }
+  if (sala.tipo === 'd') {
+    const c = datos.conversaciones?.find((x) => x.id === sala.id)
+    return c ? [c.a, c.b] : []
+  }
+  if (sala.tipo === 'g') return datos.penas?.find((x) => x.id === sala.id)?.miembros.map((m) => m.id) ?? []
   const t = datos.torneos.find((x) => x.id === sala.id)
   return t ? participantesTorneo(t) : []
 }
 
-/** El creador del partido / organizador del torneo puede borrar cualquier mensaje. */
-export function esModeradorSala(sala: Sala, yo: string, datos: { abiertos: OpenMatch[]; torneos: Tournament[] }): boolean {
+/** El creador del partido / organizador del torneo / admin de la peña puede borrar cualquier mensaje. En un directo, nadie modera. */
+export function esModeradorSala(sala: Sala, yo: string, datos: DatosSala): boolean {
+  if (sala.tipo === 'd') return false
+  if (sala.tipo === 'g') return !!datos.penas?.find((x) => x.id === sala.id)?.miembros.some((m) => m.id === yo && m.rol === 'admin')
   return sala.tipo === 'p' ? datos.abiertos.find((x) => x.id === sala.id)?.creador === yo : datos.torneos.find((x) => x.id === sala.id)?.creador === yo
 }
 
@@ -157,7 +179,7 @@ export function traducirErrorChat(e: unknown): string {
   if (code === 'CH429' || msg.includes('chat_limite')) return 'Vas demasiado rápido: espera un momento antes de enviar más mensajes.'
   if (code === 'CH422' || msg.includes('chat_vacio')) return 'El mensaje está vacío.'
   if (code === 'CH413' || msg.includes('chat_largo')) return `El mensaje es demasiado largo (máximo ${MAX_TEXTO} caracteres).`
-  if (code === '42501' || /row-level security|permission denied|sin_permiso/i.test(msg)) return 'Ya no participas en este chat.'
+  if (code === '42501' || /row-level security|permission denied|sin_permiso/i.test(msg)) return 'Ya no puedes escribir en este chat.'
   if (esErrorDeRed(e)) return 'Sin conexión. Reinténtalo cuando vuelvas a tener red.'
   return 'No se pudo enviar el mensaje.'
 }

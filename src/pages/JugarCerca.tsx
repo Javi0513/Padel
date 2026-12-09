@@ -13,6 +13,8 @@ import { Fiabilidad } from '../components/Fiabilidad'
 import { RejillaDisponibilidad } from '../components/RejillaDisponibilidad'
 import { esReal, type Player } from '../data/types'
 import { modoRemoto } from '../lib/supabase'
+import { HojaInvitarJugador } from '../components/Social'
+import { useSocialDisponible } from '../data/socialEstado'
 import { compartirApp } from '../lib/enlace'
 
 const RADIOS = [5, 10, 25, 50]
@@ -29,6 +31,8 @@ export function JugarCerca() {
   const [dia, setDia] = useState('')
   const [franja, setFranja] = useState('')
   const [sel, setSel] = useState<Player | null>(null)
+  const socialOk = useSocialDisponible()
+  const [invitando, setInvitando] = useState<Player | null>(null)
 
   const miPerfil = { id: yo.id, nivel: yo.nivel, posicion: yo.posicion, franjas: yo.franjas, lat: ubicacion.lat, lng: ubicacion.lng }
   const lista = players
@@ -40,6 +44,7 @@ export function JugarCerca() {
       orden === 'compatibilidad' ? b.c.puntuacion - a.c.puntuacion || a.d - b.d : orden === 'distancia' ? a.d - b.d : b.p.nivel - a.p.nivel)
 
   const invitar = async (p: Player) => {
+    if (socialOk) { setInvitando(p); return }
     if (!modoRemoto) { toast(`Invitación enviada a ${p.nombre.split(' ')[0]} (simulada)`); return }
     // Sin servidor de mensajería en la fase 1: se comparte el enlace de la app.
     const r = await compartirApp(`${p.nombre.split(' ')[0]}, ¿echamos un pádel? Quedamos en Palazo`)
@@ -130,12 +135,13 @@ export function JugarCerca() {
               <Estadistica valor={e.mejorRacha} etiqueta="Mejor racha" />
             </div>
             <div className="fila-botones">
-              <button className="btn" onClick={() => invitar(sel)}>Invitar</button>
+              <button className="btn" onClick={() => { void invitar(sel); if (socialOk) setSel(null) }}>Invitar</button>
               <Link className="btn sec" to={`/jugador/${sel.id}`}>Ver perfil completo</Link>
             </div>
           </Hoja>
         )
       })()}
+      {invitando && <HojaInvitarJugador jugador={invitando} onCerrar={() => setInvitando(null)} />}
     </>
   )
 }
