@@ -13,6 +13,17 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    version: '0.13.0',
+    fecha: '2026-12-09',
+    titulo: 'Amigos y peñas',
+    puntos: [
+      'Añade amigos con su QR o buscándolos por nombre, e invítalos a tus partidos abiertos.',
+      'Escribe mensajes directos a tus amigos desde la nueva pantalla Mensajes.',
+      'Crea tu peña: ranking interno, partidos solo para la peña y chat de grupo.',
+      'Las invitaciones a partidos, peñas y ligas te esperan en Inicio para aceptarlas o rechazarlas.',
+    ],
+  },
+  {
     version: '0.12.0',
     fecha: '2026-12-09',
     titulo: 'Chat en partidos y torneos',

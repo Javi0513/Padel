@@ -4,6 +4,9 @@ import { CabeceraMarca } from '../components/CabeceraMarca'
 import { PrimerosPasos } from '../components/PrimerosPasos'
 import { TarjetasConfirmacion } from '../components/Confirmacion'
 import { InvitarAvisos } from '../components/AvisosMovil'
+import { TarjetaSocial } from '../components/TarjetaSocial'
+import { useSocial } from '../data/socialEstado'
+import { idsPenasDe, visibleParaMi } from '../lib/penas'
 import { Tarjeta } from '../components/Tarjeta'
 import { Avatar } from '../components/Avatar'
 import { Icono } from '../components/Icono'
@@ -21,13 +24,15 @@ export function Inicio() {
   const yo = useYo()
   const players = usePlayerMap()
   const { ubicacion } = useUbicacion()
+  const social = useSocial()
+  const misPenas = idsPenasDe(social.penas, yo.id)
   const liga = ligaDeJugador(ligas, yo.id)
   const proximo = liga ? proximoPartidoLiga(liga, liga.miEquipoId) : undefined
   const tabla = liga ? clasificacionLiga(liga) : []
   const miFila = tabla.find((f) => f.id === liga?.miEquipoId)
   const rival = liga && proximo ? liga.equipos.find((e) => e.id === rivalDe(proximo, liga.miEquipoId)) : undefined
   const compatibles = abiertos
-    .filter((o) => !o.jugadores.includes(yo.id) && o.jugadores.length < 4 && yo.nivel >= o.nivelMin && yo.nivel <= o.nivelMax)
+    .filter((o) => visibleParaMi(o, misPenas) && !o.jugadores.includes(yo.id) && o.jugadores.length < 4 && yo.nivel >= o.nivelMin && yo.nivel <= o.nivelMax)
     .map((o) => ({ o, d: haversineKm(ubicacion, o) }))
     .sort((a, b) => a.d - b.d)
     .slice(0, 3)
@@ -42,6 +47,7 @@ export function Inicio() {
           <h1>Hola, <span className="cromo">{yo.nombre.split(' ')[0]}</span></h1>
         </section>
         <TarjetasConfirmacion />
+        <TarjetaSocial />
         <InvitarAvisos />
         <PrimerosPasos />
         {!liga && (

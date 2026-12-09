@@ -87,6 +87,16 @@ Chat de cada partido abierto y de cada torneo, con avisos de mensajes nuevos. So
 
 Quién participa: en un partido abierto, el creador y los jugadores **apuntados o aceptados** (quien solo ha pedido plaza no lee ni escribe hasta que lo aceptan); en un torneo, el organizador y los inscritos (jugador y compañero). No se editan mensajes; el autor borra los suyos y el creador/organizador cualquiera (borrado lógico: el texto se vacía). Límite: 20 mensajes por minuto y usuario. Avisos: como mucho uno por sala y usuario cada 2 minutos mientras no haya leído la sala, con interruptor «Mensajes del chat» en Perfil → Avisos en el móvil.
 
+## Amigos y peñas (0006)
+
+Amigos (solicitudes, bloqueo, QR), invitaciones reales a partidos abiertos, mensajes directos 1 a 1 y peñas (grupos con roles, partidos «solo peña», código/QR de invitación y chat de grupo). Solo hay que ejecutar un SQL, **después** de 0001-0005 (usa la cola de avisos de 0004 y el chat de 0005):
+
+1. **SQL**: SQL Editor → *New query* → pega `supabase/migrations/0006_social.sql` → **Run**. Es idempotente (se puede repetir) y solo añade cosas: tablas `amistades`, `solicitudes_amistad`, `bloqueos`, `invitaciones_partido`, `conversaciones`, `penas`, `pena_miembros` y `pena_invitaciones`; la columna `open_matches.pena_id`; salas de chat nuevas (`conversacion_id` y `pena_id` en `chat_mensajes` y `chat_leidos`); las funciones de las acciones con reglas (`amistad_solicitar`, `invitacion_partido_responder`, `pena_crear`, `pena_unirse_codigo`, etc.), el trigger que avisa a los miembros de un partido de peña, la preferencia de avisos `amigos` («Amigos y peñas») y la publicación Realtime de las tablas nuevas.
+2. **Comprobar**: Table Editor → deben aparecer las tablas nuevas. En la app, con dos cuentas: abre la ficha de la otra (Perfil → *Mi QR* o buscándola en Amigos) → **Añadir como amigo**; la otra lo ve en Inicio y acepta; desde su ficha, **Mensaje** abre el chat directo. Crea una peña en Perfil → *Mis peñas*, invita desde *Enlace y QR* y comprueba que un partido creado con «Solo la peña X» solo lo ve un miembro. Si 0006 no está aplicada, la app oculta todo lo social sin errores.
+3. **Aviso**: no vuelvas a ejecutar 0005 después de 0006 (restauraría las reglas antiguas del chat); si ocurre, ejecuta 0006 otra vez.
+
+Reglas: no se escribe ni se invita a quien no es amigo o ha bloqueado; solo ven un partido «solo peña» sus miembros; un código de peña caduca a los 7 días y uno nuevo anula el anterior; siempre queda al menos un admin y la peña se borra al quedarse vacía. Las ligas siguen siendo solo locales (no hay tablas de ligas en el servidor): sus invitaciones se ven únicamente en el modo de demostración.
+
 ## Plantillas de correo
 
 Las plantillas en español de Supabase Auth (confirmar registro, restablecer contraseña, enlace mágico, cambio de correo y reautenticación) están en `supabase/correos/`; ver su `README.md` para el asunto de cada una y dónde pegarlas.

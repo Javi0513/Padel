@@ -28,6 +28,11 @@ import { Perfil } from './pages/Perfil'
 import { JugadorPagina } from './pages/Jugador'
 import { Resumen } from './pages/Resumen'
 import { ChatSala } from './pages/ChatSala'
+import { Amigos } from './pages/Amigos'
+import { Mensajes } from './pages/Mensajes'
+import { Penas } from './pages/Penas'
+import { PenaPagina, PenaUnirse } from './pages/Pena'
+import { fijarUsuarioSocial } from './data/social'
 
 export function App() {
   const { pathname } = useLocation()
@@ -37,6 +42,8 @@ export function App() {
   const remoto = useRemoto()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   useConfirmacionLocal()
+  const playerId = sesion?.playerId ?? null
+  useEffect(() => { fijarUsuarioSocial(playerId) }, [playerId])
 
   if (modoRemoto) {
     if (!remoto.listo) return <div className="app sin-nav"><main><p className="aviso" role="status">Cargando…</p></main></div>
@@ -105,6 +112,11 @@ export function App() {
           <Route path="/jugador/:id" element={<JugadorPagina />} />
           <Route path="/partido/:id" element={<Resumen />} />
           <Route path="/chat/:tipo/:id" element={<ChatSala />} />
+          <Route path="/amigos" element={<Amigos />} />
+          <Route path="/mensajes" element={<Mensajes />} />
+          <Route path="/penas" element={<Penas />} />
+          <Route path="/pena/unirse/:codigo" element={<PenaUnirse />} />
+          <Route path="/pena/:id" element={<PenaPagina />} />
           <Route path="*" element={<Inicio />} />
         </Routes>
       </main>

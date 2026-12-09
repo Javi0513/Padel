@@ -1,4 +1,10 @@
 import { useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { Escudo, SelectorAmigos } from '../components/Social'
+import { invitarAPartido } from '../data/social'
+import { useSocial } from '../data/socialEstado'
+import { invitables } from '../lib/amistad'
+import { esMiembro, idsPenasDe, penasDe, visibleParaMi } from '../lib/penas'
 import { Avatar } from '../components/Avatar'
 import { Hoja, HojaConfirmar, Vacio } from '../components/Comunes'
 import { EtiquetaTipo, SelectorTipo } from '../components/SelectorTipo'
@@ -25,13 +31,17 @@ export function JugarAbiertos() {
   const players = usePlayerMap()
   const toast = useToast()
   const { ubicacion } = useUbicacion()
-  const [crear, setCrear] = useState(false)
+  const loc = useLocation()
+  const social = useSocial()
+  const penaInicial = (loc.state as { pena?: string } | null)?.pena
+  const misPenas = idsPenasDe(social.penas, yo.id)
+  const [crear, setCrear] = useState(!!penaInicial)
   const [aEliminar, setAEliminar] = useState<string | null>(null)
   const [detalle, setDetalle] = useState<string | null>(null)
   const [f, setF] = useState<FiltrosAbiertos>(FILTROS_INICIALES)
   const eliminar = useEliminar()
   const sinLeer = useMapaNoLeidos()
-  const lista = filtrarAbiertos(abiertos, f, yo.nivel, ubicacion).sort((a, b) => a.fecha.localeCompare(b.fecha))
+  const lista = filtrarAbiertos(abiertos.filter((o) => visibleParaMi(o, misPenas)), f, yo.nivel, ubicacion).sort((a, b) => a.fecha.localeCompare(b.fecha))
   const hayFiltros = f.tipo !== 'todos' || f.compatibles || f.maxKm !== null || f.fecha !== 'todas'
 
   return (
@@ -75,6 +85,7 @@ export function JugarAbiertos() {
             <small>{o.club} · {km(haversineKm(ubicacion, o))} · Nivel {formatoNivel(o.nivelMin)}–{formatoNivel(o.nivelMax)}</small>
             <div className="filtros" style={{ gap: 6 }}>
               <EtiquetaTipo tipo={tipoDe(o)} />
+              {o.penaId && <span className="etiqueta">Solo peña{social.penas.find((x) => x.id === o.penaId) ? ` · ${social.penas.find((x) => x.id === o.penaId)?.nombre}` : ''}</span>}
               {o.duracionMin && <span className="etiqueta">{o.duracionMin} min</span>}
               {o.precio ? <span className="etiqueta">{euros(precioPorPersona(o.precio))} por persona</span> : null}
               {nSol > 0 && <span className="etiqueta amarilla">{nSol} {nSol === 1 ? 'solicitud' : 'solicitudes'}</span>}
@@ -106,7 +117,7 @@ export function JugarAbiertos() {
           </article>
         )
       })}
-      {crear && <FormularioAbierto onCerrar={() => setCrear(false)} />}
+      {crear && <FormularioAbierto penaInicial={penaInicial} onCerrar={() => setCrear(false)} />}
       {detalle && <HojaDetalleAbierto id={detalle} onCerrar={() => setDetalle(null)} />}
       {aEliminar && (
         <HojaConfirmar
@@ -127,14 +138,21 @@ function HojaDetalleAbierto({ id, onCerrar }: { id: string; onCerrar: () => void
   const players = usePlayerMap()
   const toast = useToast()
   const { ubicacion } = useUbicacion()
+  const social = useSocial()
+  const [invitar, setInvitar] = useState(false)
   const o = abiertos.find((x) => x.id === id)
   if (!o) return null
+  const pena = o.penaId ? social.penas.find((x) => x.id === o.penaId) : undefined
+  const pendientes = social.invitacionesPartido.filter((i) => i.partidoId === o.id).map((i) => i.para)
+  // Un partido «solo peña» solo admite invitar a miembros de esa peña.
+  const candidatos = invitables(social.amigos, o.jugadores, pendientes).filter((a) => !o.penaId || (pena ? esMiembro(pena, a) : false))
   const esCreador = o.creador === yo.id
   const solicitudes = o.solicitudes ?? []
   const libres = 4 - o.jugadores.length
   return (
     <Hoja titulo="Detalle del partido" onCerrar={onCerrar}>
       <div className="fila-sep"><strong>{fechaCorta(o.fecha)} · {hora(o.fecha)}</strong><EtiquetaTipo tipo={tipoDe(o)} /></div>
+      {pena && <div className="fila-main"><Escudo pena={pena} size={28} /><small>Partido solo para la peña {pena.nombre}</small></div>}
       <small>{o.club} · {km(haversineKm(ubicacion, o))} · Nivel {formatoNivel(o.nivelMin)}–{formatoNivel(o.nivelMax)}</small>
       <div className="grid-est">
         <div className="estadistica"><strong>{o.duracionMin ?? 90} min</strong><small>Duración</small></div>
@@ -156,6 +174,19 @@ function HojaDetalleAbierto({ id, onCerrar }: { id: string; onCerrar: () => void
         {libres > 0 && <small>{libres} {libres === 1 ? 'plaza libre' : 'plazas libres'}</small>}
       </div>
       <BotonChat sala={{ tipo: 'p', id: o.id }} />
+      {social.disponible && o.jugadores.includes(yo.id) && libres > 0 && <button className="btn sec" onClick={() => setInvitar(true)}>Invitar amigos</button>}
+      {invitar && (
+        <SelectorAmigos
+          titulo="Invitar amigos al partido" candidatos={candidatos} confirmar="Enviar invitación"
+          vacio={o.penaId ? 'No hay amigos de la peña a quienes invitar.' : 'No tienes amigos disponibles a quienes invitar. Añade amigos desde Amigos.'}
+          onCerrar={() => setInvitar(false)}
+          onConfirmar={async (ids) => {
+            const r = await invitarAPartido(o.id, ids)
+            toast(r.ok ? (ids.length === 1 ? 'Invitación enviada' : `${ids.length} invitaciones enviadas`) : r.error)
+            if (r.ok) setInvitar(false)
+          }}
+        />
+      )}
       {esCreador ? (
         <>
           <strong>Solicitudes de plaza ({solicitudes.length})</strong>
@@ -187,8 +218,11 @@ function HojaDetalleAbierto({ id, onCerrar }: { id: string; onCerrar: () => void
 
 const TituloJug = ({ n }: { n: number }) => <strong>Jugadores ({n}/4)</strong>
 
-function FormularioAbierto({ onCerrar }: { onCerrar: () => void }) {
+function FormularioAbierto({ onCerrar, penaInicial }: { onCerrar: () => void; penaInicial?: string }) {
   const yo = useYo()
+  const social = useSocial()
+  const mias = penasDe(social.penas, yo.id)
+  const [penaId, setPenaId] = useState(penaInicial && mias.some((p) => p.id === penaInicial) ? penaInicial : '')
   const toast = useToast()
   const manana = new Date(Date.now() + 86400000)
   const [fecha, setFecha] = useState(aInputFecha(manana))
@@ -204,7 +238,7 @@ function FormularioAbierto({ onCerrar }: { onCerrar: () => void }) {
   const valido = fecha && h && min <= max && precioValido
   const guardar = () => {
     const c = CLUBES.find((x) => x.nombre === club)!
-    crearAbierto({ fecha: desdeInputs(fecha, h), club: c.nombre, lat: c.lat, lng: c.lng, nivelMin: min, nivelMax: max, tipo, duracionMin: duracion, ...(total > 0 ? { precio: total } : {}) })
+    crearAbierto({ fecha: desdeInputs(fecha, h), club: c.nombre, lat: c.lat, lng: c.lng, nivelMin: min, nivelMax: max, tipo, duracionMin: duracion, ...(total > 0 ? { precio: total } : {}), ...(penaId ? { penaId } : {}) })
     toast('Partido abierto creado')
     onCerrar()
   }
@@ -222,6 +256,14 @@ function FormularioAbierto({ onCerrar }: { onCerrar: () => void }) {
         <label className="campo"><span>Nivel máximo</span><input type="number" min={1} max={7} step={0.1} value={max} onChange={(e) => setMax(Number(e.target.value))} /></label>
       </div>
       <SelectorTipo valor={tipo} onChange={setTipo} />
+      {mias.length > 0 && (
+        <label className="campo"><span>¿Quién puede verlo?</span>
+          <select value={penaId} onChange={(e) => setPenaId(e.target.value)}>
+            <option value="">Todos los jugadores</option>
+            {mias.map((p) => <option key={p.id} value={p.id}>Solo la peña {p.nombre}</option>)}
+          </select>
+        </label>
+      )}
       <div className="campo">
         <span>Duración</span>
         <div className="filtros" role="radiogroup" aria-label="Duración">

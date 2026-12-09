@@ -18,6 +18,9 @@ import { verNovedadesAhora } from '../novedades'
 import { CLAVE_ANIMACION, CLAVE_SONIDO, guardarAjuste, leerAjustes } from '../lib/inicio'
 import { verSplashAhora } from '../splash'
 import { useToast } from '../components/Toast'
+import { HojaEscanear, HojaMiQr } from '../components/Social'
+import { restablecerSocialDemo } from '../data/social'
+import { totalPendientesSociales, useSocial } from '../data/socialEstado'
 import { actualizarPerfil, rehacerNivel, restaurarDePapelera } from '../data/acciones'
 import { useStore } from '../data/store'
 import { borrarCuenta, cerrarSesion, cuentaActual, restablecerDatos, useAuth } from '../data/authStore'
@@ -53,6 +56,8 @@ function MiPerfil() {
   const yo = useYo()
   const { ligas, torneos, papelera, matches } = useStore()
   const [rehaciendo, setRehaciendo] = useState(false)
+  const social = useSocial()
+  const [hojaSocial, setHojaSocial] = useState<null | 'qr' | 'escanear'>(null)
   const nCompetitivos = competitivosDe(yo.id, matches).length
   const enPapelera = papelera.filter((e) => e.por === yo.id)
   const toast = useToast()
@@ -119,6 +124,23 @@ function MiPerfil() {
         )}
       </Tarjeta>
 
+      {social.disponible && (
+        <Tarjeta titulo="Amigos y peñas">
+          <div className="accesos-social">
+            <Link className="btn sec peq" to="/amigos">Amigos · {social.amigos.length}{social.recibidas.length > 0 ? ` (${social.recibidas.length} nuevas)` : ''}</Link>
+            <Link className="btn sec peq" to="/mensajes">Mensajes</Link>
+            <Link className="btn sec peq" to="/penas">Mis peñas · {social.penas.length}</Link>
+          </div>
+          <div className="accesos-social">
+            <button className="btn sec peq" onClick={() => setHojaSocial('qr')}>Mi QR</button>
+            <button className="btn sec peq" onClick={() => setHojaSocial('escanear')}>Escanear QR</button>
+          </div>
+          {totalPendientesSociales(social) > 0 && <small className="suave">Tienes {totalPendientesSociales(social)} {totalPendientesSociales(social) === 1 ? 'invitación o solicitud' : 'invitaciones o solicitudes'} en Inicio.</small>}
+        </Tarjeta>
+      )}
+      {hojaSocial === 'qr' && <HojaMiQr onCerrar={() => setHojaSocial(null)} />}
+      {hojaSocial === 'escanear' && <HojaEscanear onCerrar={() => setHojaSocial(null)} />}
+
       <PanelJugador player={yo} />
 
       <Tarjeta titulo="Mis competiciones">
@@ -175,7 +197,7 @@ function MiPerfil() {
         <small>Todos los datos se guardan solo en este dispositivo (localStorage). Restablecer conserva tus cuentas.</small>
         {confirmar ? (
           <div className="fila-botones">
-            <button className="btn peligro" onClick={() => { restablecerDatos(); setConfirmar(false); toast('Datos de prueba restablecidos') }}>Sí, restablecer</button>
+            <button className="btn peligro" onClick={() => { restablecerDatos(); restablecerSocialDemo(); setConfirmar(false); toast('Datos de prueba restablecidos') }}>Sí, restablecer</button>
             <button className="btn sec" onClick={() => setConfirmar(false)}>Cancelar</button>
           </div>
         ) : <button className="btn peligro" onClick={() => setConfirmar(true)}>Restablecer datos de prueba</button>}

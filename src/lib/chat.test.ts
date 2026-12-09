@@ -92,7 +92,7 @@ describe('traducción de errores', () => {
     expect(traducirErrorChat({ code: 'CH413' })).toMatch(/largo/)
   })
   it('permisos, red y genérico', () => {
-    expect(traducirErrorChat({ code: '42501', message: 'new row violates row-level security policy' })).toMatch(/participas/)
+    expect(traducirErrorChat({ code: '42501', message: 'new row violates row-level security policy' })).toMatch(/Ya no puedes escribir/)
     expect(traducirErrorChat(new TypeError('Failed to fetch'))).toMatch(/Sin conexión/)
     expect(traducirErrorChat({ message: 'otra cosa' })).toBe('No se pudo enviar el mensaje.')
   })

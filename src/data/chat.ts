@@ -11,6 +11,7 @@ import {
   type MensajeChat, type Sala,
 } from '../lib/chat'
 import { getState } from './store'
+import { getSocial, suscribirSocial } from './socialEstado'
 import { DEMO_ID } from './types'
 
 export interface SalaEstado { mensajes: MensajeChat[]; cargada: boolean; error: boolean }
@@ -19,6 +20,8 @@ export interface EstadoChat {
   disponible: boolean | null
   salas: Record<string, SalaEstado>
   noLeidos: Record<string, number>
+  /** Último mensaje de cada conversación directa (id de conversación -> mensaje), para la lista de «Mensajes». */
+  ultimos: Record<string, MensajeChat>
 }
 
 const SALA_VACIA: SalaEstado = { mensajes: [], cargada: false, error: false }
@@ -29,6 +32,7 @@ let estado: EstadoChat = {
   disponible: modoRemoto ? (() => { try { return localStorage.getItem(CLAVE_OK) === '1' ? true : null } catch { return null } })() : true,
   salas: {},
   noLeidos: {},
+  ultimos: {},
 }
 const oyentes = new Set<() => void>()
 const emitir = () => oyentes.forEach((o) => o())
@@ -57,6 +61,14 @@ export function useMapaNoLeidos(): Record<string, number> {
   return useSyncExternalStore(suscribir, instantanea).noLeidos
 }
 
+/** Último mensaje de cada conversación directa. */
+export function useUltimos(): Record<string, MensajeChat> {
+  return useSyncExternalStore(suscribir, instantanea).ultimos
+}
+
+/** Datos sociales para saber quién participa en las salas directas y de peña. */
+const datosSala = () => { const { abiertos, torneos } = getState(); const s = getSocial(); return { abiertos, torneos, conversaciones: s.conversaciones, penas: s.penas } }
+
 /** Estado de una sala; al montarse la carga (y en demo la inicializa). */
 export function useSala(sala: Sala): SalaEstado {
   const k = claveSala(sala)
@@ -68,7 +80,7 @@ export function useSala(sala: Sala): SalaEstado {
 /* ---------- Demo (localStorage) ---------- */
 
 const CLAVE_DEMO = 'palazo-chat-demo-v1'
-interface DatosDemo { mensajes: Record<string, MensajeChat[]>; leido: Record<string, string>; respondido: Record<string, boolean> }
+interface DatosDemo { mensajes: Record<string, MensajeChat[]>; leido: Record<string, string>; respondido: Record<string, boolean>; social?: boolean }
 let demo: DatosDemo | null = null
 const FRASES_RESPUESTA = ['Genial, yo llevo bolas nuevas.', '¡Perfecto! Nos vemos allí.', 'Guay, ¿quedamos 10 min antes para calentar?']
 
@@ -102,13 +114,40 @@ function sembrarDemo(): DatosDemo {
   return d
 }
 
+/** Mensajes de ejemplo de las conversaciones directas y de la peña de la demo (se añaden una sola vez, cuando ya existen). */
+function sembrarSocialDemo(d: DatosDemo): boolean {
+  const { conversaciones, penas } = getSocial()
+  const pena = penas.find((p) => p.id === 'pena-jueves')
+  if (d.social || (conversaciones.length === 0 && !pena)) return false
+  const hace = (min: number) => new Date(Date.now() - min * 60000).toISOString()
+  const poner = (k: string, autores: string[], lineas: [number, number, string][]) => {
+    d.mensajes[k] = lineas.map(([min, i, texto]) => ({ id: uidChat(), autor: autores[i], texto, creadoEn: hace(min), borrado: false }))
+  }
+  const conv = (otro: string) => conversaciones.find((c) => c.a === otro || c.b === otro)
+  const c3 = conv('p3')
+  if (c3) poner(claveSala({ tipo: 'd', id: c3.id }), ['p3', DEMO_ID], [[2900, 0, '¿Te apuntas el jueves?'], [2880, 1, 'Sí, a las 20:30 en Chamartín.'], [2870, 0, 'Perfecto, avisa a los demás.'], [25, 0, '¿Revancha este fin de semana?']])
+  const c5 = conv('p5')
+  if (c5) poner(claveSala({ tipo: 'd', id: c5.id }), ['p5', DEMO_ID], [[300, 1, '¡Buen partido ayer!'], [280, 0, 'Igualmente, la próxima te gano yo 😄']])
+  if (pena && pena.miembros.length >= 4) {
+    const ms = pena.miembros.map((m) => m.id)
+    poner(claveSala({ tipo: 'g', id: pena.id }), [ms[1], ms[2], DEMO_ID, ms[3]], [
+      [4300, 0, 'Jueves a las 20:30, ¿quién se apunta?'], [4290, 1, 'Yo voy. Llevo bolas nuevas.'], [4280, 2, 'Reservo pista 3.'], [4270, 3, 'Yo llego un poco tarde'],
+      [95, 1, '¿Seguimos con el ranking este mes?'], [60, 0, 'Claro, el que pierda paga las cañas 🍻'],
+    ])
+    d.leido[claveSala({ tipo: 'g', id: pena.id })] = hace(100)
+  }
+  d.social = true
+  return true
+}
+
 function cargarDemo(): DatosDemo {
-  if (demo) return demo
+  if (demo) { if (!demo.social && sembrarSocialDemo(demo)) guardarDemo(); return demo }
   try {
     const raw = JSON.parse(localStorage.getItem(CLAVE_DEMO) ?? 'null') as DatosDemo | null
-    if (raw && typeof raw === 'object' && raw.mensajes) { demo = { mensajes: raw.mensajes, leido: raw.leido ?? {}, respondido: raw.respondido ?? {} } }
+    if (raw && typeof raw === 'object' && raw.mensajes) { demo = { mensajes: raw.mensajes, leido: raw.leido ?? {}, respondido: raw.respondido ?? {}, social: raw.social } }
   } catch { /* se siembra de nuevo */ }
   if (!demo) { demo = sembrarDemo(); guardarDemo() }
+  if (sembrarSocialDemo(demo)) guardarDemo()
   return demo
 }
 
@@ -123,26 +162,43 @@ function sincronizarDemo() {
       const n = contarNoLeidos(ms, DEMO_ID, d.leido[k] ?? null)
       if (n > 0) noLeidos[k] = n
     }
-    return { ...e, salas, noLeidos }
+    const ultimos: Record<string, MensajeChat> = {}
+    for (const [k, ms] of Object.entries(d.mensajes)) if (k.startsWith('d:') && ms.length) ultimos[k.slice(2)] = ms[ms.length - 1]
+    return { ...e, salas, noLeidos, ultimos }
   })
+}
+
+/** Borra el chat de ejemplo (al restablecer los datos de prueba): se vuelve a sembrar con los datos actuales. */
+export function restablecerChatDemo() {
+  if (modoRemoto) return
+  demo = null
+  try { localStorage.removeItem(CLAVE_DEMO) } catch { /* idem */ }
+  sincronizarDemo()
 }
 
 /** Al arrancar en modo demo se publican los no leídos para que se vean en las listas. */
 if (!modoRemoto && typeof localStorage !== 'undefined') {
-  // El store principal ya está cargado cuando se importa este módulo desde la UI.
+  // El store principal ya está cargado cuando se importa este módulo desde la UI. Los datos sociales de la demo se cargan
+  // al iniciar sesión (fijarUsuarioSocial): cuando llegan se vuelven a sembrar los mensajes que falten.
   queueMicrotask(() => { try { sincronizarDemo() } catch { /* sin estado */ } })
+  suscribirSocial(() => { try { if (getSocial().cargado) sincronizarDemo() } catch { /* sin estado */ } })
 }
 
 /* ---------- Servidor ---------- */
 
-interface FilaMensaje { id: string; partido_id: string | null; torneo_id: string | null; autor: string; texto: string; borrado: boolean; creado_en: string }
-const COLUMNAS = 'id, partido_id, torneo_id, autor, texto, borrado, creado_en'
+interface FilaMensaje { id: string; partido_id: string | null; torneo_id: string | null; conversacion_id?: string | null; pena_id?: string | null; autor: string; texto: string; borrado: boolean; creado_en: string }
+const COLUMNAS = 'id, partido_id, torneo_id, conversacion_id, pena_id, autor, texto, borrado, creado_en'
 const deFila = (f: FilaMensaje): MensajeChat => ({ id: f.id, autor: f.autor, texto: f.texto, borrado: f.borrado, creadoEn: f.creado_en })
-const claveDeFila = (f: Pick<FilaMensaje, 'partido_id' | 'torneo_id'>) => (f.partido_id ? `p:${f.partido_id}` : f.torneo_id ? `t:${f.torneo_id}` : '')
+const claveDeFila = (f: Pick<FilaMensaje, 'partido_id' | 'torneo_id' | 'conversacion_id' | 'pena_id'>) =>
+  f.partido_id ? `p:${f.partido_id}` : f.torneo_id ? `t:${f.torneo_id}` : f.conversacion_id ? `d:${f.conversacion_id}` : f.pena_id ? `g:${f.pena_id}` : ''
+const COLUMNA_SALA: Record<Sala['tipo'], string> = { p: 'partido_id', t: 'torneo_id', d: 'conversacion_id', g: 'pena_id' }
+/** Las salas directas y de peña solo existen si el servidor tiene la migración 0006. */
+const salaSocial = (s: Sala) => s.tipo === 'd' || s.tipo === 'g'
 
 let usuarioChat: string | null = null
 let canalChat: { unsubscribe: () => unknown } | null = null
 let yaConectado = false
+let quitarSocial: (() => void) | null = null
 let temporizadorNoLeidos: ReturnType<typeof setTimeout> | undefined
 
 function marcarDisponible(v: boolean) {
@@ -156,12 +212,13 @@ const pendientes = (s: SalaEstado) => s.mensajes.filter((m) => m.estado)
 export async function cargarSala(sala: Sala): Promise<void> {
   const k = claveSala(sala)
   if (!modoRemoto) { sincronizarDemo(); return }
-  if (!supabase || estado.disponible === false) return
+  if (!supabase) return
+  if (salaSocial(sala) ? getSocial().disponible === false : estado.disponible === false) return
   try {
-    const col = sala.tipo === 'p' ? 'partido_id' : 'torneo_id'
+    const col = COLUMNA_SALA[sala.tipo]
     const { data, error } = await supabase.from('chat_mensajes').select(COLUMNAS).eq(col, sala.id).order('creado_en', { ascending: false }).limit(LIMITE_CARGA)
     if (error) throw error
-    marcarDisponible(true)
+    if (!salaSocial(sala)) marcarDisponible(true)
     const filas = ((data ?? []) as FilaMensaje[]).map(deFila)
     ponerSala(k, (s) => {
       const ids = new Set(filas.map((m) => m.id))
@@ -170,9 +227,22 @@ export async function cargarSala(sala: Sala): Promise<void> {
       return { mensajes: lista.sort((a, b) => a.creadoEn.localeCompare(b.creadoEn)), cargada: true, error: false }
     })
   } catch (e) {
-    if (esChatNoDisponible(e)) { marcarDisponible(false); return }
+    if (esChatNoDisponible(e)) { if (!salaSocial(sala)) marcarDisponible(false); return }
     ponerSala(k, (s) => ({ ...s, error: !s.cargada }))
   }
+}
+
+/** Último mensaje de cada conversación directa (para la lista de «Mensajes»). Sin servidor se calcula en la demo. */
+export async function cargarUltimosDirectos(): Promise<void> {
+  if (!modoRemoto) { sincronizarDemo(); return }
+  if (!supabase || getSocial().disponible !== true) return
+  try {
+    const { data, error } = await supabase.from('chat_mensajes').select(COLUMNAS).not('conversacion_id', 'is', null).order('creado_en', { ascending: false }).limit(300)
+    if (error) throw error
+    const ultimos: Record<string, MensajeChat> = {}
+    for (const f of (data ?? []) as FilaMensaje[]) if (f.conversacion_id && !ultimos[f.conversacion_id]) ultimos[f.conversacion_id] = deFila(f)
+    poner((e) => ({ ...e, ultimos: { ...e.ultimos, ...ultimos } }))
+  } catch { /* sin 0006 o sin red: la lista se queda con lo que haya */ }
 }
 
 async function refrescarNoLeidos() {
@@ -185,6 +255,17 @@ async function refrescarNoLeidos() {
     for (const f of (data ?? []) as { partido_id: string | null; torneo_id: string | null; no_leidos: number }[]) {
       const k = f.partido_id ? `p:${f.partido_id}` : `t:${f.torneo_id}`
       if (f.no_leidos > 0) mapa[k] = f.no_leidos
+    }
+    // Conversaciones directas y peñas (migración 0006): si no existe, se ignora sin ruido.
+    if (getSocial().disponible === true) {
+      try {
+        const r = await supabase.rpc('chat_no_leidos_social')
+        if (r.error) throw r.error
+        for (const f of (r.data ?? []) as { conversacion_id: string | null; pena_id: string | null; no_leidos: number }[]) {
+          const k = f.conversacion_id ? `d:${f.conversacion_id}` : `g:${f.pena_id}`
+          if (f.no_leidos > 0) mapa[k] = f.no_leidos
+        }
+      } catch { /* sin 0006 */ }
     }
     poner((e) => ({ ...e, noLeidos: mapa }))
   } catch (e) {
@@ -199,6 +280,7 @@ function alLlegarFila(fila: FilaMensaje) {
   if (!k) return
   const s = estado.salas[k]
   if (s?.cargada) ponerSala(k, (x) => ({ ...x, mensajes: fusionarMensaje(x.mensajes, deFila(fila)) }))
+  if (fila.conversacion_id) poner((e) => ({ ...e, ultimos: { ...e.ultimos, [fila.conversacion_id!]: deFila(fila) } }))
   if (fila.autor !== usuarioChat) programarNoLeidos()
 }
 
@@ -207,6 +289,7 @@ function recargarTodo() {
   for (const [k, s] of Object.entries(estado.salas)) {
     if (s.cargada) void cargarSala({ tipo: k[0] as Sala['tipo'], id: k.slice(2) })
   }
+  void cargarUltimosDirectos()
 }
 
 /** Arranca el chat con servidor: sondea si la migración existe, cuenta no leídos y escucha Realtime. */
@@ -226,6 +309,9 @@ export function iniciarChat(usuarioId: string) {
     yaConectado = true
   })
   canalChat = c
+  // Cuando se sabe que el servidor tiene 0006, se cuentan también los no leídos de directos y peñas.
+  let socialContado = false
+  quitarSocial = suscribirSocial(() => { if (!socialContado && getSocial().disponible === true) { socialContado = true; void refrescarNoLeidos(); void cargarUltimosDirectos() } })
   window.addEventListener('online', recargarTodo)
   document.addEventListener('visibilitychange', alVolver)
 }
@@ -235,11 +321,13 @@ function alVolver() { if (document.visibilityState === 'visible') recargarTodo()
 export function detenerChat() {
   canalChat?.unsubscribe()
   canalChat = null
+  quitarSocial?.()
+  quitarSocial = null
   usuarioChat = null
   window.removeEventListener('online', recargarTodo)
   document.removeEventListener('visibilitychange', alVolver)
   clearTimeout(temporizadorNoLeidos)
-  poner((e) => ({ ...e, salas: {}, noLeidos: {} }))
+  poner((e) => ({ ...e, salas: {}, noLeidos: {}, ultimos: {} }))
 }
 
 /* ---------- Acciones ---------- */
@@ -272,14 +360,14 @@ async function subirMensaje(sala: Sala, m: MensajeChat) {
     if (!supabase) throw new Error('sin servidor')
     cambiar({ estado: 'enviando', error: undefined })
     const { data, error } = await supabase.from('chat_mensajes')
-      .insert({ id: m.id, partido_id: sala.tipo === 'p' ? sala.id : null, torneo_id: sala.tipo === 't' ? sala.id : null, autor: m.autor, texto: m.texto })
+      .insert({ id: m.id, [COLUMNA_SALA[sala.tipo]]: sala.id, autor: m.autor, texto: m.texto })
       .select(COLUMNAS).single()
     // 23505 = ya estaba guardado (reintento tras un corte): cuenta como enviado.
     if (error && error.code !== '23505') throw error
     ponerSala(k, (s) => ({ ...s, mensajes: fusionarMensaje(s.mensajes.filter((x) => x.id !== m.id), data ? deFila(data as FilaMensaje) : sinEstado(m)) }))
     dispararEnvio()
   } catch (e) {
-    if (esChatNoDisponible(e)) marcarDisponible(false)
+    if (esChatNoDisponible(e) && !salaSocial(sala)) marcarDisponible(false)
     cambiar({ estado: 'error', error: traducirErrorChat(e) })
   }
 }
@@ -332,15 +420,17 @@ export function marcarLeido(sala: Sala) {
     return
   }
   if ((estado.noLeidos[k] ?? 0) > 0) poner((e) => { const n = { ...e.noLeidos }; delete n[k]; return { ...e, noLeidos: n } })
-  void supabase?.rpc('chat_marcar_leido', { p_partido: sala.tipo === 'p' ? sala.id : null, p_torneo: sala.tipo === 't' ? sala.id : null }).then(() => undefined, () => undefined)
+  const llamada = salaSocial(sala)
+    ? supabase?.rpc('chat_marcar_leido_sala', { p_conversacion: sala.tipo === 'd' ? sala.id : null, p_pena: sala.tipo === 'g' ? sala.id : null })
+    : supabase?.rpc('chat_marcar_leido', { p_partido: sala.tipo === 'p' ? sala.id : null, p_torneo: sala.tipo === 't' ? sala.id : null })
+  void llamada?.then(() => undefined, () => undefined)
 }
 
 function programarRespuestaDemo(sala: Sala, yo: string) {
   const d = cargarDemo()
   const k = claveSala(sala)
   if (d.respondido[k]) return
-  const { abiertos, torneos } = getState()
-  const otros = participantesSala(sala, { abiertos, torneos }).filter((p) => p !== yo)
+  const otros = participantesSala(sala, datosSala()).filter((p) => p !== yo)
   if (otros.length === 0) return
   d.respondido[k] = true
   guardarDemo()

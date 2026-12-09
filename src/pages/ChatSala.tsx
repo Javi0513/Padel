@@ -5,6 +5,8 @@ import { Icono } from '../components/Icono'
 import { useToast } from '../components/Toast'
 import { borrarMensaje, descartarMensaje, enviarMensaje, marcarLeido, reintentarMensaje, useChatDisponible, useNoLeidos, useSala } from '../data/chat'
 import { useStore } from '../data/store'
+import { useSocial, useSocialDisponible } from '../data/socialEstado'
+import { otroDe } from '../lib/conversaciones'
 import { useYo } from '../hooks'
 import {
   MAX_TEXTO, RESPUESTAS_RAPIDAS, agruparPorDia, esModeradorSala, esParticipante, participantesSala, salaDeRuta, type MensajeChat, type Sala,
@@ -52,7 +54,10 @@ function SalaChat({ sala }: { sala: Sala }) {
   const nav = useNavigate()
   const loc = useLocation()
   const { abiertos, torneos, players } = useStore()
-  const disponible = useChatDisponible()
+  const social = useSocial()
+  const socialOk = useSocialDisponible()
+  const chatOk = useChatDisponible()
+  const disponible = sala.tipo === 'd' || sala.tipo === 'g' ? socialOk : chatOk
   const { mensajes, cargada, error } = useSala(sala)
   const noLeidos = useNoLeidos(sala)
   const vv = useViewportVisual()
@@ -65,15 +70,18 @@ function SalaChat({ sala }: { sala: Sala }) {
   const previos = useRef(0)
   const inicial = useRef(true)
 
-  const datos = { abiertos, torneos }
+  const datos = { abiertos, torneos, conversaciones: social.conversaciones, penas: social.penas }
   const mapa = new Map(players.map((p) => [p.id, p]))
   const participa = esParticipante(sala, yo.id, datos, !modoRemoto)
   const moderador = esModeradorSala(sala, yo.id, datos)
   const o = sala.tipo === 'p' ? abiertos.find((x) => x.id === sala.id) : undefined
   const t = sala.tipo === 't' ? torneos.find((x) => x.id === sala.id) : undefined
-  const titulo = o ? `Partido del ${fechaCorta(o.fecha)} · ${hora(o.fecha)}` : t ? t.nombre : 'Chat'
-  const subtitulo = o ? o.club : t ? `${t.club ? `${t.club} · ` : ''}Chat del torneo` : ''
-  const nParticipantes = participantesSala(sala, datos).length
+  const conv = sala.tipo === 'd' ? social.conversaciones.find((c) => c.id === sala.id) : undefined
+  const otro = conv ? mapa.get(otroDe(conv, yo.id) ?? '') : undefined
+  const pena = sala.tipo === 'g' ? social.penas.find((x) => x.id === sala.id) : undefined
+  const titulo = o ? `Partido del ${fechaCorta(o.fecha)} · ${hora(o.fecha)}` : t ? t.nombre : otro ? otro.nombre : pena ? `${pena.emoji} ${pena.nombre}` : 'Chat'
+  const subtitulo = o ? o.club : t ? `${t.club ? `${t.club} · ` : ''}Chat del torneo` : otro ? otro.ciudad : pena ? 'Chat de la peña' : ''
+  const nParticipantes = sala.tipo === 'd' ? 0 : participantesSala(sala, datos).length
 
   const irAbajo = useCallback((suave: boolean) => {
     const el = lista.current
@@ -130,9 +138,10 @@ function SalaChat({ sala }: { sala: Sala }) {
   }
   const autoajustar = (el: HTMLTextAreaElement) => { el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight, 120)}px` }
 
-  const volver = () => (loc.key !== 'default' ? nav(-1) : nav(sala.tipo === 'p' ? '/jugar' : `/torneos/${sala.id}`, { replace: true }))
+  const volver = () => (loc.key !== 'default' ? nav(-1) : nav(sala.tipo === 'p' ? '/jugar' : sala.tipo === 'd' ? '/mensajes' : sala.tipo === 'g' ? `/pena/${sala.id}` : `/torneos/${sala.id}`, { replace: true }))
 
-  if ((o === undefined && t === undefined) || !participa) return <ChatNoDisponible texto={o || t ? 'Solo los participantes pueden ver este chat.' : 'Este chat no existe o ya no está disponible.'} />
+  const existe = o !== undefined || t !== undefined || conv !== undefined || pena !== undefined
+  if (!existe || !participa) return <ChatNoDisponible texto={existe ? 'Solo los participantes pueden ver este chat.' : 'Este chat no existe o ya no está disponible.'} />
   if (!disponible) return <ChatNoDisponible texto="El chat aún no está disponible." />
 
   const grupos = agruparPorDia(mensajes)

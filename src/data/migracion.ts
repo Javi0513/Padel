@@ -3,6 +3,7 @@ import { fiabilidadJugador } from '../lib/fiabilidad'
 import { purgar } from '../lib/papelera'
 import { FORMATOS, configSocialPorDefecto, esFormatoSocial } from '../lib/formatosSociales'
 import { configAbiertoValida, esFormatoGrupos } from '../lib/torneoAbierto'
+import { crearLigaInvitacion } from './seed'
 import { VERSION_ESQUEMA, type AppState, type Match, type Tournament } from './types'
 
 /** v6: los partidos finalizados anteriores a la confirmación quedan «confirmados» (conservan su cambio de nivel). */
@@ -35,6 +36,9 @@ function migrarTorneo(t: Tournament): Tournament {
  *     Todo es opcional: los torneos anteriores no cambian; a los de grupos se les completan los ajustes que falten.
  * v6: confirmación del resultado por la pareja rival: los partidos tienen `confirmacion` (pendiente/confirmado/disputado/anulado), `registradoPor`,
  *     `pendienteDesde`, etc. Los finalizados anteriores pasan a 'confirmado'; el nivel ya aplicado no se recalcula.
+ * v7: amigos y peñas: los partidos abiertos pueden llevar `penaId` («solo peña») y las ligas una `invitacion` pendiente. Todo es opcional; a los datos
+ *     demo existentes se les añade la liga de ejemplo con invitación (solo sin servidor, donde hay ligas). Lo social (amigos, peñas, chat directo)
+ *     vive en su propio almacén (data/social.ts) y no forma parte de este estado.
  * Devuelve null si el contenido no es un estado reconocible.
  */
 export function migrarEstado(raw: unknown, ahora = Date.now()): AppState | null {
@@ -44,6 +48,7 @@ export function migrarEstado(raw: unknown, ahora = Date.now()): AppState | null 
   const hitos = o.hitos && typeof o.hitos === 'object' ? { ...o.hitos } : {}
   // Los datos de la demo ya existían antes de los hitos: se da por hecha la ubicación.
   if (o.players.some((p) => p.id === 'me') && !hitos.me) hitos.me = { ubicacion: true }
+  const versionPrevia = typeof o.version === 'number' ? o.version : 1
   const s: AppState = {
     version: VERSION_ESQUEMA,
     players: o.players.map((p) => ({
@@ -59,6 +64,10 @@ export function migrarEstado(raw: unknown, ahora = Date.now()): AppState | null 
     papelera: Array.isArray(o.papelera) ? o.papelera : [],
     hitos,
     onboarding: o.onboarding && typeof o.onboarding === 'object' ? o.onboarding : {},
+  }
+  if (versionPrevia < 7 && s.ligas.length > 0 && !s.ligas.some((l) => l.invitacion)) {
+    const inv = crearLigaInvitacion(s.players, ahora)
+    if (inv && !s.ligas.some((l) => l.id === inv.id)) s.ligas = [...s.ligas, inv]
   }
   return purgar(s, ahora)
 }

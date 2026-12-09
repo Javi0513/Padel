@@ -58,9 +58,9 @@ describe('esErrorNoDisponible', () => {
 })
 
 describe('preferencias', () => {
-  it('sin fila: todo activado', () => expect(normalizarPreferencias(null)).toEqual({ confirmaciones: true, partidos: true, torneos: true, mensajes: true }))
+  it('sin fila: todo activado', () => expect(normalizarPreferencias(null)).toEqual({ confirmaciones: true, partidos: true, torneos: true, mensajes: true, amigos: true }))
   it('respeta los false y rellena lo que falte', () => {
-    expect(normalizarPreferencias({ partidos: false, torneos: 'no' })).toEqual({ confirmaciones: true, partidos: false, torneos: true, mensajes: true })
+    expect(normalizarPreferencias({ partidos: false, torneos: 'no' })).toEqual({ confirmaciones: true, partidos: false, torneos: true, mensajes: true, amigos: true })
   })
 })
 

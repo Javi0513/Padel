@@ -42,6 +42,8 @@ export interface AbiertoFila {
   tipo: string
   precio: Num | null
   duracion_min: number | null
+  /** Partido «solo peña» (0006_social.sql); ausente en servidores sin esa migración */
+  pena_id?: string | null
 }
 
 export interface JugadorAbiertoFila {
@@ -206,6 +208,7 @@ export function abiertoDesdeFilas(f: AbiertoFila, jugadores: JugadorAbiertoFila[
     ...(f.precio !== null && f.precio !== undefined ? { precio: Number(f.precio) } : {}),
     ...(f.duracion_min ? { duracionMin: f.duracion_min } : {}),
     solicitudes: sol,
+    ...(f.pena_id ? { penaId: f.pena_id } : {}),
   }
 }
 
@@ -222,6 +225,8 @@ export function abiertoAFila(o: OpenMatch): Record<string, unknown> {
     tipo: o.tipo ?? 'competitivo',
     precio: o.precio ?? null,
     duracion_min: o.duracionMin ?? null,
+    // Solo se envía si hay peña: así el alta de partidos normales sigue funcionando sin la migración 0006
+    ...(o.penaId ? { pena_id: o.penaId } : {}),
   }
 }
 

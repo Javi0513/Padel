@@ -102,6 +102,8 @@ export interface OpenMatch {
   duracionMin?: number
   /** Jugadores que han solicitado plaza (fuera de rango) y esperan respuesta del creador */
   solicitudes?: string[]
+  /** Partido «solo para la peña»: solo lo ven los miembros de esa peña (v7) */
+  penaId?: string
 }
 
 export interface Pareja {
@@ -260,6 +262,8 @@ export interface League {
   miEquipoId: string
   equipos: Equipo[]
   partidos: PartidoLiga[]
+  /** Invitación pendiente: `de` te ha apuntado como pareja suya hasta que aceptes (v7). Mientras exista, la liga no cuenta como tuya. */
+  invitacion?: { de: string }
 }
 
 type BasePapelera = { id: string; eliminadoEn: string; por: string }
@@ -278,7 +282,7 @@ export interface EstadoOnboarding {
   celebrado?: boolean
 }
 
-export const VERSION_ESQUEMA = 6
+export const VERSION_ESQUEMA = 7
 
 export interface AppState {
   /** Versión del esquema guardado (ver migrarEstado) */
