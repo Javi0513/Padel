@@ -1,6 +1,6 @@
 # Dossier de producto de Palazo
 
-Genera `Dossier-Palazo.pdf` (A4, 21 páginas) con el mismo formato que el dossier de JAVI AI.
+Genera `Dossier-Palazo.pdf` (A4, 23 páginas) con el mismo formato que el dossier de JAVI AI.
 
 ## Archivos
 - `plantilla.html` + `estilos.css`: el documento. Los textos se editan directamente en el HTML (una `<section class="pagina">` por página).
@@ -54,3 +54,6 @@ La página 18 es nueva (20 páginas; la comparativa pasa a la 19 y «Lo que vien
 
 ## Chat del partido y del torneo (v0.12.0)
 La página 19 es nueva (21 páginas; la comparativa pasa a la 20 y «Lo que viene» a la 21). `capturas.mjs` usa `pantallasChat` (`portfolio/lib/comun.mjs`): `chat-partido.jpg` (partido abierto `o6`), `chat-rapida.jpg` y `chat-torneo.jpg` (torneo `t2`), con la app en modo demo. Las capturas de avisos sustituyen el texto del modo demo por el de producción (`textoProduccion`).
+
+## Amigos y peñas (v0.13.0)
+Las páginas 20 (Amigos y mensajes) y 21 (Peñas y ligas) son nuevas (23 páginas; la comparativa pasa a la 22 y «Lo que viene» a la 23). `capturas.mjs` usa `pantallasSocial` (`portfolio/lib/comun.mjs`): `social-amigos`, `social-mi-qr`, `social-chat-directo`, `social-pena`, `social-pena-ranking` y `social-chat-pena` (viewport 390x844 @2, modo demo; la app se sirve bajo la URL real para que Mi QR no muestre localhost). La comparativa añade una fila de apps de comunidad y peñas.

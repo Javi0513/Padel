@@ -5,7 +5,7 @@ Material listo para publicar sobre la app Palazo y su ficha (`portfolio.md`). Na
 ## Contenido
 - `portfolio.md`: ficha (frontmatter + secciones fijas).
 - `logo/`: `palazo-logo.svg`, `palazo-mark.svg`, `icon-512.png` (copiados de `public/brand/`) y `palazo-logo-1080x1080.png` (logo centrado sobre #080b08).
-- `imagenes/`: capturas limpias (JPG; v0.9.2: `novedades-movil.png` y `ubicacion-ciudad.png`, PNG 390x844 @3; móvil 390x844 a 3x, ordenador 1440x900 y tableta 1180x820; v0.9.0: `selector-formatos`, `parejas-equilibradas`, `todos-contra-todos` y los PNG recortados del cuadro simétrico del torneo demo `cuadro-simetrico-ordenador` 1440x900@2, `cuadro-tableta` 1180x820@2 y `cuadro-movil-horizontal` 844x390@3) y piezas para Instagram (PNG 1080x1350 y 1080x1080: `post-*`, `carrusel-*`; `post-cuadro-1080x1350` es «Tu cuadro de torneo, como en la tele»).
+- `imagenes/`: capturas limpias (JPG; v0.13.0: `amigos`, `mi-qr`, `pena` y `pena-ranking` en PNG 390x844 @3; v0.9.2: `novedades-movil.png` y `ubicacion-ciudad.png`, PNG 390x844 @3; móvil 390x844 a 3x, ordenador 1440x900 y tableta 1180x820; v0.9.0: `selector-formatos`, `parejas-equilibradas`, `todos-contra-todos` y los PNG recortados del cuadro simétrico del torneo demo `cuadro-simetrico-ordenador` 1440x900@2, `cuadro-tableta` 1180x820@2 y `cuadro-movil-horizontal` 844x390@3) y piezas para Instagram (PNG 1080x1350 y 1080x1080: `post-*`, `carrusel-*`; `post-cuadro-1080x1350` es «Tu cuadro de torneo, como en la tele»).
 - `videos/`: MP4 verticales 1080x1920, H.264 + yuv420p, 30 fps, sin audio salvo el reel de la animación de inicio.
   - `recorrido-app-americano-1080x1920.mp4` (~34 s): bienvenida, inicio, jugar, americano, podio.
   - `directo-marcador-tv-1080x1920.mp4` (~37 s): programar, enlaces, emisión con marcador TV, vista del equipo.
@@ -59,3 +59,6 @@ Las capturas ponen `localStorage['palazo.version.vista']` = versión del `packag
 
 ## Chat (v0.12.0)
 `imagenes/chat-partido.png` y `imagenes/chat-torneo.png` (390x844 @3, `pantallasChat` de `lib/comun.mjs`, modo demo: partido abierto `o6` y torneo `t2`). `avisos-movil-perfil.png` y `avisos-movil-inicio.png` se regeneran con `pantallasAvisos`, que cambia en el DOM el texto del modo demo («Modo de prueba…») por el de producción (`textoProduccion`). Los vídeos no se han regenerado.
+
+## Amigos y peñas (v0.13.0)
+`imagenes/amigos.png`, `mi-qr.png`, `pena.png` y `pena-ranking.png` (390x844 @3, `pantallasSocial` de `lib/comun.mjs`, modo demo). La app se sirve bajo la URL real (`servirReal`) para que Mi QR muestre `https://javi0513.github.io/Padel/` y no localhost. El dossier usa las mismas pantallas (`social-*.jpg`).

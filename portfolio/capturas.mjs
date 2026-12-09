@@ -3,7 +3,7 @@
 import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { lanzar, servirReal, entrarDemo, REAL, CAMARA_SIMULADA, SALTAR_INICIO, saltarNovedades, tarjetaNovedades, registroUbicacion, pantallasConfirmacion, pantallasAvisos, pantallasChat } from './lib/comun.mjs'
+import { lanzar, servirReal, entrarDemo, REAL, CAMARA_SIMULADA, SALTAR_INICIO, saltarNovedades, tarjetaNovedades, registroUbicacion, pantallasConfirmacion, pantallasAvisos, pantallasChat, pantallasSocial } from './lib/comun.mjs'
 import { flujoFormatos } from './lib/formatos.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
@@ -114,6 +114,8 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
   // v0.11.0 (sin el texto del modo de prueba) y v0.12.0
   await pantallasAvisos(browser, base, async (n, q) => { const f = { 'perfil-on': 'avisos-movil-perfil.png', 'inicio-invitacion': 'avisos-movil-inicio.png' }[n]; if (f) await q.screenshot({ path: join(DIR_IMAGENES, f) }) })
   await pantallasChat(browser, base, async (n, q) => { if (n !== 'rapida') await q.screenshot({ path: join(DIR_IMAGENES, n === 'partido' ? 'chat-partido.png' : 'chat-torneo.png') }) }, { dsf: 3 })
+  // v0.13.0: amigos, Mi QR y peña (PNG 390x844 @3)
+  await pantallasSocial(browser, base, async (n, q) => { if (['amigos', 'mi-qr', 'pena', 'pena-ranking'].includes(n)) await q.screenshot({ path: join(DIR_IMAGENES, n + '.png') }) }, { dsf: 3 })
 
   if (!baseEmision) { console.log('Sin PALAZO_URL_EMISION: se omiten las capturas de directo.'); await browser.close(); return }
 

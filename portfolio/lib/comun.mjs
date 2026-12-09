@@ -235,3 +235,33 @@ export async function pantallasAvisos(browser, base, guardar, { viewport = { wid
   await perfil(b.p); await guardar('perfil-ios', b.p)
   await b.ctx.close()
 }
+
+// v0.13.0: amigos y peñas. guardar(nombre, página) con: amigos, mi-qr, chat-directo, pena, pena-ranking, chat-pena (viewport, sin datos privados).
+export async function pantallasSocial(browser, base, guardar, { viewport = { width: 390, height: 844 }, dsf = 2 } = {}) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: dsf, colorScheme: 'dark', serviceWorkers: 'block', hasTouch: true })
+  await ctx.addInitScript(SALTAR_INICIO); await ctx.addInitScript(saltarNovedades())
+  await servirReal(ctx, base) // el enlace de Mi QR muestra la dirección de producción
+  base = REAL
+  const p = await ctx.newPage(); await entrarDemo(p, base)
+  const ir = async (ruta) => { await p.goto(base + '#' + ruta); await p.waitForTimeout(700) }
+  const alto = () => p.evaluate(() => window.scrollTo(0, 0))
+  await ir('/amigos'); await p.locator('.lista .fila').first().waitFor({ timeout: 8000 }); await guardar('amigos', p)
+  await p.getByRole('button', { name: 'Mi QR' }).click(); await p.locator('img.qr-directo').waitFor({ timeout: 8000 }); await p.waitForTimeout(600)
+  await guardar('mi-qr', p)
+  await p.getByRole('button', { name: 'Cerrar' }).click(); await p.waitForTimeout(200)
+  await ir('/mensajes')
+  await p.locator('a.fila[href*="/chat/d/"]').first().click(); await p.locator('.chat-burbuja').first().waitFor({ timeout: 8000 })
+  await p.locator('#chat-texto').fill('¿Jugamos el jueves?'); await p.getByRole('button', { name: 'Enviar mensaje' }).click(); await p.waitForTimeout(3800)
+  await guardar('chat-directo', p)
+  await ir('/penas')
+  await p.locator('a.fila', { hasText: 'Los del jueves' }).click(); await p.locator('.ranking-pena tbody tr').first().waitFor({ timeout: 8000 }); await p.waitForTimeout(500)
+  await alto(); await guardar('pena', p)
+  await p.getByRole('tab', { name: 'Total' }).click(); await p.waitForTimeout(400)
+  await p.locator('.ranking-pena').evaluate((e) => { e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -90) }); await p.waitForTimeout(300)
+  await guardar('pena-ranking', p)
+  await alto()
+  await p.getByRole('button', { name: /^Chat/ }).click(); await p.locator('#chat-texto').waitFor({ timeout: 8000 })
+  await p.locator('#chat-texto').fill('Mañana a las 21:00 en pista 3'); await p.getByRole('button', { name: 'Enviar mensaje' }).click(); await p.waitForTimeout(3800)
+  await guardar('chat-pena', p)
+  await ctx.close()
+}
