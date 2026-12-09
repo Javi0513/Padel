@@ -3,7 +3,7 @@ nombre: Palazo
 publicable: no
 cliente: no
 estado: en desarrollo
-actualizado: 2026-12-08
+actualizado: 2026-12-09
 ---
 ## Qué es
 Palazo es una app web de pádel (PWA) para encontrar partido, organizar torneos y emitir los partidos en directo desde el móvil.
@@ -19,15 +19,17 @@ Para jugadores de pádel, organizadores y familias. Hoy un partido o un american
 - **Ciudad automática y novedades al actualizar** (v0.9.1-0.9.2): «Usar mi ubicación» rellena la ciudad más cercana sin servicios externos, y al actualizar sale una tarjeta animada con lo nuevo.
 - **Resultados confirmados por el rival** (v0.10.0): un partido competitivo queda «Pendiente» hasta que la pareja rival lo confirma (o pasan 72 h); «No es correcto» abre una disputa con motivo y quien lo registró puede corregirlo o anularlo, así el nivel solo cambia con resultados confirmados. Los correos de cuenta salen en español, con diseño Palazo y remitente propio.
 - **Avisos en el móvil y compartir en Instagram** (v0.11.0): avisos push de confirmaciones, partidos abiertos y torneos (en iPhone, tras añadir la app a la pantalla de inicio), y «Compartir historia»: imagen 1080×1920 con el resultado del partido (Victoria/Derrota, sets, cambio de nivel, tipo, duración) o los campeones de un torneo.
+- **Chat en partidos abiertos y torneos** (v0.12.0): sala por partido y por torneo con respuestas rápidas («Llevo bolas», «Llego 5 min tarde», «¿Qué pista?», «¡Allí estoy!»), contador de no leídos y avisos de mensajes (con freno de 2 min e interruptor en Perfil → Avisos).
 - **Funciona en móvil, tableta y ordenador sin instalar nada**: se abre desde el navegador.
 
 ## Resultado o dato real
-12 versiones publicadas en una semana (0.1 a 0.11.0), 368 tests automáticos, 20 páginas de dossier de producto y servidor activo desde el 7 de diciembre de 2026 (cuentas reales y datos compartidos entre dispositivos). Usuarios reales: pendiente. Los datos de las capturas y vídeos son de una cuenta de demostración, no de jugadores reales.
+13 versiones publicadas en una semana (0.1 a 0.12.0), 388 tests automáticos, 21 páginas de dossier de producto y servidor activo desde el 7 de diciembre de 2026 (cuentas reales y datos compartidos entre dispositivos). Usuarios reales: pendiente. Los datos de las capturas y vídeos son de una cuenta de demostración, no de jugadores reales.
 
 ## Tecnologías
 React 19, TypeScript, Vite, PWA, WebRTC (PeerJS), MediaRecorder/canvas, Supabase (preparado), GitHub Pages/Actions, Vitest, Playwright.
 
 ## Mejor material para publicar
+0. `imagenes/chat-partido.png` y `imagenes/chat-torneo.png` (v0.12.0, 390x844 @3): la sala de chat de un partido abierto y de un torneo, con burbujas, separadores por día y respuestas rápidas. Cuenta demo, datos de ejemplo.
 0. `imagenes/historia-partido.png` y `imagenes/historia-torneo.png` (v0.11.0, 1080x1920): las historias que genera la app, listas para subir a Instagram tal cual. Con `imagenes/avisos-movil-perfil.png` y `imagenes/avisos-movil-inicio.png` (390x844 @2: sección «Avisos en el móvil» e invitación en Inicio). Cuenta demo, datos de ejemplo.
 0. `imagenes/confirmacion-pendientes.png` y `imagenes/confirmacion-no-es-correcto.png` (v0.10.0): Inicio con «Pendientes de confirmar» y la hoja «No es correcto» (cuenta demo, datos de ejemplo).
 0. `imagenes/novedades-movil.png` y `imagenes/ubicacion-ciudad.png` (v0.9.1-0.9.2): la tarjeta de novedades y la ciudad detectada al registrarse (geolocalización emulada, datos de ejemplo).
@@ -38,6 +40,7 @@ React 19, TypeScript, Vite, PWA, WebRTC (PeerJS), MediaRecorder/canvas, Supabase
 5. `imagenes/post-americano-1080x1350.png` y el carrusel `carrusel-01` a `carrusel-04`: titular claro, capturas legibles y firma de JaviAI, listos para subir.
 
 ## Ideas de publicación
+- **Post/story: "Habla con tu partido sin salir de Palazo"**. Ángulo: chat en el partido abierto y en el torneo, con respuestas rápidas («Llevo bolas», «¡Allí estoy!») y aviso en el móvil. Usa `chat-partido` y `chat-torneo`.
 - **Story/post: "Comparte tu partido en Instagram en un toque"**. Ángulo: del Resumen a una historia 1080×1920 con Victoria, sets y cambio de nivel; el campeón de torneo también. Usa `historia-partido` y `historia-torneo`.
 - **Post: "Palazo te avisa en el móvil"**. Ángulo: tú eliges qué avisos (confirmaciones, partidos abiertos, torneos); en iPhone, añadiendo la app a la pantalla de inicio. Usa `avisos-movil-perfil` y `avisos-movil-inicio`.
 - **Post/carrusel: "Tu nivel solo sube con resultados confirmados"**. Ángulo: el rival confirma (o disputa) el marcador antes de que cambie el nivel; si no responde en 72 h se confirma solo. Usa `confirmacion-pendientes` y `confirmacion-no-es-correcto`.
@@ -51,4 +54,4 @@ React 19, TypeScript, Vite, PWA, WebRTC (PeerJS), MediaRecorder/canvas, Supabase
 - **Post cuadrado: "3 enlaces, 3 papeles: familia, equipo y anotador"**. Ángulo: un partido, tres vistas distintas. Usa `post-enlaces-1080x1080`.
 - **Carrusel (4 láminas): "Encuentra partido, sube de nivel"**. Ángulo: portada, nivel Elo, torneos y llamada a probarla. Usa `carrusel-01` a `carrusel-04`.
 - **Reel corto: "Una app, cualquier pantalla"** (antes/después de PC: el mismo torneo en móvil, tableta y ordenador). Usa `app-movil-tableta-ordenador`.
-- **Post: "Construida con IA por JaviAI"**. Ángulo: proceso y cifras reales (12 versiones en una semana, 368 tests), honesto sobre que aún no hay usuarios.
+- **Post: "Construida con IA por JaviAI"**. Ángulo: proceso y cifras reales (13 versiones en una semana, 388 tests), honesto sobre que aún no hay usuarios.

@@ -186,6 +186,30 @@ export async function pantallasHistoria(browser, base, guardar, guardarDescarga,
   await ctx.close()
 }
 
+// En modo demo los avisos son simulados y la app lo dice; en las capturas se muestra el subtítulo de producción (AvisosMovil.tsx).
+export const TEXTO_DEMO_AVISOS = 'Modo de prueba: se simulan en este dispositivo.'
+export const TEXTO_PROD_AVISOS = 'Recibe un aviso aunque no tengas la app abierta.'
+export async function textoProduccion(p) {
+  await p.evaluate(([a, b]) => {
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    for (let n = w.nextNode(); n; n = w.nextNode()) if (n.nodeValue.includes(a)) n.nodeValue = n.nodeValue.replace(a, b)
+  }, [TEXTO_DEMO_AVISOS, TEXTO_PROD_AVISOS])
+}
+
+// v0.12.0: chat del partido abierto (o6) y del torneo (t2). guardar('partido'|'rapida'|'torneo', página). El otro jugador responde a los 3 s.
+export async function pantallasChat(browser, base, guardar, { viewport = { width: 390, height: 844 }, dsf = 2 } = {}) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: dsf, colorScheme: 'dark', serviceWorkers: 'block', hasTouch: true })
+  await ctx.addInitScript(SALTAR_INICIO); await ctx.addInitScript(saltarNovedades())
+  const p = await ctx.newPage(); await entrarDemo(p, base)
+  await p.goto(base + '#/chat/p/o6'); await p.locator('.chat-burbuja').first().waitFor({ timeout: 8000 }); await p.waitForTimeout(600)
+  await guardar('partido', p)
+  await p.getByRole('button', { name: '¡Allí estoy!' }).click(); await p.waitForTimeout(900)
+  await guardar('rapida', p)
+  await p.goto(base + '#/chat/t/t2'); await p.locator('.chat-burbuja').first().waitFor({ timeout: 8000 }); await p.waitForTimeout(600)
+  await guardar('torneo', p)
+  await ctx.close()
+}
+
 // v0.11.0: avisos en el móvil. guardar('inicio-invitacion'|'inicio-activado'|'perfil-on'|'perfil-ios', página). Notificaciones permitidas; el de iPhone sin instalar usa un user agent de iOS.
 export async function pantallasAvisos(browser, base, guardar, { viewport = { width: 390, height: 844 }, dsf = 2 } = {}) {
   const abrir = async (extra = {}) => {
@@ -196,12 +220,14 @@ export async function pantallasAvisos(browser, base, guardar, { viewport = { wid
   }
   const perfil = async (p) => {
     await p.goto(base + '#/perfil'); await p.waitForTimeout(800)
+    await textoProduccion(p)
     await p.locator('.avisos-movil').evaluate((e) => { e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -66) }); await p.waitForTimeout(300)
   }
   const a = await abrir({ permissions: ['notifications'] })
   await a.p.locator('text=Pendientes de confirmar').waitFor({ timeout: 8000 })
   await guardar('inicio-invitacion', a.p)
   await a.p.getByRole('button', { name: 'Activar avisos' }).click(); await a.p.waitForTimeout(800)
+  await textoProduccion(a.p)
   await guardar('inicio-activado', a.p)
   await perfil(a.p); await guardar('perfil-on', a.p)
   await a.ctx.close()

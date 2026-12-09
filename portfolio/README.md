@@ -56,3 +56,6 @@ Las capturas ponen `localStorage['palazo.version.vista']` = versión del `packag
 
 ## Avisos e historias (v0.11.0)
 `imagenes/historia-partido.png` y `imagenes/historia-torneo.png` (1080x1920, descargados de la app con `pantallasHistoria` de `lib/comun.mjs`; al partido demo se le inyecta cambio de nivel y duración) y `imagenes/avisos-movil-perfil.png` / `avisos-movil-inicio.png` (390x844 @2, `pantallasAvisos`). Salen de `node dossier/generar.mjs` (`dossier/capturas/`) con la app compilada en modo demo; los vídeos no se han regenerado.
+
+## Chat (v0.12.0)
+`imagenes/chat-partido.png` y `imagenes/chat-torneo.png` (390x844 @3, `pantallasChat` de `lib/comun.mjs`, modo demo: partido abierto `o6` y torneo `t2`). `avisos-movil-perfil.png` y `avisos-movil-inicio.png` se regeneran con `pantallasAvisos`, que cambia en el DOM el texto del modo demo («Modo de prueba…») por el de producción (`textoProduccion`). Los vídeos no se han regenerado.
