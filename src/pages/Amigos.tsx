@@ -12,6 +12,7 @@ import { useStore } from '../data/store'
 import { useYo } from '../hooks'
 import { buscarJugadores, estadoRelacion, ordenarAmigos } from '../lib/amistad'
 import { Icono } from '../components/Icono'
+import { BotonRetar } from '../components/Retos'
 
 type Pestana = 'amigos' | 'solicitudes' | 'buscar'
 
@@ -61,7 +62,7 @@ export function Amigos() {
             ? <EstadoVacio titulo="Aún no tienes amigos" texto="Busca jugadores por su nombre o enseña tu QR para añadiros." accion={<button className="btn" onClick={() => setTab('buscar')}>Buscar jugadores</button>} />
             : <div className="lista">
               {amigos.map((p) => (
-                <FilaAmigo key={p.id} p={p} derecha={<button className="icono-btn" aria-label={`Escribir a ${p.nombre}`} onClick={() => void escribir(p.id)}><Icono n="chat" size={20} /></button>} />
+                <FilaAmigo key={p.id} p={p} derecha={<><BotonRetar jugador={p} className="icono-btn" compacto /><button className="icono-btn" aria-label={`Escribir a ${p.nombre}`} onClick={() => void escribir(p.id)}><Icono n="chat" size={20} /></button></>} />
               ))}
             </div>
         )}

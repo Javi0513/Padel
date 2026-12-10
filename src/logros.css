@@ -1,0 +1,64 @@
+/* Logros (medallas): rejilla, fila de medallas y celebración al desbloquear. Solo transform/opacity en lo animado. */
+.medalla { display: inline-block; flex: none; line-height: 0; }
+.medalla svg { width: 100%; height: 100%; display: block; }
+.medalla.bloqueada { opacity: 0.8; filter: grayscale(1); }
+
+.fila-medallas { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.medalla-mini { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 66px; text-align: center; }
+.medalla-mini small { font-size: 10.5px; overflow-wrap: anywhere; hyphens: auto; line-height: 1.15; color: var(--text-2); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* Pantalla Logros */
+.logros-resumen { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.logros-resumen strong { font-family: var(--font-display); font-style: italic; font-size: 34px; color: var(--neon); line-height: 1; }
+.chips-logros { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.chips-logros::-webkit-scrollbar { display: none; }
+.chip-logro { flex: none; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); border-radius: 999px; padding: 8px 14px; font-weight: 600; font-size: 14px; min-height: 40px; }
+.chip-logro[aria-pressed='true'] { background: var(--neon); color: var(--on-neon); border-color: var(--neon); }
+.rejilla-logros { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.logro-card { display: flex; gap: 12px; align-items: center; text-align: left; width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 12px; color: var(--text); }
+.logro-card.conseguido { border-color: var(--border-strong); background: linear-gradient(135deg, var(--surface), rgba(166, 248, 0, 0.06)); }
+.logro-card:active { transform: scale(0.99); }
+.logro-card .fila-texto { gap: 3px; min-width: 0; flex: 1; }
+.logro-card .fila-texto strong { white-space: normal; }
+.logro-card .fila-texto small { white-space: normal; }
+.logro-barra { height: 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin-top: 3px; }
+.logro-barra > i { display: block; height: 100%; background: var(--neon); border-radius: 99px; }
+.logro-card:not(.conseguido) .logro-barra > i { background: #7c837c; }
+.logro-card.completo .logro-barra { display: none; }
+.logro-tramos { display: flex; gap: 4px; margin-top: 2px; }
+.etiqueta.local { background: rgba(155, 163, 155, 0.12); color: var(--text-2); border-color: rgba(155, 163, 155, 0.3); }
+.logro-detalle-nivel { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.logro-detalle-nivel:last-child { border-bottom: 0; }
+
+/* Celebración */
+.logro-fondo {
+  position: fixed; inset: 0; z-index: 35; display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(3, 5, 3, 0.7); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); animation: logro-fondo 220ms ease-out both;
+}
+.logro-tarjeta {
+  width: min(380px, 100%); display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 26px 22px 20px;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: 24px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), 0 0 48px var(--neon-glow);
+  animation: logro-in 480ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.logro-medalla-caja { position: relative; display: grid; place-items: center; padding: 8px; }
+.logro-medalla-grande { animation: logro-medalla 640ms cubic-bezier(0.34, 1.8, 0.64, 1) 120ms both; filter: drop-shadow(0 0 22px rgba(166, 248, 0, 0.45)); }
+.logro-chispas { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.logro-chispas i { position: absolute; left: 0; top: 0; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: 50%; background: var(--c); opacity: 0; animation: logro-chispa 700ms cubic-bezier(0.2, 0.7, 0.3, 1) 260ms 1 both; }
+.logro-insignia { font: 800 12px/1 var(--font-body); letter-spacing: 0.12em; color: var(--neon); margin-top: 4px; }
+.logro-titulo { margin: 0; font-family: var(--font-display); font-style: italic; font-weight: 800; text-transform: uppercase; font-size: clamp(30px, 9vw, 40px); line-height: 1; }
+.logro-desc { margin: 0; color: var(--text-2); font-size: 15px; }
+.logro-nivel { font-weight: 800; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 12px; border-radius: 999px; border: 1px solid currentColor; }
+.logro-nivel.bronce { color: #E8AE78; } .logro-nivel.plata { color: #E3EAF2; } .logro-nivel.oro { color: #FFE27A; }
+.logro-botones { width: 100%; margin-top: 8px; }
+.logro-botones .btn { flex: 1 1 0; justify-content: center; }
+.logro-fondo.reducido, .logro-fondo.reducido .logro-tarjeta, .logro-fondo.reducido .logro-medalla-grande { animation: logro-fondo 200ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .logro-fondo, .logro-tarjeta, .logro-medalla-grande { animation: logro-fondo 200ms ease-out both; }
+  .logro-chispas { display: none; }
+}
+
+@keyframes logro-fondo { from { opacity: 0; } to { opacity: 1; } }
+@keyframes logro-in { from { opacity: 0; transform: translateY(48px) scale(0.88); } to { opacity: 1; transform: none; } }
+@keyframes logro-medalla { from { opacity: 0; transform: scale(0.2) rotate(-25deg); } to { opacity: 1; transform: none; } }
+@keyframes logro-chispa { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.2); } }

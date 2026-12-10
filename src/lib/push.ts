@@ -15,14 +15,16 @@ export interface PreferenciasAvisos {
   mensajes: boolean
   /** Amigos y peñas (migración 0006) */
   amigos: boolean
+  /** Retos y logros (migración 0007) */
+  retos_logros: boolean
 }
-export const PREFERENCIAS_POR_DEFECTO: PreferenciasAvisos = { confirmaciones: true, partidos: true, torneos: true, mensajes: true, amigos: true }
+export const PREFERENCIAS_POR_DEFECTO: PreferenciasAvisos = { confirmaciones: true, partidos: true, torneos: true, mensajes: true, amigos: true, retos_logros: true }
 
 /** Normaliza una fila de la base de datos (o nada): lo que falta o no es booleano queda activado. */
 export function normalizarPreferencias(raw: unknown): PreferenciasAvisos {
   const o = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>
   const b = (k: keyof PreferenciasAvisos) => (typeof o[k] === 'boolean' ? (o[k] as boolean) : true)
-  return { confirmaciones: b('confirmaciones'), partidos: b('partidos'), torneos: b('torneos'), mensajes: b('mensajes'), amigos: b('amigos') }
+  return { confirmaciones: b('confirmaciones'), partidos: b('partidos'), torneos: b('torneos'), mensajes: b('mensajes'), amigos: b('amigos'), retos_logros: b('retos_logros') }
 }
 
 export interface EntornoPush {
@@ -242,7 +244,10 @@ export async function guardarPreferencias(prefs: PreferenciasAvisos, usuarioId: 
     const { error } = await supabase!.from('push_preferencias').upsert(fila, { onConflict: 'usuario' })
     if (!error) return true
     // Sin la migración 0006 falta la columna `amigos`; sin la 0005, también `mensajes`: se reintenta con lo que haya.
-    const { amigos: _a, ...sinAmigos } = fila
+    const { retos_logros: _r, ...sinRetos } = fila
+    void _r
+    if (!(await supabase!.from('push_preferencias').upsert(sinRetos, { onConflict: 'usuario' })).error) return true
+    const { amigos: _a, ...sinAmigos } = sinRetos
     void _a
     if (!(await supabase!.from('push_preferencias').upsert(sinAmigos, { onConflict: 'usuario' })).error) return true
     const { mensajes: _m, ...sinMensajes } = sinAmigos

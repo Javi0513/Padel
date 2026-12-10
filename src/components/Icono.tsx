@@ -27,6 +27,8 @@ const PATHS: Record<string, string> = {
   play: 'M8 5l11 7-11 7z',
   chat: 'M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z',
   enviar: 'M4 12l16-8-6 16-3-7z',
+  espadas: 'M5 4l10 10M19 4L9 14M13 12l6 6M11 12l-6 6M15 18l3 3M9 18l-3 3',
+  medalla: 'M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.500 14L7 21l5-3 5 3-1.500-7',
 }
 
 export function Icono({ n, size = 22 }: { n: keyof typeof PATHS | string; size?: number }) {

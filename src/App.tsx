@@ -29,6 +29,9 @@ import { JugadorPagina } from './pages/Jugador'
 import { Resumen } from './pages/Resumen'
 import { ChatSala } from './pages/ChatSala'
 import { Amigos } from './pages/Amigos'
+import { Logros } from './pages/Logros'
+import { RetoPagina, Retos } from './pages/Reto'
+import { GestorLogros } from './components/Logros'
 import { Mensajes } from './pages/Mensajes'
 import { Penas } from './pages/Penas'
 import { PenaPagina, PenaUnirse } from './pages/Pena'
@@ -113,6 +116,9 @@ export function App() {
           <Route path="/partido/:id" element={<Resumen />} />
           <Route path="/chat/:tipo/:id" element={<ChatSala />} />
           <Route path="/amigos" element={<Amigos />} />
+          <Route path="/retos" element={<Retos />} />
+          <Route path="/reto/:id" element={<RetoPagina />} />
+          <Route path="/logros" element={<Logros />} />
           <Route path="/mensajes" element={<Mensajes />} />
           <Route path="/penas" element={<Penas />} />
           <Route path="/pena/unirse/:codigo" element={<PenaUnirse />} />
@@ -121,6 +127,7 @@ export function App() {
         </Routes>
       </main>
       <BottomNav />
+      <GestorLogros />
     </div>
   )
 }

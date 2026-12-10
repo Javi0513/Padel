@@ -6,6 +6,8 @@ import { APP_NAME, BRAND, FIRMA } from '../brand'
 import type { Lado, Match, Player, SetScore } from '../data/types'
 import { estadoDe } from './confirmacion'
 import logoUrl from '../../portfolio/logo/palazo-logo.svg'
+import type { NivelLogro } from '../data/logros'
+import { colorNivel, svgMedalla } from './medallas'
 
 export const HISTORIA_ANCHO = 1080
 export const HISTORIA_ALTO = 1920
@@ -13,6 +15,7 @@ export const HISTORIA_ALTO = 1920
 export const ZONA_SEGURA = 250
 export const URL_CORTA = 'javi0513.github.io/Padel'
 export const NOMBRE_ARCHIVO = 'palazo-resultado.png'
+export const NOMBRE_ARCHIVO_LOGRO = 'palazo-logro.png'
 
 export type Veredicto = 'victoria' | 'derrota' | 'neutro'
 
@@ -39,7 +42,18 @@ export interface DatosHistoriaTorneo {
   campeones: string[]
 }
 
-export type DatosHistoria = DatosHistoriaPartido | DatosHistoriaTorneo
+export interface DatosHistoriaLogro {
+  tipo: 'logro'
+  nombre: string
+  descripcion: string
+  glifo: string
+  nivel: NivelLogro
+  /** «Bronce», «Plata», «Oro» o «Logro» */
+  nivelTexto: string
+  jugador: string
+}
+
+export type DatosHistoria = DatosHistoriaPartido | DatosHistoriaTorneo | DatosHistoriaLogro
 
 /* ------------------------------ Lógica pura ------------------------------ */
 
@@ -406,6 +420,44 @@ function dibujarTorneo(ctx: CanvasRenderingContext2D, d: DatosHistoriaTorneo, lo
   pie(ctx, autor)
 }
 
+function dibujarLogro(ctx: CanvasRenderingContext2D, d: DatosHistoriaLogro, logo: HTMLImageElement | null, medalla: HTMLImageElement | null, autor: HTMLImageElement | null) {
+  const W = HISTORIA_ANCHO
+  fondo(ctx)
+  const yCab = cabecera(ctx, logo, 'Logro desbloqueado')
+  const color = colorNivel(d.nivel)
+
+  // Halo y medalla grande
+  const cy = yCab + 330
+  const g = ctx.createRadialGradient(W / 2, cy, 40, W / 2, cy, 420)
+  g.addColorStop(0, 'rgba(166,248,0,0.28)')
+  g.addColorStop(1, 'rgba(166,248,0,0)')
+  ctx.fillStyle = g
+  ctx.fillRect(0, cy - 430, W, 860)
+  if (medalla) ctx.drawImage(medalla, (W - 540) / 2, cy - 270, 540, 540)
+
+  // Nombre y descripción
+  ctx.textAlign = 'center'
+  let y = cy + 380
+  ctx.fillStyle = '#FFFFFF'
+  ajustar(ctx, d.nombre.toUpperCase(), (px) => `italic 800 ${px}px ${DISPLAY}`, 130, W - 160, 56)
+  ctx.fillText(d.nombre.toUpperCase(), W / 2, y)
+  y += 70
+  ctx.fillStyle = '#C9CFC9'
+  ctx.font = `500 42px ${BODY}`
+  for (const l of lineas(ctx, d.descripcion, W - 220).slice(0, 3)) {
+    ctx.fillText(l, W / 2, y)
+    y += 56
+  }
+  ctx.textAlign = 'left'
+  pastilla(ctx, d.nivelTexto.toUpperCase(), W / 2, y + 10, color, true)
+  ctx.textAlign = 'center'
+  ctx.fillStyle = GRIS
+  ctx.font = `600 38px ${BODY}`
+  ctx.fillText(d.jugador, W / 2, y + 130)
+  ctx.textAlign = 'left'
+  pie(ctx, autor)
+}
+
 /** Dibuja la historia 1080x1920 y devuelve el PNG. Espera a las fuentes y a las imágenes. */
 export async function generarHistoria(d: DatosHistoria): Promise<Blob> {
   await Promise.all([
@@ -417,7 +469,8 @@ export async function generarHistoria(d: DatosHistoria): Promise<Blob> {
   await document.fonts.ready
   const autorSrc = new URL(`${import.meta.env.BASE_URL}brand/javiai-256.webp`, document.baseURI).href
   const trofeoSrc = d.tipo === 'torneo' ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgTrofeo())}` : ''
-  const [logo, autor, trofeo] = await Promise.all([cargarImagen(logoUrl), cargarImagen(autorSrc), trofeoSrc ? cargarImagen(trofeoSrc) : Promise.resolve(null)])
+  const medallaSrc = d.tipo === 'logro' ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMedalla(d.glifo, d.nivel, false, 720))}` : ''
+  const [logo, autor, trofeo, medalla] = await Promise.all([cargarImagen(logoUrl), cargarImagen(autorSrc), trofeoSrc ? cargarImagen(trofeoSrc) : Promise.resolve(null), medallaSrc ? cargarImagen(medallaSrc) : Promise.resolve(null)])
 
   const c = document.createElement('canvas')
   c.width = HISTORIA_ANCHO
@@ -425,6 +478,7 @@ export async function generarHistoria(d: DatosHistoria): Promise<Blob> {
   const ctx = c.getContext('2d')!
   ctx.textBaseline = 'alphabetic'
   if (d.tipo === 'partido') dibujarPartido(ctx, d, logo, autor)
+  else if (d.tipo === 'logro') dibujarLogro(ctx, d, logo, medalla, autor)
   else dibujarTorneo(ctx, d, logo, trofeo, autor)
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('No se pudo generar la imagen'))), 'image/png'))
 }

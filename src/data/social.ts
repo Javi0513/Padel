@@ -13,32 +13,36 @@ import { parOrdenado } from '../lib/conversaciones'
 import { normalizarCodigo } from '../lib/enlacesSociales'
 import { MAX_MIEMBROS_PENA, siguienteAdmin, validarPena, type DatosPena, type InvitacionPena, type Pena } from '../lib/penas'
 import { avisar } from './avisos'
+import { asegurarPartidosRetosDemo, sembrarRetosDemo } from './retosDemo'
+import type { Reto } from '../lib/retos'
 import { restablecerChatDemo } from './chat'
 import { getState, setState } from './store'
-import { getSocial, ponerSocial, recordarDisponible, socialVacio, type EstadoSocial } from './socialEstado'
+import { getSocial, ponerSocial, recordarDisponible, recordarRetosDisponible, socialVacio, type EstadoSocial } from './socialEstado'
 import { programarRefresco } from './sync'
 import { DEMO_ID, type Match, type OpenMatch } from './types'
 
 export type Res<T = void> = { ok: true; valor: T } | { ok: false; error: string }
-const ok = <T,>(valor: T): Res<T> => ({ ok: true, valor })
-const fallo = (error: string): Res<never> => ({ ok: false, error })
+export const ok = <T,>(valor: T): Res<T> => ({ ok: true, valor })
+export const fallo = (error: string): Res<never> => ({ ok: false, error })
 
-const uidSocial = (p: string) => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${p}${Date.now().toString(36)}${Math.random().toString(16).slice(2, 8)}`)
-const ahoraIso = () => new Date().toISOString()
-const nombrePila = (id: string) => getState().players.find((p) => p.id === id)?.nombre.split(' ')[0] ?? 'Alguien'
+export const uidSocial = (p: string) => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${p}${Date.now().toString(36)}${Math.random().toString(16).slice(2, 8)}`)
+export const ahoraIso = () => new Date().toISOString()
+export const nombrePila = (id: string) => getState().players.find((p) => p.id === id)?.nombre.split(' ')[0] ?? 'Alguien'
 
 /* ====================================================================== */
 /* Usuario actual: arranca (o detiene) la carga según el modo               */
 /* ====================================================================== */
 
 let usuario: string | null = null
+/** Jugador de la sesión social (null sin sesión) */
+export const usuarioSocial = () => usuario
 
 /** Llamar al cambiar de sesión (App.tsx). Con servidor carga y escucha Realtime; sin él carga los datos de demo. */
 export function fijarUsuarioSocial(id: string | null) {
   if (usuario === id) return
   detenerRemoto()
   usuario = id
-  ponerSocial(() => ({ ...socialVacio(), disponible: modoRemoto ? getSocial().disponible : true }))
+  ponerSocial(() => ({ ...socialVacio(), yo: id, disponible: modoRemoto ? getSocial().disponible : true, retosDisponible: modoRemoto ? getSocial().retosDisponible : true }))
   if (!id) return
   if (modoRemoto) iniciarRemoto(id)
   else cargarDemoUsuario(id)
@@ -48,7 +52,7 @@ export function fijarUsuarioSocial(id: string | null) {
 /* Modo demo (localStorage)                                                */
 /* ====================================================================== */
 
-type DatosDemo = Pick<EstadoSocial, 'amigos' | 'recibidas' | 'enviadas' | 'bloqueados' | 'invitacionesPartido' | 'conversaciones' | 'penas' | 'invitacionesPena'> & {
+type DatosDemo = Pick<EstadoSocial, 'amigos' | 'recibidas' | 'enviadas' | 'bloqueados' | 'invitacionesPartido' | 'conversaciones' | 'penas' | 'invitacionesPena' | 'retos'> & {
   /** Códigos de invitación creados: código -> id de peña */
   codigos: Record<string, string>
 }
@@ -57,7 +61,7 @@ export const DEMO_PENA_ID = 'pena-jueves'
 export const DEMO_CODIGO_PENA = 'GETAFE26'
 let demoTodos: Record<string, DatosDemo> | null = null
 
-const vacioDemo = (): DatosDemo => ({ amigos: [], recibidas: [], enviadas: [], bloqueados: [], invitacionesPartido: [], conversaciones: [], penas: [], invitacionesPena: [], codigos: {} })
+const vacioDemo = (): DatosDemo => ({ amigos: [], recibidas: [], enviadas: [], bloqueados: [], invitacionesPartido: [], conversaciones: [], penas: [], invitacionesPena: [], retos: [], codigos: {} })
 
 function leerDemo(): Record<string, DatosDemo> {
   if (demoTodos) return demoTodos
@@ -69,8 +73,8 @@ function leerDemo(): Record<string, DatosDemo> {
 }
 const guardarDemo = () => { try { localStorage.setItem(CLAVE_DEMO, JSON.stringify(demoTodos ?? {})) } catch { /* sin almacenamiento */ } }
 
-const demoActual = (): DatosDemo => leerDemo()[usuario ?? ''] ?? vacioDemo()
-function mutarDemo(f: (d: DatosDemo) => DatosDemo) {
+export const demoActual = (): DatosDemo => leerDemo()[usuario ?? ''] ?? vacioDemo()
+export function mutarDemo(f: (d: DatosDemo) => DatosDemo) {
   if (!usuario) return
   leerDemo()[usuario] = f(demoActual())
   guardarDemo()
@@ -113,6 +117,7 @@ function sembrarDemo(): DatosDemo {
       creador: DEMO_ID, creadaEn: hace(120), miembros: miembros.map((id, i) => ({ id, rol: i === 0 ? 'admin' as const : 'miembro' as const, desde: hace(120 - i) })),
     }],
     invitacionesPena: quien9 ? [{ id: 'invpena-demo-1', penaId: 'pena-getafe', de: quien9, nombre: 'Raquetas de Getafe', emoji: '🌵', color: '#d2561c', ciudad: 'Getafe', miembros: 8, creadaEn: hace(1) }] : [],
+    retos: sembrarRetosDemo(amigos),
     codigos: {},
   }
   return d
@@ -165,7 +170,10 @@ function asegurarPartidosPenaDemo(d: DatosDemo) {
 function cargarDemoUsuario(id: string) {
   const todos = leerDemo()
   if (!todos[id]) { todos[id] = id === DEMO_ID ? sembrarDemo() : vacioDemo(); guardarDemo() }
+  // Demos guardadas antes de la v0.14 no tienen retos: se siembran una vez.
+  if (!Array.isArray(todos[id].retos)) { todos[id].retos = id === DEMO_ID ? sembrarRetosDemo(todos[id].amigos) : []; guardarDemo() }
   asegurarPartidosPenaDemo(todos[id])
+  if (id === DEMO_ID) asegurarPartidosRetosDemo(todos[id].retos)
   publicarDemo()
 }
 
@@ -186,6 +194,7 @@ let canal: { unsubscribe: () => unknown } | null = null
 let temporizador: ReturnType<typeof setTimeout> | undefined
 let cargando: Promise<void> | null = null
 
+const TABLAS_RETOS = ['retos', 'reto_plazas']
 const TABLAS_SOCIAL = ['amistades', 'solicitudes_amistad', 'invitaciones_partido', 'conversaciones', 'penas', 'pena_miembros', 'pena_invitaciones']
 
 function marcarDisponible(v: boolean) {
@@ -209,7 +218,7 @@ function iniciarRemoto(id: string) {
   void refrescarSocial().then(() => {
     if (usuario !== id || getSocial().disponible !== true || canal || !supabase) return
     let c = supabase.channel('palazo-social')
-    for (const table of TABLAS_SOCIAL) c = c.on('postgres_changes', { event: '*', schema: 'public', table }, () => programarRefrescoSocial())
+    for (const table of [...TABLAS_SOCIAL, ...(getSocial().retosDisponible === true ? TABLAS_RETOS : [])]) c = c.on('postgres_changes', { event: '*', schema: 'public', table }, () => programarRefrescoSocial())
     c.subscribe()
     canal = c
     window.addEventListener('online', alVolver)
@@ -223,6 +232,34 @@ interface FilaPena { id: string; nombre: string; emoji: string; color: string; c
 interface FilaMiembro { pena_id: string; usuario: string; rol: 'admin' | 'miembro'; creado_en: string }
 
 const filas = <T,>(r: { data: unknown; error: unknown }): T[] => { if (r.error) throw r.error; return (r.data ?? []) as T[] }
+
+interface FilaReto {
+  id: string; retador: string; retado: string; fecha: string | null; fecha_propuesta: string | null; club: string | null; tipo: 'amistoso' | 'competitivo'; mensaje: string
+  pena_id: string | null; revancha_de: string | null; estado: Reto['estado']; partido_id: string | null; match_id: string | null; creado_en: string; actualizado_en: string
+}
+interface FilaPlaza { reto_id: string; usuario: string; lado: 'A' | 'B'; estado: 'pendiente' | 'aceptado' | 'rechazado' }
+
+/** Lee mis retos (null si la migración 0007 no está aplicada o falla: el resto de lo social sigue funcionando). */
+async function cargarRetos(sb: NonNullable<typeof supabase>, yo: string): Promise<Reto[] | null> {
+  try {
+    const [r, p] = await Promise.all([
+      sb.from('retos').select('id, retador, retado, fecha, fecha_propuesta, club, tipo, mensaje, pena_id, revancha_de, estado, partido_id, match_id, creado_en, actualizado_en').order('actualizado_en', { ascending: false }).limit(200),
+      sb.from('reto_plazas').select('reto_id, usuario, lado, estado'),
+    ])
+    const fr = filas<FilaReto>(r)
+    const fp = filas<FilaPlaza>(p)
+    if (usuario !== yo) return null
+    recordarRetosDisponible(true)
+    return fr.map((x): Reto => ({
+      id: x.id, retador: x.retador, retado: x.retado, fecha: x.fecha, fechaPropuesta: x.fecha_propuesta, club: x.club, tipo: x.tipo, mensaje: x.mensaje,
+      penaId: x.pena_id, revanchaDe: x.revancha_de, estado: x.estado, creadoEn: x.creado_en, actualizadoEn: x.actualizado_en, partidoId: x.partido_id, matchId: x.match_id,
+      plazas: fp.filter((q) => q.reto_id === x.id).map((q) => ({ id: q.usuario, lado: q.lado, estado: q.estado })),
+    }))
+  } catch (e) {
+    if (esErrorNoDisponible(e)) { recordarRetosDisponible(false); ponerSocial((s) => ({ ...s, retosDisponible: false })) }
+    return null
+  }
+}
 
 /** Vuelve a leer todo lo social del servidor. */
 export async function refrescarSocial(): Promise<void> {
@@ -247,7 +284,10 @@ export async function refrescarSocial(): Promise<void> {
       const miembros = filas<FilaMiembro>(miem)
       if (usuario !== yo) return
       marcarDisponible(true)
+      const retos = await cargarRetos(sb, yo)
+      if (usuario !== yo) return
       ponerSocial((e) => ({
+        ...(retos ? { retos, retosDisponible: true } : {}),
         ...e, cargado: true,
         amigos: amistades.map((a) => (a.usuario_a === yo ? a.usuario_b : a.usuario_a)),
         recibidas: solicitudes.filter((s) => s.para === yo),
@@ -272,7 +312,7 @@ export async function refrescarSocial(): Promise<void> {
 }
 
 /** Llama a una función del servidor y refresca lo social. Los errores salen traducidos. */
-async function rpc<T = unknown>(nombre: string, args: Record<string, unknown>): Promise<Res<T>> {
+export async function rpc<T = unknown>(nombre: string, args: Record<string, unknown>): Promise<Res<T>> {
   if (!supabase) return fallo('No disponible sin servidor.')
   try {
     const { data, error } = await supabase.rpc(nombre, args)

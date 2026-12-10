@@ -12,7 +12,7 @@ import { datosMarcador, guardarArchivo, formatoTiempo, tamanoLegible } from '../
 import { useGrabacion } from '../lib/useGrabacion'
 import { useToast } from '../components/Toast'
 import { esReal, type DetallePunto, type Lado } from '../data/types'
-import { crearDirecto, deshacerPuntoDirecto, eliminarDirecto, finalizarDirecto, fijarTipoDirecto, sumarPuntoDirecto } from '../data/acciones'
+import { crearDirecto, marcarHito, deshacerPuntoDirecto, eliminarDirecto, finalizarDirecto, fijarTipoDirecto, sumarPuntoDirecto } from '../data/acciones'
 import { CLUBES } from '../data/seed'
 import { useStore } from '../data/store'
 import { nombreAbreviado, nombrePareja, textoSets } from '../lib/formato'
@@ -90,6 +90,7 @@ export function EmitirPartido() {
     video: videoRef,
     marcador: estadoMarcador ? datosMarcador(estadoMarcador, nA, nB) : null,
   })
+  useEffect(() => { if (em.fase === 'emitiendo') marcarHito('emitido') }, [em.fase])
   useEffect(() => { if (g.aviso) toast(g.aviso) }, [g.aviso, toast])
   useEffect(() => { if (g.error) toast(g.error) }, [g.error, toast])
 

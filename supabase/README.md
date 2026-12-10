@@ -97,6 +97,17 @@ Amigos (solicitudes, bloqueo, QR), invitaciones reales a partidos abiertos, mens
 
 Reglas: no se escribe ni se invita a quien no es amigo o ha bloqueado; solo ven un partido «solo peña» sus miembros; un código de peña caduca a los 7 días y uno nuevo anula el anterior; siempre queda al menos un admin y la peña se borra al quedarse vacía. Las ligas siguen siendo solo locales (no hay tablas de ligas en el servidor): sus invitaciones se ven únicamente en el modo de demostración.
 
+## Retos y logros (0007)
+
+Retos entre jugadores (pareja contra pareja, con aceptación de cada plaza y partido abierto con chat al confirmarse) y logros con medallas. Solo hay que ejecutar un SQL, **después** de 0001-0006:
+
+1. **SQL**: SQL Editor → *New query* → pega `supabase/migrations/0007_retos_logros.sql` → **Run**. Es idempotente y solo añade cosas: tablas `retos`, `reto_plazas` y `logros_usuario`; la preferencia de avisos `retos_logros` («Retos y logros»); las funciones de las acciones (`reto_crear`, `reto_responder`, `reto_proponer_hora`, `reto_invitar`, `reto_responder_plaza`, `reto_cancelar`, `logros_sincronizar`...), los triggers que enlazan el partido jugado con su reto y la publicación Realtime de las tablas nuevas.
+2. **Caducidad**: el SQL programa con `pg_cron` el trabajo `palazo-retos-caducidad` (cada hora). Si no tienes `pg_cron`, actívalo en Database → Extensions → `pg_cron` y vuelve a ejecutar 0007. Sin él la app sigue mostrando como caducados los retos vencidos, pero el servidor no los marca ni avisa.
+3. **Comprobar**: con dos cuentas amigas, desde la ficha de la otra pulsa **Retar**; la otra lo ve en Inicio y lo acepta, elige compañero, y cuando las cuatro plazas están aceptadas y hay fecha aparece el partido abierto. Perfil → *Ver logros* muestra las medallas. Si 0007 no está aplicada, la app oculta retos y guarda los logros solo en el dispositivo.
+4. **Aviso**: no vuelvas a ejecutar 0004, 0005 ni 0006 después de 0007 (redefinen funciones de avisos); si ocurre, ejecuta 0007 otra vez.
+
+Qué valida el servidor: los clientes solo leen; todo se hace con funciones que comprueban quién es cada uno (solo se puede retar a amigos o miembros de una misma peña, sin bloqueos; solo el retado responde; cada compañero acepta su plaza; caducan a los 7 días sin respuesta o con la fecha pasada). Los logros **no se pueden falsificar**: `logros_sincronizar()` no recibe datos del cliente y recalcula en el servidor, a partir de partidos confirmados, torneos, peñas, amistades y retos, los logros que puede comprobar (partidos, rachas, remontadas, roscos, tres sets, MVP, madrugador/noctámbulo, fidelidad semanal, torneos jugados y organizados, nivel, compañeros y rivales, amigos, peñas, retos y revanchas). Tres logros solo se calculan en el dispositivo y **no se publican**: *Campeón* (depende del cuadro de cada formato), *En directo* y *Para la posteridad* (emitir y grabar ocurren en el móvil). Madrugador y noctámbulo se basan en la hora del partido, que en algunos flujos es la del registro.
+
 ## Plantillas de correo
 
 Las plantillas en español de Supabase Auth (confirmar registro, restablecer contraseña, enlace mágico, cambio de correo y reautenticación) están en `supabase/correos/`; ver su `README.md` para el asunto de cada una y dónde pegarlas.

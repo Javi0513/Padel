@@ -39,6 +39,8 @@ function migrarTorneo(t: Tournament): Tournament {
  * v7: amigos y peñas: los partidos abiertos pueden llevar `penaId` («solo peña») y las ligas una `invitacion` pendiente. Todo es opcional; a los datos
  *     demo existentes se les añade la liga de ejemplo con invitación (solo sin servidor, donde hay ligas). Lo social (amigos, peñas, chat directo)
  *     vive en su propio almacén (data/social.ts) y no forma parte de este estado.
+ * v8: retos y logros: los hitos admiten `emitido` y `grabado` (logros «En directo» y «Para la posteridad»). Es opcional: no cambia ningún dato; los retos
+ *     y los logros desbloqueados viven en su propio almacén (data/social.ts y data/logrosEstado.ts).
  * Devuelve null si el contenido no es un estado reconocible.
  */
 export function migrarEstado(raw: unknown, ahora = Date.now()): AppState | null {
