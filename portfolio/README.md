@@ -11,6 +11,7 @@ Material listo para publicar sobre la app Palazo y su ficha (`portfolio.md`). Na
   - `directo-marcador-tv-1080x1920.mp4` (~37 s): programar, enlaces, emisión con marcador TV, vista del equipo.
   - `app-movil-tableta-ordenador-1080x1920.mp4` (~16 s): la app adaptándose de móvil a ordenador.
   - `reel-torneo-abierto-1080x1920.mp4` (~25 s, v0.9.0): crear abierto, parejas equilibradas, todos contra todos y cuadro simétrico con el ganador avanzando hasta el trofeo. Las tres primeras partes son móvil vertical; el cuadro se ve en una tableta horizontal (iframe 1024x720 escalado dentro de un escenario 1080x1920) porque en vertical es demasiado pequeño.
+  - `reel-presentacion.mp4` (~32 s, v0.13.1, con música) y `reel-presentacion-sin-musica.mp4` (solo efectos): reel UGC de presentación de Palazo con la portada `imagenes/reel-presentacion-portada.jpg` y la pista `videos/musica/reel-presentacion.wav` (ver «Reel de presentación»).
   - `animacion-inicio-1080x1920.mp4` y `animacion-inicio-1080x1080.mp4` (3,4 s, con audio AAC 128k): animación de inicio con su sonido sintetizado + 1 s de Bienvenida. Fotogramas deterministas (reloj virtual) y sonido renderizado con `OfflineAudioContext` desde el mismo módulo `src/lib/sonidoInicio.ts`.
 - `audio/sonido-inicio.wav`: el sonido de inicio renderizado (16 bit, 44,1 kHz, mono).
 - `generar.mjs` (todo), `capturas.mjs`, `piezas.mjs`, `videos.mjs`, `lib/comun.mjs` (utilidades) y `lib/formatos.mjs` (flujo de torneos v0.9.0, compartido con el dossier).
@@ -62,3 +63,12 @@ Las capturas ponen `localStorage['palazo.version.vista']` = versión del `packag
 
 ## Amigos y peñas (v0.13.0)
 `imagenes/amigos.png`, `mi-qr.png`, `pena.png` y `pena-ranking.png` (390x844 @3, `pantallasSocial` de `lib/comun.mjs`, modo demo). La app se sirve bajo la URL real (`servirReal`) para que Mi QR muestre `https://javi0513.github.io/Padel/` y no localhost. El dossier usa las mismas pantallas (`social-*.jpg`).
+
+## Reel de presentación (UGC, v0.13.1)
+`node portfolio/reel.mjs` genera `videos/reel-presentacion.mp4` (H.264 + AAC, 1080x1920, 30 fps, ~32 s), `videos/reel-presentacion-sin-musica.mp4` (solo efectos de sonido), `videos/musica/reel-presentacion.wav` y `imagenes/reel-presentacion-portada.jpg`.
+Requisitos: Node + Playwright con Chromium, `ffmpeg` y Python 3 con `numpy`, `scipy` y `pillow` (`pip install numpy scipy pillow`).
+- Opciones: `--app=RUTA` (raíz de la app; por defecto la del repositorio), `--demo=DIR` (build demo ya compilado; si no, compila `npx vite build --mode demo` en `<tmp>/demo` y lo sirve en un puerto libre), `--tmp=DIR` (por defecto `<tmp del sistema>/palazo-reel`), `--paso=escenas,textos,musica,video` (rehacer solo algunos pasos).
+- `lib/reel_guion.json`: guion único (BPM, cada plano con su escena, inicio, zoom, giro y texto; los cortes caen en los golpes del beat: 128 BPM, 68 pulsos = 31,9 s). Cambiar un texto o un plano solo exige rehacer `textos`, `musica` y `video`.
+- `lib/reel_escenas.mjs`: graba las pantallas de la app (cuenta demo, 390x844 @2, URL de producción con `servirReal`, anillo de toque inyectado) con `Page.captureScreenshot` en bucle (el screencast de Chromium entrega 1x). `lib/reel_textos.mjs`: subtítulos y tarjetas de cierre en PNG con las fuentes de la app. `lib/reel_componer.py`: móvil con inclinación, temblor de mano, punch-in en los toques y «pop» de subtítulos con PIL + numpy, codificado con ffmpeg.
+- `lib/musica.py`: pista original sintetizada con numpy/scipy (128 BPM, La menor; kick, palmas, hi-hats, bajo con sidechain, lead en tresillo, risers antes del gancho, del drop (compás 7, el directo) y del cierre, golpe de pala al inicio y SFX: whoosh en cada corte, pop en cada texto y tic al pulsar). Normalizada a -14 LUFS (ffmpeg `loudnorm`, 2 pasadas, pico real <= -1,5 dBTP). La versión «sin música» lleva solo los efectos.
+- Zona segura: ningún texto en los 250 px superiores, ni en los ~380 inferiores, ni en los 120 px del borde derecho; los subtítulos se centran en x=500 y se anclan a y=1530. Sin retos ni logros (v0.14). Las pantallas del directo salen de capturas existentes (`imagenes/`), porque en el build demo no se puede emitir.

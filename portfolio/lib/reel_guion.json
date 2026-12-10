@@ -1,0 +1,318 @@
+{
+ "bpm": 128,
+ "beats": 68,
+ "fps": 30,
+ "nota": "Guion del reel de presentación. Cada plano empieza en un golpe del beat (beat = 60/bpm s). fuente: escena grabada (carpeta de escenas) o imagen de portfolio/imagenes. desde: segundo de la escena. toques: solo para imágenes (x,y en px CSS 390x844); en las escenas grabadas salen de su info.json. zoom: empuje lento [inicio, fin]. giro: inclinación base del móvil (grados).",
+ "drop_beat": 24,
+ "riser_final": [
+  57,
+  61
+ ],
+ "shots": [
+  {
+   "beat": 0,
+   "len": 4,
+   "tipo": "escena",
+   "fuente": "home",
+   "desde": 0.0,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "giro": -2.2,
+   "foco": [
+    195,
+    200
+   ],
+   "texto": "POV: encuentras<br>la app de pádel<br>que lo tiene <b>TODO</b> 🎾",
+   "grande": true
+  },
+  {
+   "beat": 4,
+   "len": 4,
+   "tipo": "escena",
+   "fuente": "chat",
+   "desde": 0.5,
+   "zoom": [
+    1.0,
+    1.06
+   ],
+   "giro": 2.4,
+   "foco": [
+    195,
+    300
+   ],
+   "texto": "Deja de organizar<br>partidos por<br><b>WhatsApp</b> 🙄",
+   "grande": true
+  },
+  {
+   "beat": 8,
+   "len": 4,
+   "tipo": "escena",
+   "fuente": "jugar",
+   "desde": 0.5,
+   "zoom": [
+    1.0,
+    1.06
+   ],
+   "giro": -2.6,
+   "foco": [
+    195,
+    200
+   ],
+   "texto": "Partidos de <b>TU nivel</b><br>cerca de ti 📍"
+  },
+  {
+   "beat": 12,
+   "len": 3,
+   "tipo": "escena",
+   "fuente": "jugar",
+   "desde": 2.5,
+   "zoom": [
+    1.04,
+    1.12
+   ],
+   "giro": 2.0,
+   "foco": [
+    195,
+    330
+   ],
+   "texto": "Con <b>nivel</b> y<br><b>distancia</b> a la vista"
+  },
+  {
+   "beat": 15,
+   "len": 4,
+   "tipo": "escena",
+   "fuente": "pend",
+   "desde": 0.0,
+   "zoom": [
+    1.0,
+    1.09
+   ],
+   "giro": -1.8,
+   "foco": [
+    195,
+    240
+   ],
+   "texto": "Tu nivel <b>REAL</b> 📈"
+  },
+  {
+   "beat": 19,
+   "len": 5,
+   "tipo": "escena",
+   "fuente": "pend",
+   "desde": 1.3,
+   "zoom": [
+    1.04,
+    1.1
+   ],
+   "giro": 2.6,
+   "foco": [
+    195,
+    300
+   ],
+   "texto": "Solo cambia si<br>tu rival <b>confirma</b> ✅"
+  },
+  {
+   "beat": 24,
+   "len": 4,
+   "tipo": "imagen",
+   "fuente": "equipo-viendo-directo.jpg",
+   "zoom": [
+    1.0,
+    1.12
+   ],
+   "giro": -2.4,
+   "foco": [
+    195,
+    150
+   ],
+   "toques": [],
+   "texto": "Retransmite<br>tu partido<br>en <b>DIRECTO</b> 🔴",
+   "grande": true
+  },
+  {
+   "beat": 28,
+   "len": 4,
+   "tipo": "imagen",
+   "fuente": "enlaces-familia-equipo-anotador.jpg",
+   "zoom": [
+    1.0,
+    1.08
+   ],
+   "giro": 2.2,
+   "foco": [
+    195,
+    330
+   ],
+   "toques": [
+    {
+     "t": 1.1,
+     "x": 85,
+     "y": 392
+    }
+   ],
+   "texto": "Tu familia lo ve<br>con un <b>enlace</b> 🔗"
+  },
+  {
+   "beat": 32,
+   "len": 3,
+   "tipo": "imagen",
+   "fuente": "equipo-viendo-directo.jpg",
+   "zoom": [
+    1.04,
+    1.12
+   ],
+   "giro": -2.0,
+   "foco": [
+    120,
+    365
+   ],
+   "toques": [
+    {
+     "t": 0.6,
+     "x": 77,
+     "y": 365
+    }
+   ],
+   "texto": "Graba tus<br><b>mejores puntos</b> 🎥"
+  },
+  {
+   "beat": 35,
+   "len": 5,
+   "tipo": "escena",
+   "fuente": "torneo",
+   "desde": 3.0,
+   "zoom": [
+    1.0,
+    1.06
+   ],
+   "giro": 2.4,
+   "foco": [
+    250,
+    400
+   ],
+   "texto": "Torneos de<br><b>todo tipo</b> 🏆"
+  },
+  {
+   "beat": 40,
+   "len": 3,
+   "tipo": "imagen",
+   "fuente": "selector-formatos.jpg",
+   "zoom": [
+    1.0,
+    1.1
+   ],
+   "giro": -2.4,
+   "foco": [
+    130,
+    480
+   ],
+   "toques": [
+    {
+     "t": 0.7,
+     "x": 90,
+     "y": 477
+    }
+   ],
+   "texto": "Eliminatoria,<br>americano, <b>mexicano</b>…"
+  },
+  {
+   "beat": 43,
+   "len": 4,
+   "tipo": "escena",
+   "fuente": "amigos",
+   "desde": 0.3,
+   "zoom": [
+    1.0,
+    1.08
+   ],
+   "giro": 2.2,
+   "foco": [
+    195,
+    200
+   ],
+   "texto": "Tus <b>amigos</b><br>a un toque 🤝"
+  },
+  {
+   "beat": 47,
+   "len": 4,
+   "tipo": "escena",
+   "fuente": "pena",
+   "desde": 2.0,
+   "zoom": [
+    1.0,
+    1.06
+   ],
+   "giro": -2.2,
+   "foco": [
+    195,
+    420
+   ],
+   "texto": "Tu <b>peña</b> con<br>ranking propio 🔥"
+  },
+  {
+   "beat": 51,
+   "len": 3,
+   "tipo": "escena",
+   "fuente": "chatpena",
+   "desde": 2.9,
+   "zoom": [
+    1.0,
+    1.08
+   ],
+   "giro": 2.4,
+   "foco": [
+    195,
+    500
+   ],
+   "texto": "Y <b>chat</b><br>para quedar 💬"
+  },
+  {
+   "beat": 54,
+   "len": 4,
+   "tipo": "escena",
+   "fuente": "avisos",
+   "desde": 0.6,
+   "zoom": [
+    1.0,
+    1.08
+   ],
+   "giro": -2.4,
+   "foco": [
+    150,
+    420
+   ],
+   "texto": "Avisos en<br>tu <b>móvil</b> 🔔"
+  },
+  {
+   "beat": 58,
+   "len": 3,
+   "tipo": "escena",
+   "fuente": "historia",
+   "desde": 1.2,
+   "zoom": [
+    1.0,
+    1.08
+   ],
+   "giro": 2.2,
+   "foco": [
+    195,
+    440
+   ],
+   "texto": "Comparte tu <b>victoria</b><br>como historia 🏅"
+  },
+  {
+   "beat": 61,
+   "len": 3,
+   "tipo": "cierre",
+   "fuente": "cierre-a"
+  },
+  {
+   "beat": 64,
+   "len": 4,
+   "tipo": "cierre",
+   "fuente": "cierre-b"
+  }
+ ]
+}

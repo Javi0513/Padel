@@ -3,7 +3,7 @@ nombre: Palazo
 publicable: no
 cliente: no
 estado: en desarrollo
-actualizado: 2026-12-09
+actualizado: 2026-12-10
 ---
 ## Qué es
 Palazo es una app web de pádel (PWA) para encontrar partido, organizar torneos y emitir los partidos en directo desde el móvil.
@@ -30,6 +30,7 @@ Para jugadores de pádel, organizadores y familias. Hoy un partido o un american
 React 19, TypeScript, Vite, PWA, WebRTC (PeerJS), MediaRecorder/canvas, Supabase (preparado), GitHub Pages/Actions, Vitest, Playwright.
 
 ## Mejor material para publicar
+0. `videos/reel-presentacion.mp4` (~32 s, 1080x1920, H.264 + AAC, con música propia) y `videos/reel-presentacion-sin-musica.mp4` (mismo reel solo con efectos de sonido, por si la plataforma prefiere poner audio de su biblioteca), portada `imagenes/reel-presentacion-portada.jpg`: **el reel de presentación estilo UGC** («POV: encuentras la app de pádel que lo tiene TODO»). Cortes de 1-2,5 s al ritmo del beat (128 BPM), grabaciones reales de la app en modo demo dentro de un móvil con inclinación, zoom y toques de dedo, subtítulos grandes con la palabra clave en lima, y cierre «Gratis. Sin descargar nada.» con la web y la firma de JaviAI. La pista (`videos/musica/reel-presentacion.wav`) está compuesta y sintetizada con código (sin música de terceros), a -14 LUFS. Ojo: las pantallas del directo son capturas de la demo con cámara simulada, no un partido real.
 0. `imagenes/amigos.png`, `imagenes/mi-qr.png`, `imagenes/pena.png` y `imagenes/pena-ranking.png` (v0.13.0, 390x844 @3): la lista de amigos, «Mi QR» con el enlace de amistad, la peña «Los del jueves» (partido solo peña y ranking interno) y su ranking total con últimos resultados. Cuenta demo, datos de ejemplo, sin datos reales.
 0. `imagenes/chat-partido.png` y `imagenes/chat-torneo.png` (v0.12.0, 390x844 @3): la sala de chat de un partido abierto y de un torneo, con burbujas, separadores por día y respuestas rápidas. Cuenta demo, datos de ejemplo.
 0. `imagenes/historia-partido.png` y `imagenes/historia-torneo.png` (v0.11.0, 1080x1920): las historias que genera la app, listas para subir a Instagram tal cual. Con `imagenes/avisos-movil-perfil.png` y `imagenes/avisos-movil-inicio.png` (390x844 @2: sección «Avisos en el móvil» e invitación en Inicio). Cuenta demo, datos de ejemplo.
@@ -42,6 +43,7 @@ React 19, TypeScript, Vite, PWA, WebRTC (PeerJS), MediaRecorder/canvas, Supabase
 5. `imagenes/post-americano-1080x1350.png` y el carrusel `carrusel-01` a `carrusel-04`: titular claro, capturas legibles y firma de JaviAI, listos para subir.
 
 ## Ideas de publicación
+- **Reel (32 s, con música): «La app de pádel que lo tiene TODO»**. Ángulo UGC de jugador que enseña la app que usa: partidos de tu nivel cerca, nivel real que solo cambia cuando el rival confirma, directo con marcador y enlace para la familia, torneos de todo tipo, amigos y peñas con chat, avisos e historia de la victoria, y «Gratis. Sin descargar nada.». Usa `reel-presentacion` (o la versión `-sin-musica` si prefieres un audio de moda) y `reel-presentacion-portada.jpg`. Copy sugerido: «POV: encuentras la app de pádel que lo tiene TODO 🎾 Partidos de tu nivel, torneos, directo para tu familia, peñas con ranking y chat… y es gratis y sin descargar nada. Guárdalo y mándaselo a tu compi de pádel 💬 Pruébala: javi0513.github.io/Padel · by JaviAI». Hashtags: #padel #pádel #padelespaña #padellovers #jugadoresdepadel #torneopadel #americanopadel #appdepadel #padeltime #palazo #javiai. Ojo: la cámara del directo es una pista simulada.
 - **Post/carrusel: "Crea tu peña"**. Ángulo: tu grupo fijo de pádel con ranking interno (90 días o total), partidos solo para la peña, chat propio y amigos que se añaden con un QR. Usa `pena`, `pena-ranking`, `amigos` y `mi-qr`.
 - **Post/story: "Habla con tu partido sin salir de Palazo"**. Ángulo: chat en el partido abierto y en el torneo, con respuestas rápidas («Llevo bolas», «¡Allí estoy!») y aviso en el móvil. Usa `chat-partido` y `chat-torneo`.
 - **Story/post: "Comparte tu partido en Instagram en un toque"**. Ángulo: del Resumen a una historia 1080×1920 con Victoria, sets y cambio de nivel; el campeón de torneo también. Usa `historia-partido` y `historia-torneo`.
