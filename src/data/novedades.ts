@@ -18,6 +18,7 @@ export const NOVEDADES: Novedad[] = [
     titulo: 'Ver la contraseña',
     puntos: [
       'Toca el ojo de los campos de contraseña para ver lo que escribes y evitar errores.',
+      'Funciona al entrar, al crear tu cuenta y al cambiar la contraseña.',
     ],
   },
   {
