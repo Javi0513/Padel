@@ -73,4 +73,26 @@ describe('migración del store', () => {
     const m = migrarEstado(JSON.parse(JSON.stringify(s)), AHORA)!
     expect(m.matches.find((x) => x.id === 'mp1')?.confirmacion).toBe('pendiente')
   })
+
+  it('v9: la demo vincula por nombre los partidos, abiertos y torneos existentes a los clubes de ejemplo', () => {
+    const s = generarSeed(AHORA)
+    const viejo = JSON.parse(JSON.stringify({ ...s, version: 8 }))
+    for (const lista of [viejo.matches, viejo.abiertos, viejo.torneos]) for (const x of lista) delete x.clubId
+    viejo.abiertos[0].club = '  PADEL getafe CENTER '
+    viejo.abiertos[1].club = 'Club que no está en el catálogo'
+    const m = migrarEstado(viejo, AHORA)!
+    expect(m.version).toBe(VERSION_ESQUEMA)
+    expect(m.abiertos[0].clubId).toBe('club-4')
+    expect(m.abiertos[1].clubId).toBeUndefined()
+    expect(m.abiertos[1].club).toBe('Club que no está en el catálogo')
+    expect(m.matches.every((x) => !x.club || x.clubId)).toBe(true)
+    expect(m.torneos.find((t) => t.id === 't1')?.clubId).toBe('club-1')
+    expect(m.matches.find((x) => x.club === 'Madrid Padel Indoor')?.clubId).toBe('club-2')
+  })
+  it('el seed actual ya trae los vínculos y no se pierde ningún dato', () => {
+    const s = generarSeed(AHORA)
+    expect(s.abiertos.every((o) => o.clubId)).toBe(true)
+    expect(s.torneos.every((t) => t.clubId)).toBe(true)
+    expect(migrarEstado(JSON.parse(JSON.stringify(s)), AHORA)).toEqual(s)
+  })
 })

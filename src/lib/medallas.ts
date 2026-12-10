@@ -31,6 +31,8 @@ export const GLIFOS: Record<string, string> = {
   pena_grande: `${S('M50 22L74 32V50C74 64 62 74 50 80C38 74 26 64 26 50V32Z')}<circle cx="50" cy="44" r="6"/>${S('M38 66C38 54 62 54 62 66')}`,
   espadas: S('M26 26L62 62M74 26L38 62M56 70L68 58M44 70L32 58M62 62L72 72M38 62L28 72'),
   revancha: S('M72 36A24 24 0 1 0 76 58M74 22V38H58'),
+  mundo: `<circle cx="50" cy="50" r="26"/>${S('M24 50H76M50 24C38 38 38 62 50 76M50 24C62 38 62 62 50 76')}`,
+  casa: S('M24 50L50 26L76 50M32 44V74H68V44M44 74V58H56V74'),
   directo: `<circle cx="50" cy="50" r="6" fill="currentColor"/>${S('M37 37A18 18 0 0 0 37 63M63 37A18 18 0 0 1 63 63M27 27A32 32 0 0 0 27 73M73 27A32 32 0 0 1 73 73')}`,
   camara: `<rect x="22" y="36" width="40" height="30" rx="6"/>${S('M62 47L78 38V64L62 55Z')}`,
 }

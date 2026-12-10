@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { NombreClub } from '../components/NombreClub'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Avatar } from '../components/Avatar'
 import { Cabecera, HojaConfirmar, Vacio } from '../components/Comunes'
@@ -58,7 +59,7 @@ function ResumenPartido({ m, players }: { m: Match; players: Player[] }) {
       <div className="pagina detalle">
         <Tarjeta>
           <div className="fila-sep">
-            <small>{fechaLarga(m.fecha)}{m.club ? ` · ${m.club}` : ''}</small>
+            <small>{fechaLarga(m.fecha)}{m.club ? <> · <NombreClub o={m} /></> : ''}</small>
             <span className="fila-botones" style={{ gap: 6, flexWrap: 'nowrap' }}>
               <EtiquetaTipo tipo={m.tipo} />
               <ChipEstado m={m} />

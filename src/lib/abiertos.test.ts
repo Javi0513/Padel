@@ -47,4 +47,10 @@ describe('partidos abiertos', () => {
     expect(ids({ fecha: 'manana' })).toEqual(['a', 'b', 'c', 'd'])
     expect(ids({ fecha: 'manana', tipo: 'competitivo', compatibles: true, maxKm: 25 })).toEqual(['b'])
   })
+  it('filtro «en mis clubes»', () => {
+    const lista = [o('a'), o('b'), o('c')]
+    const mios = (x: { id: string }) => x.id === 'b'
+    expect(filtrarAbiertos(lista, { ...FILTROS_INICIALES, misClubes: true }, 4, YO, AHORA, mios).map((x) => x.id)).toEqual(['b'])
+    expect(filtrarAbiertos(lista, FILTROS_INICIALES, 4, YO, AHORA, mios)).toHaveLength(3)
+  })
 })

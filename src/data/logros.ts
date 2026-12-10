@@ -9,6 +9,7 @@ import { campeon } from '../lib/torneo'
 import { campeonAbierto } from '../lib/torneoAbierto'
 import { ganoReto, retoConResultado, type Reto } from '../lib/retos'
 import type { Pena } from '../lib/penas'
+import { clubesDistintosDe, maxPartidosEnUnClub, type Club } from '../lib/clubes'
 import type { Hitos, Match, Tournament } from './types'
 
 export type NivelLogro = 'unico' | 'bronce' | 'plata' | 'oro'
@@ -32,6 +33,8 @@ export interface DatosLogros {
   penas: Pena[]
   amigos: string[]
   hitos?: Hitos
+  /** Catálogo de clubes (para Trotamundos y De la casa); sin él esos logros valen 0 */
+  clubes?: Club[]
 }
 
 export interface LogroDef {
@@ -159,6 +162,11 @@ export const LOGROS: LogroDef[] = [
   { id: 'revancha', nombre: 'Revancha', categoria: 'retos', glifo: 'revancha', niveles: T3(1, 3, 10), servidor: true, unidad: 'revanchas',
     descripcion: (m) => (m === 1 ? 'Gana una revancha tras perder un reto.' : `Gana ${m} revanchas.`),
     valor: (d) => d.retos.filter((r) => r.revanchaDe).map((r) => retoConResultado(r, d.matches)).filter((r) => ganoReto(r, d.matches, d.yo) === true).length },
+
+  { id: 'trotamundos', nombre: 'Trotamundos', categoria: 'extras', glifo: 'mundo', niveles: [{ nivel: 'unico', meta: 5 }], servidor: true, porPartidos: true, unidad: 'clubes',
+    descripcion: (m) => `Juega partidos confirmados en ${m} clubes distintos.`, valor: (d) => clubesDistintosDe(d.yo, d.matches, d.clubes ?? []) },
+  { id: 'de_la_casa', nombre: 'De la casa', categoria: 'extras', glifo: 'casa', niveles: [{ nivel: 'unico', meta: 20 }], servidor: true, porPartidos: true, unidad: 'partidos',
+    descripcion: (m) => `Juega ${m} partidos confirmados en el mismo club.`, valor: (d) => maxPartidosEnUnClub(d.yo, d.matches, d.clubes ?? []) },
 
   { id: 'directo', nombre: 'En directo', categoria: 'extras', glifo: 'directo', niveles: UNICO, servidor: false,
     descripcion: () => 'Emite un partido en directo.', valor: (d) => (d.hitos?.emitido ? 1 : 0) },

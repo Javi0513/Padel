@@ -20,6 +20,8 @@ import { verSplashAhora } from '../splash'
 import { useToast } from '../components/Toast'
 import { HojaEscanear, HojaMiQr } from '../components/Social'
 import { restablecerSocialDemo } from '../data/social'
+import { restablecerClubesDemo } from '../data/clubes'
+import { TarjetaMisClubes } from '../components/MisClubes'
 import { FilaMedallas } from '../components/Logros'
 import { useMedallasDe } from '../data/logrosEstado'
 import { totalPendientesSociales, useSocial } from '../data/socialEstado'
@@ -149,6 +151,7 @@ function MiPerfil() {
           {totalPendientesSociales(social) > 0 && <small className="suave">Tienes {totalPendientesSociales(social)} {totalPendientesSociales(social) === 1 ? 'invitación o solicitud' : 'invitaciones o solicitudes'} en Inicio.</small>}
         </Tarjeta>
       )}
+      <TarjetaMisClubes yo={yo.id} />
       {hojaSocial === 'qr' && <HojaMiQr onCerrar={() => setHojaSocial(null)} />}
       {hojaSocial === 'escanear' && <HojaEscanear onCerrar={() => setHojaSocial(null)} />}
 
@@ -208,7 +211,7 @@ function MiPerfil() {
         <small>Todos los datos se guardan solo en este dispositivo (localStorage). Restablecer conserva tus cuentas.</small>
         {confirmar ? (
           <div className="fila-botones">
-            <button className="btn peligro" onClick={() => { restablecerDatos(); restablecerSocialDemo(); setConfirmar(false); toast('Datos de prueba restablecidos') }}>Sí, restablecer</button>
+            <button className="btn peligro" onClick={() => { restablecerDatos(); restablecerSocialDemo(); restablecerClubesDemo(); setConfirmar(false); toast('Datos de prueba restablecidos') }}>Sí, restablecer</button>
             <button className="btn sec" onClick={() => setConfirmar(false)}>Cancelar</button>
           </div>
         ) : <button className="btn peligro" onClick={() => setConfirmar(true)}>Restablecer datos de prueba</button>}

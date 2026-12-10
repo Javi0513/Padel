@@ -5,10 +5,11 @@ import { Campo } from '../components/Campo'
 import { EnlacesPartido } from '../components/EnlacesPartido'
 import { Tarjeta } from '../components/Tarjeta'
 import { crearProgramado, type Programado } from '../data/programados'
-import { CLUBES } from '../data/seed'
+import { useClubes } from '../data/clubes'
+import { resolverValorClub, SelectorClub, SIN_CLUB, type ValorClub } from '../components/SelectorClub'
 import { useStore } from '../data/store'
 import { esReal } from '../data/types'
-import { useYo } from '../hooks'
+import { useUbicacion, useYo } from '../hooks'
 import { aInputFecha, aInputHora, desdeInputs, nombreAbreviado } from '../lib/formato'
 import { limpiarNombre } from '../lib/directoMensajes'
 import { enlacesPartido, nombresPareja } from '../lib/partidoProgramado'
@@ -19,11 +20,13 @@ const LIBRE = '__libre__'
 export function Programar() {
   const { players } = useStore()
   const yo = useYo()
+  const { clubes, seguidos } = useClubes()
+  const { ubicacion } = useUbicacion()
   const nav = useNavigate()
   const ahora = useMemo(() => { const d = new Date(Date.now() + 3600_000); d.setMinutes(0, 0, 0); return d }, [])
   const [sel, setSel] = useState<string[]>([yo.id, LIBRE, LIBRE, LIBRE])
   const [libres, setLibres] = useState<string[]>(['', '', '', ''])
-  const [club, setClub] = useState(CLUBES[0].nombre)
+  const [club, setClub] = useState<ValorClub>(() => { const c = clubes.find((x) => x.id === seguidos[0]); return c ? { clubId: c.id, texto: c.nombre } : SIN_CLUB })
   const [pista, setPista] = useState('')
   const [fecha, setFecha] = useState(aInputFecha(ahora))
   const [hora, setHora] = useState(aInputHora(ahora))
@@ -45,14 +48,15 @@ export function Programar() {
 
   const guardar = async () => {
     if (!valido) { setError('Rellena los cuatro jugadores (sin repetir) y la fecha y hora.'); return }
-    const c = limpiarNombre(club)
+    const rc = resolverValorClub(club, clubes)
+    const c = rc.club
     const p = limpiarNombre(pista)
     const iso = desdeInputs(fecha, hora)
     if (Number.isNaN(Date.parse(iso))) { setError('La fecha no es válida.'); return }
     const prog = await crearProgramado({
       jugadores: nombres as [string, string, string, string],
       jugadorIds: sel.map((s) => (s === LIBRE ? null : s)),
-      oro, fecha: iso, ...(c ? { club: c } : {}), ...(p ? { pista: p } : {}),
+      oro, fecha: iso, ...(c ? { club: c } : {}), ...(rc.clubId ? { clubId: rc.clubId } : {}), ...(p ? { pista: p } : {}),
     })
     setCreado(prog)
   }
@@ -96,9 +100,7 @@ export function Programar() {
             </div>
           ))}
           {repetidos && <small role="alert" style={{ color: 'var(--peligro)' }}>Un jugador de la app no puede repetirse.</small>}
-          <label className="campo"><span>Club</span>
-            <input list="clubes-programar" value={club} maxLength={60} onChange={(e) => setClub(e.target.value)} />
-            <datalist id="clubes-programar">{CLUBES.map((c) => <option key={c.nombre} value={c.nombre} />)}</datalist></label>
+          <SelectorClub valor={club} onChange={setClub} ubicacion={ubicacion} opcional />
           <label className="campo"><span>Pista (opcional)</span><input value={pista} maxLength={60} placeholder="Pista 4" onChange={(e) => setPista(e.target.value)} /></label>
           <div className="dos">
             <label className="campo"><span>Fecha</span><input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>

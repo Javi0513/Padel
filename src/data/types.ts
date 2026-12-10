@@ -60,6 +60,8 @@ export interface Match {
   competitionId?: string
   tipo?: TipoPartido
   club?: string
+  /** Club del catálogo (v9); el texto `club` se conserva siempre */
+  clubId?: string
   pista?: string
   /** Registro de puntos para partidos en directo (se reproduce con puntuacion.ts) */
   directo?: { puntoOro: boolean; puntos: Lado[]; simulado?: boolean; detalles?: (DetallePunto | null)[] }
@@ -90,6 +92,8 @@ export interface OpenMatch {
   creador: string
   fecha: string
   club: string
+  /** Club del catálogo (v9); el texto `club` se conserva siempre */
+  clubId?: string
   lat: number
   lng: number
   nivelMin: number
@@ -207,6 +211,8 @@ export interface Tournament {
   formato: FormatoTorneo
   fecha: string
   club: string
+  /** Club del catálogo (v9); el texto `club` se conserva siempre */
+  clubId?: string
   nivelMin: number
   nivelMax: number
   estado: EstadoTorneo
@@ -286,7 +292,7 @@ export interface EstadoOnboarding {
   celebrado?: boolean
 }
 
-export const VERSION_ESQUEMA = 8
+export const VERSION_ESQUEMA = 9
 
 export interface AppState {
   /** Versión del esquema guardado (ver migrarEstado) */

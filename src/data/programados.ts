@@ -14,6 +14,8 @@ export interface Programado extends ConfigPartido {
   jugadorIds: (string | null)[]
   creado: string
   estado: 'programado' | 'terminado'
+  /** Club del catálogo (v0.15); el texto `club` se conserva siempre */
+  clubId?: string
   /** Partido registrado en la app (null si hay nombres libres: queda solo aquí) */
   matchId?: string | null
   /** Resultado de un partido terminado no registrable en la app (jugadores libres) */
@@ -58,6 +60,7 @@ export interface DatosProgramar {
   jugadorIds: (string | null)[]
   oro: boolean
   club?: string
+  clubId?: string
   pista?: string
   fecha: string
 }
@@ -67,7 +70,7 @@ export async function crearProgramado(d: DatosProgramar): Promise<Programado> {
   const tokenE = generarToken()
   const p: Programado = {
     id: generarIdPartido(aleatorio), jugadores: d.jugadores, jugadorIds: d.jugadorIds, oro: d.oro, fecha: d.fecha,
-    ...(d.club ? { club: d.club } : {}), ...(d.pista ? { pista: d.pista } : {}),
+    ...(d.club ? { club: d.club } : {}), ...(d.clubId ? { clubId: d.clubId } : {}), ...(d.pista ? { pista: d.pista } : {}),
     hA: await hashToken(tokenA), hE: await hashToken(tokenE), tokenA, tokenE,
     creado: new Date().toISOString(), estado: 'programado',
   }

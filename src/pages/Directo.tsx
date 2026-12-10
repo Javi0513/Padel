@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { NombreClub } from '../components/NombreClub'
 import { Link, useNavigate } from 'react-router-dom'
 import { Cabecera, Hoja, HojaConfirmar, Vacio } from '../components/Comunes'
 import { EnlacesPartido } from '../components/EnlacesPartido'
@@ -62,7 +63,7 @@ function TarjetaProximo({ p }: { p: Programado }) {
       <div className="fila-sep"><span className="etiqueta">Próximo</span><small>{fechaCorta(p.fecha)} · {hora(p.fecha)}</small></div>
       <strong>{nA}</strong>
       <strong>{nB}</strong>
-      <small>{[p.club, p.pista].filter(Boolean).join(' · ')}{p.oro ? ' · Punto de oro' : ''}</small>
+      <small>{p.club ? <NombreClub o={p} /> : null}{p.club && p.pista ? ' · ' : ''}{p.pista}{p.oro ? ' · Punto de oro' : ''}</small>
       <div className="fila-botones">
         <Link className="btn acento peq" to={`/directo/programado/${p.id}`}>Empezar</Link>
         <button className="btn sec peq" onClick={() => setEnlaces(true)}>Enlaces</button>

@@ -4,6 +4,8 @@ import { purgar } from '../lib/papelera'
 import { FORMATOS, configSocialPorDefecto, esFormatoSocial } from '../lib/formatosSociales'
 import { configAbiertoValida, esFormatoGrupos } from '../lib/torneoAbierto'
 import { crearLigaInvitacion } from './seed'
+import { vincularClubesPorNombre } from './clubesDemo'
+import { modoRemoto } from '../lib/supabase'
 import { VERSION_ESQUEMA, type AppState, type Match, type Tournament } from './types'
 
 /** v6: los partidos finalizados anteriores a la confirmación quedan «confirmados» (conservan su cambio de nivel). */
@@ -41,6 +43,8 @@ function migrarTorneo(t: Tournament): Tournament {
  *     vive en su propio almacén (data/social.ts) y no forma parte de este estado.
  * v8: retos y logros: los hitos admiten `emitido` y `grabado` (logros «En directo» y «Para la posteridad»). Es opcional: no cambia ningún dato; los retos
  *     y los logros desbloqueados viven en su propio almacén (data/social.ts y data/logrosEstado.ts).
+ * v9: catálogo de clubes: partidos, abiertos y torneos pueden llevar `clubId` (el texto `club` se conserva). Es opcional; solo en el modo demo
+ *     (sin servidor) se vinculan por nombre los existentes a los clubes de ejemplo. Con servidor el vínculo lo hace el propio servidor.
  * Devuelve null si el contenido no es un estado reconocible.
  */
 export function migrarEstado(raw: unknown, ahora = Date.now()): AppState | null {
@@ -71,5 +75,5 @@ export function migrarEstado(raw: unknown, ahora = Date.now()): AppState | null 
     const inv = crearLigaInvitacion(s.players, ahora)
     if (inv && !s.ligas.some((l) => l.id === inv.id)) s.ligas = [...s.ligas, inv]
   }
-  return purgar(s, ahora)
+  return purgar(!modoRemoto && versionPrevia < 9 ? vincularClubesPorNombre(s) : s, ahora)
 }

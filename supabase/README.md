@@ -108,6 +108,34 @@ Retos entre jugadores (pareja contra pareja, con aceptación de cada plaza y par
 
 Qué valida el servidor: los clientes solo leen; todo se hace con funciones que comprueban quién es cada uno (solo se puede retar a amigos o miembros de una misma peña, sin bloqueos; solo el retado responde; cada compañero acepta su plaza; caducan a los 7 días sin respuesta o con la fecha pasada). Los logros **no se pueden falsificar**: `logros_sincronizar()` no recibe datos del cliente y recalcula en el servidor, a partir de partidos confirmados, torneos, peñas, amistades y retos, los logros que puede comprobar (partidos, rachas, remontadas, roscos, tres sets, MVP, madrugador/noctámbulo, fidelidad semanal, torneos jugados y organizados, nivel, compañeros y rivales, amigos, peñas, retos y revanchas). Tres logros solo se calculan en el dispositivo y **no se publican**: *Campeón* (depende del cuadro de cada formato), *En directo* y *Para la posteridad* (emitir y grabar ocurren en el móvil). Madrugador y noctámbulo se basan en la hora del partido, que en algunos flujos es la del registro.
 
+## Clubes (0008)
+
+Catálogo de clubes con mapa, avisos de partidos y torneos nuevos en los clubes que sigues, ranking por club y dos logros nuevos. Solo hay que ejecutar un SQL, **después** de 0001-0007:
+
+1. **SQL**: SQL Editor → *New query* → pega `supabase/migrations/0008_clubes.sql` → **Run**. Es idempotente y solo añade cosas: las tablas `clubes` y `clubes_seguidos`; la columna `club_id` (opcional, FK `on delete set null`) en `open_matches`, `tournaments` y `matches`; la preferencia de avisos `clubes` («Mis clubes»); las funciones `crear_club`, `editar_club`, `club_seguir`, `club_dejar`, `clubes_cerca`, `club_ranking`, `club_resumen` y `clubes_vincular_antiguos`; los triggers de avisos y el vínculo automático de partidos jugados; y los logros «Trotamundos» y «De la casa» en `logros_catalogo`, `logro_valor` y `logros_sincronizar`. **No siembra ningún club**: los propone la gente desde la app (Jugar → Clubes → Proponer).
+2. **Comprobar**: Table Editor → deben aparecer `clubes` y `clubes_seguidos`. En la app, Jugar → **Clubes**; propón uno con «Usar mi ubicación», tocando el mapa o buscando la dirección. Si 0008 no está aplicada, la app oculta Clubes y los selectores de club pasan a texto libre, sin errores.
+3. **Aviso**: no vuelvas a ejecutar 0004-0007 después de 0008 (redefinen `push_encolar` y `logros_*` a su versión anterior); si ocurre, ejecuta 0008 otra vez.
+
+**Marcar un club como verificado** (solo el dueño de la app, en el SQL Editor; la app nunca puede hacerlo). Los clubes sin verificar se muestran con la etiqueta «Añadido por la comunidad» y su creador puede editarlos; al verificarlos dejan de ser editables:
+
+```sql
+update public.clubes set verificado = true where id = '<id del club>';
+-- o por nombre: update public.clubes set verificado = true where nombre_norm = public.club_normalizar('Nombre del club');
+```
+
+**Vincular partidos y torneos antiguos** (los creados antes con el club en texto libre). Pega esto en el SQL Editor; enlaza los partidos abiertos, torneos y partidos jugados sin `club_id` cuyo texto de club coincide (sin mayúsculas ni acentos) con **un único** club del catálogo. Si dos clubes tienen el mismo nombre, no vincula ese nombre. Se puede repetir:
+
+```sql
+select * from public.clubes_vincular_antiguos();                    -- todos los clubes
+select * from public.clubes_vincular_antiguos('<id del club>');     -- solo uno
+```
+
+Los partidos jugados que llegan con el nombre exacto de un club del catálogo se vinculan solos (para el ranking y los logros).
+
+Qué valida el servidor: lectura de clubes para cualquier usuario con sesión; escritura **solo** por funciones. `crear_club` comprueba nombre (2-80), dirección, municipio, lat/lon, pistas (1-60), tipo (indoor/outdoor/mixto), servicios conocidos, web http(s) y teléfono; máximo **5 clubes por usuario y día** y rechaza el mismo nombre a menos de 300 m. `editar_club` solo deja al creador y mientras no esté verificado. Se pueden seguir hasta 50 clubes. `club_ranking` cuenta solo partidos **confirmados** de los últimos 90 días y devuelve únicamente jugador, partidos, victorias y nivel (nunca partidos abiertos ni «solo peña»). Los avisos de club (partido abierto compatible con tu nivel en un club que sigues, y torneo nuevo) **nunca** se envían para partidos «solo peña», respetan los bloqueos y el interruptor «Mis clubes», y el servidor corta en **3 avisos de club por usuario y día** (hora de Madrid).
+
+Mapa y búsqueda de direcciones (sin configurar nada): el mapa son teselas de OpenStreetMap con Leaflet (se cargan solo en las pantallas con mapa) y las direcciones se buscan con Nominatim solo al pulsar «Buscar» (máx. 1 petición por segundo; solo se envía el texto de la dirección). Si usas la app con mucho tráfico, cambia a un proveedor de teselas propio: la política de OpenStreetMap no admite uso intensivo.
+
 ## Plantillas de correo
 
 Las plantillas en español de Supabase Auth (confirmar registro, restablecer contraseña, enlace mágico, cambio de correo y reautenticación) están en `supabase/correos/`; ver su `README.md` para el asunto de cada una y dónde pegarlas.

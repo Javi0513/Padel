@@ -13,13 +13,14 @@ import { useGrabacion } from '../lib/useGrabacion'
 import { useToast } from '../components/Toast'
 import { esReal, type DetallePunto, type Lado } from '../data/types'
 import { crearDirecto, marcarHito, deshacerPuntoDirecto, eliminarDirecto, finalizarDirecto, fijarTipoDirecto, sumarPuntoDirecto } from '../data/acciones'
-import { CLUBES } from '../data/seed'
 import { useStore } from '../data/store'
 import { nombreAbreviado, nombrePareja, textoSets } from '../lib/formato'
 import { detallesParaRed, enlaceDirecto, type AccionRec } from '../lib/directoMensajes'
 import { useEmision } from '../lib/directoP2P'
 import { reproducir } from '../lib/puntuacion'
-import { useYo } from '../hooks'
+import { useUbicacion, useYo } from '../hooks'
+import { useClubes } from '../data/clubes'
+import { resolverValorClub, SelectorClub, SIN_CLUB, type ValorClub } from '../components/SelectorClub'
 
 export function EmitirConfig() {
   const { players } = useStore()
@@ -27,7 +28,9 @@ export function EmitirConfig() {
   const nav = useNavigate()
   const [sel, setSel] = useState<string[]>([yo.id, players[1].id, players[2].id, players[3].id])
   const [oro, setOro] = useState(false)
-  const [club, setClub] = useState(CLUBES[0].nombre)
+  const { clubes, seguidos } = useClubes()
+  const { ubicacion } = useUbicacion()
+  const [club, setClub] = useState<ValorClub>(() => { const c = clubes.find((x) => x.id === seguidos[0]); return c ? { clubId: c.id, texto: c.nombre } : SIN_CLUB })
   const unicos = new Set(sel).size === 4
   const etiquetas = ['Pareja A · jugador 1', 'Pareja A · jugador 2', 'Pareja B · jugador 1', 'Pareja B · jugador 2']
   return (
@@ -41,14 +44,14 @@ export function EmitirConfig() {
                 {players.filter(esReal).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
               </select></label>
           ))}
-          <label className="campo"><span>Club</span><select value={club} onChange={(e) => setClub(e.target.value)}>{CLUBES.map((c) => <option key={c.nombre}>{c.nombre}</option>)}</select></label>
+          <SelectorClub valor={club} onChange={setClub} ubicacion={ubicacion} opcional />
           <label className="fila-sep" style={{ cursor: 'pointer' }}>
             <span><strong>Punto de oro</strong><br /><small>A 40-40 el siguiente punto decide el juego</small></span>
             <input type="checkbox" checked={oro} onChange={(e) => setOro(e.target.checked)} style={{ width: 22, minHeight: 22 }} />
           </label>
           {!unicos && <small role="alert" style={{ color: 'var(--peligro)' }}>Elige cuatro jugadores distintos.</small>}
           <button className="btn" disabled={!unicos} onClick={() => {
-            const m = crearDirecto([sel[0], sel[1]], [sel[2], sel[3]], oro, club)
+            const m = crearDirecto([sel[0], sel[1]], [sel[2], sel[3]], oro, resolverValorClub(club, clubes).club || undefined)
             nav(`/directo/${m.id}/emitir`, { replace: true })
           }}>Empezar partido</button>
         </Tarjeta>

@@ -13,6 +13,7 @@ import {
   type DatosLogros, type EstadoLogro, type MedallaConseguida, type NivelLogro,
 } from './logros'
 import { useSocial } from './socialEstado'
+import { getClubes, useClubes } from './clubes'
 import { useStore } from './store'
 
 /* ------------------------------ Datos ------------------------------ */
@@ -21,9 +22,10 @@ export function useDatosLogros(): DatosLogros {
   const yo = useYo()
   const { matches, torneos, hitos } = useStore()
   const social = useSocial()
+  const { clubes, disponible } = useClubes()
   return useMemo(
-    () => ({ yo: yo.id, nivel: yo.nivel, matches, torneos, retos: social.retosDisponible ? social.retos : [], penas: social.penas, amigos: social.amigos, hitos: hitos[yo.id] }),
-    [yo.id, yo.nivel, matches, torneos, social.retos, social.retosDisponible, social.penas, social.amigos, hitos],
+    () => ({ yo: yo.id, nivel: yo.nivel, matches, torneos, retos: social.retosDisponible ? social.retos : [], penas: social.penas, amigos: social.amigos, hitos: hitos[yo.id], clubes: disponible ? clubes : [] }),
+    [yo.id, yo.nivel, matches, torneos, social.retos, social.retosDisponible, social.penas, social.amigos, hitos, clubes, disponible],
   )
 }
 
@@ -183,7 +185,7 @@ export function useMedallasDe(id: string, n = 5): MedallaConseguida[] | null {
     if (modoRemoto) return guardados ? mejoresDeGuardados(guardados, n) : null
     const jugador = players.find((p) => p.id === id)
     if (!jugador) return []
-    const datos: DatosLogros = { yo: id, nivel: jugador.nivel, matches, torneos, retos: social.retos, penas: social.penas, amigos: [] }
+    const datos: DatosLogros = { yo: id, nivel: jugador.nivel, matches, torneos, retos: social.retos, penas: social.penas, amigos: [], clubes: getClubes().clubes }
     return mejoresMedallas(estadoLogros(datos).filter((e) => e.def.servidor), n)
   }, [esYo, propios, guardados, id, n, players, matches, torneos, social.retos, social.penas])
 }

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { modoRemoto } from '../lib/supabase'
 import { useNavigate, useParams } from 'react-router-dom'
+import { NombreClub } from '../components/NombreClub'
 import { Cabecera, Hoja, HojaConfirmar, Vacio } from '../components/Comunes'
 import { CuadroSimetrico } from '../components/CuadroSimetrico'
 import { EntradaSets } from '../components/EntradaSets'
@@ -89,7 +90,7 @@ function TorneoVista({ id }: { id?: string }) {
         <Tarjeta className="ancha">
           <div className="fila-sep"><span className="etiqueta">{NOMBRE_FORMATO[t.formato]}</span>
             <span className={`etiqueta${t.estado === 'finalizado' ? ' amarilla' : ''}`}>{t.estado === 'inscripcion' ? 'Inscripción abierta' : t.estado === 'en_curso' ? 'En curso' : 'Finalizado'}</span></div>
-          <small>{fechaCorta(t.fecha)} · {t.club}</small>
+          <small>{fechaCorta(t.fecha)} · <NombreClub o={t} /></small>
           <small>{textoNivel(t)}{opc?.sexo && opc.sexo !== 'libre' ? ` · ${NOMBRE_SEXO[opc.sexo]}` : ''}</small>
           {opc?.reglas && <small>{textoReglas(opc.reglas)}{opc.tercerPuesto ? ' · tercer y cuarto puesto' : ''}</small>}
           {opc?.horario && <small>{opc.horario.pistas} {opc.horario.pistas === 1 ? 'pista' : 'pistas'}{opc.horario.inicio ? ` · desde las ${opc.horario.inicio}` : ''} · {opc.horario.duracionMin} min por partido (orientativo)</small>}

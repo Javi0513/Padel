@@ -7,6 +7,7 @@ import { InvitarAvisos } from '../components/AvisosMovil'
 import { TarjetaSocial } from '../components/TarjetaSocial'
 import { TarjetaRetos } from '../components/Retos'
 import { useSocial } from '../data/socialEstado'
+import { useClubesDisponible } from '../data/clubes'
 import { idsPenasDe, visibleParaMi } from '../lib/penas'
 import { Tarjeta } from '../components/Tarjeta'
 import { Avatar } from '../components/Avatar'
@@ -26,6 +27,7 @@ export function Inicio() {
   const players = usePlayerMap()
   const { ubicacion } = useUbicacion()
   const social = useSocial()
+  const clubesOk = useClubesDisponible()
   const misPenas = idsPenasDe(social.penas, yo.id)
   const liga = ligaDeJugador(ligas, yo.id)
   const proximo = liga ? proximoPartidoLiga(liga, liga.miEquipoId) : undefined
@@ -125,6 +127,7 @@ export function Inicio() {
             <Link className="btn sec" to="/jugar">Buscar jugadores</Link>
             <Link className="btn sec" to="/jugar" state={{ tab: 'emparejar' }}>Emparejar</Link>
             <Link className="btn sec" to="/torneos">Torneos</Link>
+            {clubesOk && <Link className="btn sec" to="/clubes">Clubes</Link>}
             <Link className="btn sec" to="/directo/emitir">Emitir partido</Link>
           </div>
         </Tarjeta>

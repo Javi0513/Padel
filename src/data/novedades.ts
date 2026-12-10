@@ -13,6 +13,17 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    version: '0.15.0',
+    fecha: '2026-12-10',
+    titulo: 'Clubes',
+    puntos: [
+      'Nuevo catálogo de clubes con mapa: encuentra el más cercano, mira sus pistas y servicios, y toca «Cómo llegar».',
+      'Sigue tus clubes y recibe un aviso cuando haya un partido abierto de tu nivel o un torneo nuevo allí.',
+      '¿Falta el tuyo? Propónlo con tu ubicación o buscando la dirección; al crear un partido o un torneo eliges el club de la lista.',
+      'Cada club tiene su ranking de los últimos 90 días, sus jugadores habituales y nuevos logros: Trotamundos y De la casa.',
+    ],
+  },
+  {
     version: '0.14.0',
     fecha: '2026-12-10',
     titulo: 'Retos y logros',

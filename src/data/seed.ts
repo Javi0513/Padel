@@ -4,6 +4,7 @@ import { nivelPareja, probabilidadVictoria } from '../lib/nivel'
 import { generarCalendarioLiguilla, generarEliminatoria, registrarResultadoCuadro } from '../lib/torneo'
 import { aplicarResultadoAbierto, formarParejasEquilibradas, generarCuadroTorneo, iniciarAbierto } from '../lib/torneoAbierto'
 import { crearRng, type Rng } from './prng'
+import { CLUBES_DEMO, vincularClubesPorNombre } from './clubesDemo'
 import type {
   AppState, Lado, League, Match, OpenMatch, Pareja, PartidoLiga, Player, Posicion, SetScore, Tournament,
 } from './types'
@@ -11,14 +12,8 @@ import { DEMO_ID, VERSION_ESQUEMA } from './types'
 
 export const MADRID = { lat: 40.4168, lng: -3.7038 }
 
-export const CLUBES = [
-  { nombre: 'Club Pádel Chamartín', lat: 40.46, lng: -3.68 },
-  { nombre: 'Madrid Padel Indoor', lat: 40.4, lng: -3.72 },
-  { nombre: 'Real Club Somosaguas', lat: 40.43, lng: -3.8 },
-  { nombre: 'Padel Getafe Center', lat: 40.31, lng: -3.73 },
-  { nombre: 'Alcobendas Padel Club', lat: 40.54, lng: -3.64 },
-  { nombre: 'Rivas Padel Arena', lat: 40.33, lng: -3.52 },
-]
+/** Clubes de la demo (nombre y coordenadas); el catálogo completo está en clubesDemo.ts. */
+export const CLUBES = CLUBES_DEMO.map((c) => ({ nombre: c.nombre, lat: c.lat, lng: c.lng }))
 
 const CIUDADES = [
   { nombre: 'Madrid', lat: 40.4168, lng: -3.7038 },
@@ -419,5 +414,5 @@ export function generarSeed(ahora: number = Date.now(), semilla = 20260101): App
   // Fiabilidad inicial calculada a partir de los partidos competitivos de cada jugador
   for (const p of players) p.fiabilidad = fiabilidadJugador(p.id, matches)
   // La cuenta demo arranca con casi todos los primeros pasos hechos (le faltan probar el marcador e inscribirse en un torneo).
-  return { version: VERSION_ESQUEMA, players, matches, abiertos, torneos, ligas, papelera: [], hitos: { [DEMO_ID]: { ubicacion: true } }, onboarding: {} }
+  return vincularClubesPorNombre({ version: VERSION_ESQUEMA, players, matches, abiertos, torneos, ligas, papelera: [], hitos: { [DEMO_ID]: { ubicacion: true } }, onboarding: {} })
 }

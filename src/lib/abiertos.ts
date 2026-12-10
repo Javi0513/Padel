@@ -19,9 +19,11 @@ export interface FiltrosAbiertos {
   /** Distancia máxima en km (null = sin límite) */
   maxKm: number | null
   fecha: FiltroFecha
+  /** Solo los de clubes que sigo */
+  misClubes: boolean
 }
 
-export const FILTROS_INICIALES: FiltrosAbiertos = { tipo: 'todos', compatibles: false, maxKm: null, fecha: 'todas' }
+export const FILTROS_INICIALES: FiltrosAbiertos = { tipo: 'todos', compatibles: false, maxKm: null, fecha: 'todas', misClubes: false }
 
 const inicioDia = (t: number) => {
   const d = new Date(t)
@@ -39,12 +41,14 @@ export function coincideFecha(iso: string, f: FiltroFecha, ahora: number): boole
   return t >= hoy && t < hoy + 7 * dia
 }
 
-export function filtrarAbiertos(abiertos: OpenMatch[], f: FiltrosAbiertos, nivel: number, desde: Coord, ahora = Date.now()): OpenMatch[] {
+/** `enMisClubes` dice si un partido es de un club que sigo (solo se usa con el filtro «En mis clubes»). */
+export function filtrarAbiertos(abiertos: OpenMatch[], f: FiltrosAbiertos, nivel: number, desde: Coord, ahora = Date.now(), enMisClubes: (o: OpenMatch) => boolean = () => true): OpenMatch[] {
   return abiertos.filter(
     (o) =>
       (f.tipo === 'todos' || tipoDe(o) === f.tipo) &&
       (!f.compatibles || (nivel >= o.nivelMin && nivel <= o.nivelMax)) &&
       (f.maxKm === null || haversineKm(desde, o) <= f.maxKm) &&
+      (!f.misClubes || enMisClubes(o)) &&
       coincideFecha(o.fecha, f.fecha, ahora),
   )
 }

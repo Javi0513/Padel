@@ -6,9 +6,11 @@ import { PuntoChat } from '../components/BotonChat'
 import { useMapaNoLeidos } from '../data/chat'
 import { useToast } from '../components/Toast'
 import { crearTorneo } from '../data/acciones'
-import { CLUBES } from '../data/seed'
+import { useClubes } from '../data/clubes'
+import { resolverValorClub, SelectorClub, SIN_CLUB, valorClubValido, type ValorClub } from '../components/SelectorClub'
+import { useUbicacion } from '../hooks'
 import { useStore } from '../data/store'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { aInputFecha, desdeInputs, fechaCorta } from '../lib/formato'
 import { MAX_PISTAS, MAX_RONDAS, NOMBRE_FORMATO, PUNTOS_OPCIONES, configSocialPorDefecto, esFormatoSocial, validarConfig } from '../lib/formatosSociales'
 import { GRUPOS_FORMATO, INFO_FORMATO, NOMBRE_SEXO, esParejasFijas, jueganPorSets, textoNivel, tieneCuadro } from '../lib/formatosTorneo'
@@ -39,7 +41,9 @@ export function TarjetaTorneo({ t }: { t: Tournament }) {
 
 export function Torneos() {
   const { torneos } = useStore()
-  const [crear, setCrear] = useState(false)
+  const loc = useLocation()
+  const crearEn = (loc.state as { crearEn?: string } | null)?.crearEn
+  const [crear, setCrear] = useState(!!crearEn)
   return (
     <>
       <Cabecera titulo="Torneos" accion={<button className="btn peq" onClick={() => setCrear(true)}>+ Crear</button>} />
@@ -55,18 +59,23 @@ export function Torneos() {
           )
         })}
       </div>
-      {crear && <FormularioTorneo onCerrar={() => setCrear(false)} />}
+      {crear && <FormularioTorneo clubInicial={crearEn} onCerrar={() => setCrear(false)} />}
     </>
   )
 }
 
-function FormularioTorneo({ onCerrar }: { onCerrar: () => void }) {
+function FormularioTorneo({ onCerrar, clubInicial }: { onCerrar: () => void; clubInicial?: string }) {
+  const { clubes, seguidos } = useClubes()
+  const { ubicacion } = useUbicacion()
   const toast = useToast()
   const nav = useNavigate()
   const [nombre, setNombre] = useState('')
   const [formato, setFormato] = useState<FormatoTorneo>('eliminatoria')
   const [fecha, setFecha] = useState(aInputFecha(new Date(Date.now() + 14 * 86400000)))
-  const [club, setClub] = useState(CLUBES[0].nombre)
+  const [club, setClub] = useState<ValorClub>(() => {
+    const c = clubes.find((x) => x.id === (clubInicial ?? seguidos[0]))
+    return c ? { clubId: c.id, texto: c.nombre } : SIN_CLUB
+  })
   const [categoria, setCategoria] = useState<'libre' | 'nivel'>('nivel')
   const [min, setMin] = useState(2)
   const [max, setMax] = useState(6)
@@ -135,7 +144,7 @@ function FormularioTorneo({ onCerrar }: { onCerrar: () => void }) {
       )}
       <div className="dos">
         <label className="campo"><span>Fecha</span><input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
-        <label className="campo"><span>Club</span><select value={club} onChange={(e) => setClub(e.target.value)}>{CLUBES.map((c) => <option key={c.nombre}>{c.nombre}</option>)}</select></label>
+        <SelectorClub valor={club} onChange={setClub} ubicacion={ubicacion} />
       </div>
       {fijas && (
         <>
@@ -218,7 +227,8 @@ function FormularioTorneo({ onCerrar }: { onCerrar: () => void }) {
           {errorHorario && <small role="alert" style={{ color: 'var(--peligro)' }}>{errorHorario}</small>}
         </>
       )}
-      <button className="btn" disabled={!valido} onClick={() => {
+      <button className="btn" disabled={!valido || !valorClubValido(club, clubes)} onClick={() => {
+        const clubGuardado = resolverValorClub(club, clubes)
         const opciones: OpcionesTorneo | undefined = fijas
           ? {
             sexo,
@@ -229,7 +239,7 @@ function FormularioTorneo({ onCerrar }: { onCerrar: () => void }) {
           : undefined
         if (opciones?.reglas && opciones.reglas.juegos === undefined) delete opciones.reglas.juegos
         const t = crearTorneo({
-          nombre: nombre.trim(), formato, fecha: desdeInputs(fecha, '10:00'), club,
+          nombre: nombre.trim(), formato, fecha: desdeInputs(fecha, '10:00'), club: clubGuardado.club, ...(clubGuardado.clubId ? { clubId: clubGuardado.clubId } : {}),
           nivelMin: libre ? 1 : min, nivelMax: libre ? 7 : max,
           ...(esSocial ? { configSocial: social } : {}),
           ...(conGrupos ? { configAbierto: abierto } : {}),

@@ -1,0 +1,247 @@
+/**
+ * Catálogo de clubes: estado, lectura y acciones. Con Supabase usa las tablas y funciones de 0008_clubes.sql; sin él (modo local/demo)
+ * los clubes de ejemplo de clubesDemo.ts más los propuestos en el dispositivo viven en localStorage. Si el servidor aún no tiene la
+ * migración, `disponible` queda en false y las pantallas de clubes se ocultan (los selectores caen a texto libre) sin errores.
+ */
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { esErrorNoDisponible } from '../lib/push'
+import { modoRemoto, supabase } from '../lib/supabase'
+import {
+  limpiarDatosClub, MAX_CLUBES_POR_DIA, MAX_CLUBES_SEGUIDOS, puedeEditarClub, rankingDelClub, esDuplicadoExacto, traducirErrorClub, validarClub,
+  type Club, type DatosClub, type FilaRankingClub,
+} from '../lib/clubes'
+import { CLUBES_DEMO } from './clubesDemo'
+import { getState } from './store'
+import { DEMO_ID } from './types'
+
+export type Res<T = void> = { ok: true; valor: T } | { ok: false; error: string }
+const bien = <T,>(valor: T): Res<T> => ({ ok: true, valor })
+const mal = (error: string): Res<never> => ({ ok: false, error })
+
+export interface EstadoClubes {
+  /** null = aún sin saber (con servidor). false = la migración 0008 no está aplicada: Clubes se oculta. */
+  disponible: boolean | null
+  cargado: boolean
+  clubes: Club[]
+  /** Ids de los clubes que sigo */
+  seguidos: string[]
+  yo: string | null
+}
+
+const CLAVE_OK = 'palazo-clubes-ok'
+const CLAVE_DEMO = 'palazo-clubes-demo-v1'
+
+const vacio = (): EstadoClubes => ({
+  disponible: modoRemoto ? (() => { try { return localStorage.getItem(CLAVE_OK) === '1' ? true : null } catch { return null } })() : true,
+  cargado: false, clubes: modoRemoto ? [] : CLUBES_DEMO, seguidos: [], yo: null,
+})
+
+let estado: EstadoClubes = vacio()
+const oyentes = new Set<() => void>()
+export const getClubes = () => estado
+function poner(f: (e: EstadoClubes) => EstadoClubes) { estado = f(estado); oyentes.forEach((o) => o()) }
+export const useClubes = (): EstadoClubes => useSyncExternalStore((o) => { oyentes.add(o); return () => { oyentes.delete(o) } }, getClubes, getClubes)
+/** ¿Se pueden mostrar los clubes? (con servidor, solo si la migración 0008 está aplicada) */
+export const useClubesDisponible = () => useClubes().disponible === true
+
+const recordar = (v: boolean) => { try { if (v) localStorage.setItem(CLAVE_OK, '1'); else localStorage.removeItem(CLAVE_OK) } catch { /* sin almacenamiento */ } }
+
+/* ---------------------------- Modo demo ---------------------------- */
+
+interface DatosDemo { creados: Club[]; seguidos: Record<string, string[]>; propuestos: Record<string, number[]> }
+let demo: DatosDemo | null = null
+
+function leerDemo(): DatosDemo {
+  if (demo) return demo
+  try {
+    const raw = JSON.parse(localStorage.getItem(CLAVE_DEMO) ?? 'null') as Partial<DatosDemo> | null
+    if (raw && typeof raw === 'object') demo = { creados: raw.creados ?? [], seguidos: raw.seguidos ?? {}, propuestos: raw.propuestos ?? {} }
+  } catch { /* se siembra de nuevo */ }
+  return (demo ??= { creados: [], seguidos: {}, propuestos: {} })
+}
+const guardarDemo = () => { try { localStorage.setItem(CLAVE_DEMO, JSON.stringify(demo)) } catch { /* sin almacenamiento */ } }
+
+/** Clubes que sigue por defecto la cuenta demo (para ver los favoritos desde el principio). */
+const SEGUIDOS_DEMO = ['club-1', 'club-2']
+
+function publicarDemo() {
+  const d = leerDemo()
+  const yo = estado.yo ?? ''
+  poner((e) => ({ ...e, clubes: [...CLUBES_DEMO, ...d.creados], seguidos: d.seguidos[yo] ?? (yo === DEMO_ID ? SEGUIDOS_DEMO : []), disponible: true, cargado: true }))
+}
+
+/* ---------------------------- Servidor ---------------------------- */
+
+interface FilaClub {
+  id: string; nombre: string; direccion: string; municipio: string; lat: number | string; lon: number | string; pistas: number; tipo: Club['tipo']
+  superficie: string | null; servicios: string[] | null; web: string | null; telefono: string | null; creado_por: string | null; verificado: boolean
+}
+
+export function clubDesdeFila(f: FilaClub): Club {
+  return {
+    id: f.id, nombre: f.nombre, direccion: f.direccion, municipio: f.municipio, lat: Number(f.lat), lng: Number(f.lon), pistas: f.pistas, tipo: f.tipo,
+    servicios: f.servicios ?? [], creadoPor: f.creado_por, verificado: f.verificado,
+    ...(f.superficie ? { superficie: f.superficie } : {}), ...(f.web ? { web: f.web } : {}), ...(f.telefono ? { telefono: f.telefono } : {}),
+  }
+}
+
+const parametros = (d: DatosClub) => ({
+  p_nombre: d.nombre, p_direccion: d.direccion, p_municipio: d.municipio, p_lat: d.lat, p_lon: d.lng, p_pistas: d.pistas, p_tipo: d.tipo,
+  p_superficie: d.superficie ?? null, p_servicios: d.servicios, p_web: d.web ?? null, p_telefono: d.telefono ?? null,
+})
+
+let usuario: string | null = null
+let cargando: Promise<void> | null = null
+
+/** Llamar al cambiar de sesión (App.tsx). */
+export function fijarUsuarioClubes(id: string | null) {
+  if (usuario === id) return
+  usuario = id
+  poner((e) => ({ ...vacio(), yo: id, disponible: modoRemoto ? e.disponible : true }))
+  if (!id) return
+  if (modoRemoto) void refrescarClubes()
+  else publicarDemo()
+}
+
+/** Vuelve a leer el catálogo y mis seguidos. Si falta la migración, los clubes se ocultan sin errores. */
+export async function refrescarClubes(): Promise<void> {
+  if (!modoRemoto || !supabase || !usuario) return
+  if (cargando) return cargando
+  const yo = usuario
+  const sb = supabase
+  cargando = (async () => {
+    try {
+      const [c, s] = await Promise.all([
+        sb.from('clubes').select('id, nombre, direccion, municipio, lat, lon, pistas, tipo, superficie, servicios, web, telefono, creado_por, verificado').order('nombre').limit(3000),
+        sb.from('clubes_seguidos').select('club_id'),
+      ])
+      if (c.error) throw c.error
+      if (s.error) throw s.error
+      if (usuario !== yo) return
+      recordar(true)
+      poner((e) => ({
+        ...e, disponible: true, cargado: true,
+        clubes: ((c.data ?? []) as FilaClub[]).map(clubDesdeFila),
+        seguidos: ((s.data ?? []) as { club_id: string }[]).map((x) => x.club_id),
+      }))
+    } catch (e) {
+      if (esErrorNoDisponible(e)) { recordar(false); poner((x) => ({ ...x, disponible: false, cargado: true })) }
+    } finally {
+      cargando = null
+    }
+  })()
+  return cargando
+}
+
+/* ---------------------------- Acciones ---------------------------- */
+
+const idLocal = () => `club-${(typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : Math.random().toString(36).slice(2)).slice(0, 8)}`
+
+/** Propone un club nuevo (valida igual que el servidor). Devuelve el club creado. */
+export async function crearClub(datos: DatosClub): Promise<Res<Club>> {
+  const d = limpiarDatosClub(datos)
+  if (Object.keys(validarClub(d)).length) return mal('Revisa los datos del club.')
+  if (esDuplicadoExacto(estado.clubes, d)) return mal(traducirErrorClub('club_duplicado'))
+  if (!modoRemoto || !supabase) {
+    const dm = leerDemo()
+    const yo = usuario ?? DEMO_ID
+    const hoy = Date.now() - 86400000
+    const recientes = (dm.propuestos[yo] ?? []).filter((t) => t > hoy)
+    if (recientes.length >= MAX_CLUBES_POR_DIA) return mal(traducirErrorClub('club_limite'))
+    const club: Club = { ...d, id: idLocal(), creadoPor: yo, verificado: false }
+    dm.creados = [...dm.creados, club]
+    dm.propuestos[yo] = [...recientes, Date.now()]
+    dm.seguidos[yo] = [...new Set([...(dm.seguidos[yo] ?? (yo === DEMO_ID ? SEGUIDOS_DEMO : [])), club.id])]
+    guardarDemo(); publicarDemo()
+    return bien(club)
+  }
+  const r = await supabase.rpc('crear_club', parametros(d))
+  if (r.error) return mal(traducirErrorClub(`${r.error.message} ${r.error.code ?? ''}`))
+  await refrescarClubes()
+  const club = estado.clubes.find((c) => c.id === r.data) ?? { ...d, id: String(r.data), creadoPor: usuario, verificado: false }
+  return bien(club)
+}
+
+/** Edita un club propio (mientras no esté verificado). */
+export async function editarClub(id: string, datos: DatosClub): Promise<Res> {
+  const club = estado.clubes.find((c) => c.id === id)
+  if (!club || !usuario || !puedeEditarClub(club, usuario)) return mal(traducirErrorClub('club_no_editable'))
+  const d = limpiarDatosClub(datos)
+  if (Object.keys(validarClub(d)).length) return mal('Revisa los datos del club.')
+  if (esDuplicadoExacto(estado.clubes, d, id)) return mal(traducirErrorClub('club_duplicado'))
+  if (!modoRemoto || !supabase) {
+    const dm = leerDemo()
+    dm.creados = dm.creados.map((c) => (c.id === id ? { ...c, ...d, superficie: d.superficie, web: d.web, telefono: d.telefono } : c))
+    guardarDemo(); publicarDemo()
+    return bien(undefined)
+  }
+  const r = await supabase.rpc('editar_club', { p_id: id, ...parametros(d) })
+  if (r.error) return mal(traducirErrorClub(`${r.error.message} ${r.error.code ?? ''}`))
+  await refrescarClubes()
+  return bien(undefined)
+}
+
+/** Sigue o deja de seguir un club (con servidor, el cambio es inmediato en pantalla y luego se confirma). */
+export async function alternarSeguir(id: string): Promise<Res<boolean>> {
+  const sigue = estado.seguidos.includes(id)
+  if (!sigue && estado.seguidos.length >= MAX_CLUBES_SEGUIDOS) return mal(traducirErrorClub('club_seguidos_limite'))
+  const nuevos = sigue ? estado.seguidos.filter((x) => x !== id) : [...estado.seguidos, id]
+  const anterior = estado.seguidos
+  poner((e) => ({ ...e, seguidos: nuevos }))
+  if (!modoRemoto || !supabase) {
+    const dm = leerDemo()
+    dm.seguidos[usuario ?? DEMO_ID] = nuevos
+    guardarDemo()
+    return bien(!sigue)
+  }
+  const r = await supabase.rpc(sigue ? 'club_dejar' : 'club_seguir', { p_club: id })
+  if (r.error) { poner((e) => ({ ...e, seguidos: anterior })); return mal(traducirErrorClub(`${r.error.message} ${r.error.code ?? ''}`)) }
+  return bien(!sigue)
+}
+
+/** Restablece los clubes propuestos y seguidos de la demo (con «Restablecer datos de prueba»). */
+export function restablecerClubesDemo() {
+  if (modoRemoto) return
+  demo = { creados: [], seguidos: {}, propuestos: {} }
+  guardarDemo(); publicarDemo()
+}
+
+/* ---------------------------- Ranking del club ---------------------------- */
+
+interface FilaRanking { jugador: string; partidos: number; victorias: number; nivel: number | string }
+export interface ResumenClub { ranking: FilaRankingClub[]; partidosMes: number | null; jugadores90: number | null; cargando: boolean }
+
+/**
+ * Ranking del club. Con servidor lo pide a club_ranking / club_resumen (partidos confirmados de 90 días, sin datos privados);
+ * si falla o no hay servidor, se calcula en local con los partidos cargados.
+ */
+export function useRankingClub(clubId: string, local: FilaRankingClub[]): ResumenClub {
+  const [remoto, setRemoto] = useState<{ id: string; ranking: FilaRankingClub[]; mes: number; j90: number } | null>(null)
+  const { disponible } = useClubes()
+  useEffect(() => {
+    if (!modoRemoto || !supabase || disponible !== true) return
+    let vivo = true
+    const sb = supabase
+    void (async () => {
+      try {
+        const [r, s] = await Promise.all([sb.rpc('club_ranking', { p_club: clubId }), sb.rpc('club_resumen', { p_club: clubId })])
+        if (r.error || s.error || !vivo) return
+        const fila = ((s.data ?? []) as { partidos_mes: number; jugadores_90: number }[])[0]
+        setRemoto({
+          id: clubId, mes: fila?.partidos_mes ?? 0, j90: fila?.jugadores_90 ?? 0,
+          ranking: ((r.data ?? []) as FilaRanking[]).map((x) => ({ jugador: x.jugador, partidos: x.partidos, victorias: x.victorias, nivel: Number(x.nivel) })),
+        })
+      } catch { /* se queda con el cálculo local */ }
+    })()
+    return () => { vivo = false }
+  }, [clubId, disponible])
+  if (remoto && remoto.id === clubId) return { ranking: remoto.ranking, partidosMes: remoto.mes, jugadores90: remoto.j90, cargando: false }
+  return { ranking: local, partidosMes: null, jugadores90: null, cargando: modoRemoto }
+}
+
+/** Ranking local (con los partidos ya cargados) para un club. */
+export function rankingLocal(clubId: string): FilaRankingClub[] {
+  const { matches, players } = getState()
+  const nivel = new Map(players.map((p) => [p.id, p.nivel]))
+  return rankingDelClub(matches, clubId, estado.clubes, (id) => nivel.get(id) ?? 0)
+}

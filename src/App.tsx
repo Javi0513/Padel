@@ -36,6 +36,10 @@ import { Mensajes } from './pages/Mensajes'
 import { Penas } from './pages/Penas'
 import { PenaPagina, PenaUnirse } from './pages/Pena'
 import { fijarUsuarioSocial } from './data/social'
+import { fijarUsuarioClubes } from './data/clubes'
+import { Clubes } from './pages/Clubes'
+import { ClubForm } from './pages/ClubForm'
+import { ClubPagina } from './pages/ClubPagina'
 
 export function App() {
   const { pathname } = useLocation()
@@ -46,7 +50,7 @@ export function App() {
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   useConfirmacionLocal()
   const playerId = sesion?.playerId ?? null
-  useEffect(() => { fijarUsuarioSocial(playerId) }, [playerId])
+  useEffect(() => { fijarUsuarioSocial(playerId); fijarUsuarioClubes(playerId) }, [playerId])
 
   if (modoRemoto) {
     if (!remoto.listo) return <div className="app sin-nav"><main><p className="aviso" role="status">Cargando…</p></main></div>
@@ -120,6 +124,10 @@ export function App() {
           <Route path="/reto/:id" element={<RetoPagina />} />
           <Route path="/logros" element={<Logros />} />
           <Route path="/mensajes" element={<Mensajes />} />
+          <Route path="/clubes" element={<Clubes />} />
+          <Route path="/clubes/nuevo" element={<ClubForm />} />
+          <Route path="/clubes/:id" element={<ClubPagina />} />
+          <Route path="/clubes/:id/editar" element={<ClubForm />} />
           <Route path="/penas" element={<Penas />} />
           <Route path="/pena/unirse/:codigo" element={<PenaUnirse />} />
           <Route path="/pena/:id" element={<PenaPagina />} />

@@ -44,6 +44,8 @@ export interface AbiertoFila {
   duracion_min: number | null
   /** Partido «solo peña» (0006_social.sql); ausente en servidores sin esa migración */
   pena_id?: string | null
+  /** Club del catálogo (0008_clubes.sql); ausente en servidores sin esa migración */
+  club_id?: string | null
 }
 
 export interface JugadorAbiertoFila {
@@ -71,6 +73,8 @@ export interface PartidoFila {
   cambio_nivel: Record<string, number> | null
   golpes: Match['directo'] | null
   votos_mvp: Record<string, string> | null
+  /** Club del catálogo (0008_clubes.sql) */
+  club_id?: string | null
   /** Confirmación del resultado (0003_confirmacion.sql); ausente en servidores sin esa migración = confirmado */
   estado?: string | null
   registrado_por?: string | null
@@ -96,6 +100,8 @@ export interface TorneoFila {
   estado: string
   config: TorneoConfig | null
   cuadro: TorneoCuadro | null
+  /** Club del catálogo (0008_clubes.sql) */
+  club_id?: string | null
 }
 
 export interface InscripcionFila {
@@ -209,6 +215,7 @@ export function abiertoDesdeFilas(f: AbiertoFila, jugadores: JugadorAbiertoFila[
     ...(f.duracion_min ? { duracionMin: f.duracion_min } : {}),
     solicitudes: sol,
     ...(f.pena_id ? { penaId: f.pena_id } : {}),
+    ...(f.club_id ? { clubId: f.club_id } : {}),
   }
 }
 
@@ -227,6 +234,8 @@ export function abiertoAFila(o: OpenMatch): Record<string, unknown> {
     duracion_min: o.duracionMin ?? null,
     // Solo se envía si hay peña: así el alta de partidos normales sigue funcionando sin la migración 0006
     ...(o.penaId ? { pena_id: o.penaId } : {}),
+    // Solo con club del catálogo: sin la migración 0008 no hay catálogo y esta columna no existe
+    ...(o.clubId ? { club_id: o.clubId } : {}),
   }
 }
 
@@ -245,6 +254,7 @@ export function partidoDesdeFila(f: PartidoFila): Match {
     tipo: f.tipo as TipoPartido,
     ...(f.competicion_id ? { competitionId: f.competicion_id } : {}),
     ...(f.club ? { club: f.club } : {}),
+    ...(f.club_id ? { clubId: f.club_id } : {}),
     ...(f.pista ? { pista: f.pista } : {}),
     ...(f.golpes ? { directo: f.golpes } : {}),
     ...(f.duracion_min ? { duracionMin: f.duracion_min } : {}),
@@ -328,6 +338,7 @@ export function torneoDesdeFilas(
     formato: f.formato as FormatoTorneo,
     fecha: f.fecha,
     club: f.club,
+    ...(f.club_id ? { clubId: f.club_id } : {}),
     nivelMin: Number(f.nivel_min),
     nivelMax: Number(f.nivel_max),
     estado,
@@ -382,6 +393,7 @@ export function torneoAFilaInsert(t: Tournament): Record<string, unknown> {
     nivel_max: t.nivelMax,
     estado: 'inscripcion',
     config: torneoAConfig(t),
+    ...(t.clubId ? { club_id: t.clubId } : {}),
   }
 }
 

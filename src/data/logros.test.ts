@@ -162,3 +162,27 @@ describe('niveles, textos y medallas', () => {
     expect(fechaConseguido(logroPorId('amigos')!, 1, datos({ amigos: ['a'] }))).toBeNull()
   })
 })
+
+describe('logros de clubes', () => {
+  const clubs = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, nombre: `Club ${id}`, direccion: 'x', municipio: 'x', lat: 40, lng: -3, pistas: 2, tipo: 'mixto' as const, servicios: [], creadoPor: null, verificado: true }))
+  it('Trotamundos: 5 clubes distintos con partidos confirmados', () => {
+    const ms = clubs.slice(0, 4).map((c, i) => partido(dia(i + 1), true, undefined, { clubId: c.id }))
+    expect(valor('trotamundos', datos({ matches: ms, clubes: clubs }))).toBe(4)
+    expect(estadoLogro(logroPorId('trotamundos')!, datos({ matches: ms, clubes: clubs })).conseguidos).toEqual([])
+    const ms5 = [...ms, partido(dia(6), true, undefined, { clubId: 'e' }), partido(dia(7), true, undefined, { clubId: 'f', confirmacion: 'pendiente', registradoPor: 'r1' })]
+    const e = estadoLogro(logroPorId('trotamundos')!, datos({ matches: ms5, clubes: clubs }))
+    expect(e.valor).toBe(5)
+    expect(e.conseguidos).toEqual(['unico'])
+  })
+  it('De la casa: 20 partidos en el mismo club', () => {
+    const mk = (n: number, clubId: string) => Array.from({ length: n }, (_, i) => partido(`2030-04-${String(i + 1).padStart(2, '0')}T12:00:00.000Z`, true, undefined, { clubId }))
+    expect(valor('de_la_casa', datos({ matches: [...mk(19, 'a'), ...mk(10, 'b')], clubes: clubs }))).toBe(19)
+    const e = estadoLogro(logroPorId('de_la_casa')!, datos({ matches: [...mk(20, 'a'), ...mk(3, 'b')], clubes: clubs }))
+    expect(e.conseguidos).toEqual(['unico'])
+  })
+  it('sin catálogo de clubes valen 0 y no rompen nada', () => {
+    const ms = [partido(dia(1), true, undefined, { club: 'Club a' })]
+    expect(valor('trotamundos', datos({ matches: ms }))).toBe(0)
+    expect(valor('de_la_casa', datos({ matches: ms }))).toBe(0)
+  })
+})

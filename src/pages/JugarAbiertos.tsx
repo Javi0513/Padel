@@ -14,7 +14,10 @@ import { useMapaNoLeidos } from '../data/chat'
 import { useToast } from '../components/Toast'
 import { apuntarse, cancelarSolicitud, crearAbierto, desapuntarse, resolverSolicitud, solicitarPlaza } from '../data/acciones'
 import type { TipoPartido } from '../data/types'
-import { CLUBES } from '../data/seed'
+import { useClubes } from '../data/clubes'
+import { NombreClub } from '../components/NombreClub'
+import { resolverValorClub, SelectorClub, SIN_CLUB, valorClubValido, type ValorClub } from '../components/SelectorClub'
+import { clubIdDe } from '../lib/clubes'
 import { useStore } from '../data/store'
 import { useEliminar, useUbicacion, usePlayerMap, useYo } from '../hooks'
 import { haversineKm } from '../lib/distancia'
@@ -34,15 +37,17 @@ export function JugarAbiertos() {
   const loc = useLocation()
   const social = useSocial()
   const penaInicial = (loc.state as { pena?: string } | null)?.pena
+  const crearEn = (loc.state as { crearEn?: string } | null)?.crearEn
+  const { clubes, seguidos, disponible: clubesOk } = useClubes()
   const misPenas = idsPenasDe(social.penas, yo.id)
-  const [crear, setCrear] = useState(!!penaInicial)
+  const [crear, setCrear] = useState(!!penaInicial || !!crearEn)
   const [aEliminar, setAEliminar] = useState<string | null>(null)
   const [detalle, setDetalle] = useState<string | null>(null)
   const [f, setF] = useState<FiltrosAbiertos>(FILTROS_INICIALES)
   const eliminar = useEliminar()
   const sinLeer = useMapaNoLeidos()
-  const lista = filtrarAbiertos(abiertos.filter((o) => visibleParaMi(o, misPenas)), f, yo.nivel, ubicacion).sort((a, b) => a.fecha.localeCompare(b.fecha))
-  const hayFiltros = f.tipo !== 'todos' || f.compatibles || f.maxKm !== null || f.fecha !== 'todas'
+  const lista = filtrarAbiertos(abiertos.filter((o) => visibleParaMi(o, misPenas)), f, yo.nivel, ubicacion, Date.now(), (o) => { const c = clubIdDe(o, clubes); return !!c && seguidos.includes(c) }).sort((a, b) => a.fecha.localeCompare(b.fecha))
+  const hayFiltros = f.tipo !== 'todos' || f.compatibles || f.maxKm !== null || f.fecha !== 'todas' || f.misClubes
 
   return (
     <>
@@ -66,6 +71,7 @@ export function JugarAbiertos() {
         </div>
         <div className="filtros">
           <button className={`chip${f.compatibles ? ' activa' : ''}`} aria-pressed={f.compatibles} onClick={() => setF({ ...f, compatibles: !f.compatibles })}>Compatibles con mi nivel ({formatoNivel(yo.nivel)})</button>
+          {clubesOk && <button className={`chip${f.misClubes ? ' activa' : ''}`} aria-pressed={f.misClubes} onClick={() => setF({ ...f, misClubes: !f.misClubes })}>En mis clubes</button>}
           {hayFiltros && <button className="chip" onClick={() => setF(FILTROS_INICIALES)}>Quitar filtros</button>}
         </div>
       </div>
@@ -82,7 +88,7 @@ export function JugarAbiertos() {
               <strong>{fechaCorta(o.fecha)} · {hora(o.fecha)} <PuntoChat n={sinLeer[`p:${o.id}`] ?? 0} /></strong>
               <span className={`etiqueta${libres === 0 ? ' amarilla' : ''}`}>{libres === 0 ? 'Completo' : `${libres} ${libres === 1 ? 'plaza libre' : 'plazas libres'}`}</span>
             </div>
-            <small>{o.club} · {km(haversineKm(ubicacion, o))} · Nivel {formatoNivel(o.nivelMin)}–{formatoNivel(o.nivelMax)}</small>
+            <small><NombreClub o={o} /> · {km(haversineKm(ubicacion, o))} · Nivel {formatoNivel(o.nivelMin)}–{formatoNivel(o.nivelMax)}</small>
             <div className="filtros" style={{ gap: 6 }}>
               <EtiquetaTipo tipo={tipoDe(o)} />
               {o.penaId && <span className="etiqueta">Solo peña{social.penas.find((x) => x.id === o.penaId) ? ` · ${social.penas.find((x) => x.id === o.penaId)?.nombre}` : ''}</span>}
@@ -117,7 +123,7 @@ export function JugarAbiertos() {
           </article>
         )
       })}
-      {crear && <FormularioAbierto penaInicial={penaInicial} onCerrar={() => setCrear(false)} />}
+      {crear && <FormularioAbierto penaInicial={penaInicial} clubInicial={crearEn} onCerrar={() => setCrear(false)} />}
       {detalle && <HojaDetalleAbierto id={detalle} onCerrar={() => setDetalle(null)} />}
       {aEliminar && (
         <HojaConfirmar
@@ -153,7 +159,7 @@ function HojaDetalleAbierto({ id, onCerrar }: { id: string; onCerrar: () => void
     <Hoja titulo="Detalle del partido" onCerrar={onCerrar}>
       <div className="fila-sep"><strong>{fechaCorta(o.fecha)} · {hora(o.fecha)}</strong><EtiquetaTipo tipo={tipoDe(o)} /></div>
       {pena && <div className="fila-main"><Escudo pena={pena} size={28} /><small>Partido solo para la peña {pena.nombre}</small></div>}
-      <small>{o.club} · {km(haversineKm(ubicacion, o))} · Nivel {formatoNivel(o.nivelMin)}–{formatoNivel(o.nivelMax)}</small>
+      <small><NombreClub o={o} /> · {km(haversineKm(ubicacion, o))} · Nivel {formatoNivel(o.nivelMin)}–{formatoNivel(o.nivelMax)}</small>
       <div className="grid-est">
         <div className="estadistica"><strong>{o.duracionMin ?? 90} min</strong><small>Duración</small></div>
         <div className="estadistica"><strong>{o.precio ? euros(o.precio) : '—'}</strong><small>Pista</small></div>
@@ -218,7 +224,9 @@ function HojaDetalleAbierto({ id, onCerrar }: { id: string; onCerrar: () => void
 
 const TituloJug = ({ n }: { n: number }) => <strong>Jugadores ({n}/4)</strong>
 
-function FormularioAbierto({ onCerrar, penaInicial }: { onCerrar: () => void; penaInicial?: string }) {
+function FormularioAbierto({ onCerrar, penaInicial, clubInicial }: { onCerrar: () => void; penaInicial?: string; clubInicial?: string }) {
+  const { clubes, seguidos } = useClubes()
+  const { ubicacion } = useUbicacion()
   const yo = useYo()
   const social = useSocial()
   const mias = penasDe(social.penas, yo.id)
@@ -227,7 +235,11 @@ function FormularioAbierto({ onCerrar, penaInicial }: { onCerrar: () => void; pe
   const manana = new Date(Date.now() + 86400000)
   const [fecha, setFecha] = useState(aInputFecha(manana))
   const [h, setH] = useState('19:00')
-  const [club, setClub] = useState(CLUBES[0].nombre)
+  const [club, setClub] = useState<ValorClub>(() => {
+    const id = clubInicial && clubes.some((c) => c.id === clubInicial) ? clubInicial : seguidos[0]
+    const c = clubes.find((x) => x.id === id)
+    return c ? { clubId: c.id, texto: c.nombre } : SIN_CLUB
+  })
   const [min, setMin] = useState(Math.max(1, Math.round((yo.nivel - 0.8) * 10) / 10))
   const [max, setMax] = useState(Math.min(7, Math.round((yo.nivel + 0.8) * 10) / 10))
   const [tipo, setTipo] = useState<TipoPartido>('competitivo')
@@ -235,10 +247,10 @@ function FormularioAbierto({ onCerrar, penaInicial }: { onCerrar: () => void; pe
   const [precio, setPrecio] = useState('')
   const total = Number(precio.replace(',', '.'))
   const precioValido = precio === '' || (Number.isFinite(total) && total >= 0)
-  const valido = fecha && h && min <= max && precioValido
+  const valido = fecha && h && min <= max && precioValido && valorClubValido(club, clubes)
   const guardar = () => {
-    const c = CLUBES.find((x) => x.nombre === club)!
-    crearAbierto({ fecha: desdeInputs(fecha, h), club: c.nombre, lat: c.lat, lng: c.lng, nivelMin: min, nivelMax: max, tipo, duracionMin: duracion, ...(total > 0 ? { precio: total } : {}), ...(penaId ? { penaId } : {}) })
+    const c = resolverValorClub(club, clubes)
+    crearAbierto({ fecha: desdeInputs(fecha, h), club: c.club, ...(c.clubId ? { clubId: c.clubId } : {}), lat: c.lat ?? ubicacion.lat, lng: c.lng ?? ubicacion.lng, nivelMin: min, nivelMax: max, tipo, duracionMin: duracion, ...(total > 0 ? { precio: total } : {}), ...(penaId ? { penaId } : {}) })
     toast('Partido abierto creado')
     onCerrar()
   }
@@ -248,9 +260,7 @@ function FormularioAbierto({ onCerrar, penaInicial }: { onCerrar: () => void; pe
         <label className="campo"><span>Fecha</span><input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
         <label className="campo"><span>Hora</span><input type="time" value={h} onChange={(e) => setH(e.target.value)} /></label>
       </div>
-      <label className="campo"><span>Club</span>
-        <select value={club} onChange={(e) => setClub(e.target.value)}>{CLUBES.map((c) => <option key={c.nombre}>{c.nombre}</option>)}</select>
-      </label>
+      <SelectorClub valor={club} onChange={setClub} ubicacion={ubicacion} />
       <div className="dos">
         <label className="campo"><span>Nivel mínimo</span><input type="number" min={1} max={7} step={0.1} value={min} onChange={(e) => setMin(Number(e.target.value))} /></label>
         <label className="campo"><span>Nivel máximo</span><input type="number" min={1} max={7} step={0.1} value={max} onChange={(e) => setMax(Number(e.target.value))} /></label>
