@@ -309,3 +309,57 @@ export async function pantallasRetos(browser, base, guardar, guardarDescarga, { 
   await ir('/logros'); await guardar('logros', p)
   await ctx.close(); await nav.close()
 }
+
+// v0.15.0: Clubes. guardar(nombre, página) con: lista, mapa, club, club-ranking, proponer-duplicado, selector-club.
+// Las teselas de OpenStreetMap se interceptan (context.route) y se sirve una tesela oscura generada con canvas (fondo #0d110d y cuadrícula sutil de calles),
+// así el mapa no sale gris ni muestra «No se pudo cargar el mapa». Geolocalización fija en Madrid; Nominatim simulado; locale es-ES.
+export async function pantallasClubes(browser, base, guardar, { viewport = { width: 390, height: 844 }, dsf = 2 } = {}) {
+  const nav = await chromium.launch({ args: [...ARGS_NAVEGADOR, '--lang=es-ES'], env: { ...process.env, LANG: 'es_ES.UTF-8', LANGUAGE: 'es_ES:es', LC_ALL: 'es_ES.UTF-8' } })
+  const ctx = await nav.newContext({ viewport, deviceScaleFactor: dsf, colorScheme: 'dark', locale: 'es-ES', timezoneId: 'Europe/Madrid', serviceWorkers: 'block', hasTouch: true,
+    geolocation: { latitude: 40.46, longitude: -3.68 }, permissions: ['geolocation'] })
+  await ctx.addInitScript(SALTAR_INICIO); await ctx.addInitScript(saltarNovedades())
+  await ctx.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '.toasts{display:none!important}'; document.head.appendChild(s) }) })
+  const p = await ctx.newPage(); p.setDefaultTimeout(10000)
+  const b64 = await p.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d')
+    g.fillStyle = '#0d110d'; g.fillRect(0, 0, 256, 256)
+    g.strokeStyle = '#1e261e'; g.lineWidth = 3; for (const v of [40, 128, 210]) { g.beginPath(); g.moveTo(0, v); g.lineTo(256, v + (v % 3) * 6); g.stroke(); g.beginPath(); g.moveTo(v + 14, 0); g.lineTo(v - 10, 256); g.stroke() }
+    g.strokeStyle = '#161d16'; g.lineWidth = 1.5; for (const v of [20, 84, 170, 235]) { g.beginPath(); g.moveTo(0, v); g.lineTo(256, v); g.stroke(); g.beginPath(); g.moveTo(v, 0); g.lineTo(v, 256); g.stroke() }
+    return c.toDataURL('image/png').split(',')[1]
+  })
+  const tesela = Buffer.from(b64, 'base64')
+  await ctx.route('**/tile.openstreetmap.org/**', (r) => r.fulfill({ status: 200, contentType: 'image/png', body: tesela }))
+  await ctx.route('**/nominatim.openstreetmap.org/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ lat: '40.5', lon: '-3.6', display_name: 'Calle de Prueba 5, Alcobendas, Madrid, España', address: { road: 'Calle de Prueba', house_number: '5', town: 'Alcobendas' } }]) }))
+  const cerrar = async () => { for (let i = 0; i < 8; i++) { const b = p.locator('[data-testid=celebracion-logro] button'); if (await b.count()) { await b.last().click({ force: true }).catch(() => {}); await p.waitForTimeout(400) } else break } }
+  const ir = async (h) => { await p.goto(base + '#' + h); await p.waitForTimeout(700); await cerrar() }
+  await ir('/entrar')
+  await p.fill('#email', DEMO.email); await p.fill('#password', DEMO.password)
+  await p.click('button[type=submit]'); await p.waitForTimeout(900)
+  for (let i = 0; i < 6; i++) {
+    const b = p.getByRole('button', { name: /^(Siguiente|Seguir|Genial|Vale|Ahora no|Más tarde)$/ })
+    if (await b.count()) { await b.first().click().catch(() => {}); await p.waitForTimeout(350) } else break
+  }
+  await p.keyboard.press('Escape')
+  await ir('/clubes'); await p.waitForTimeout(1500); await cerrar(); await p.waitForTimeout(400)
+  await guardar('lista', p)
+  await p.getByRole('tab', { name: 'Mapa' }).click(); await p.waitForTimeout(2500)
+  if (await p.locator('.mapa-aviso').count()) throw new Error('El mapa muestra el aviso de teselas')
+  await p.mouse.move(200, 400); await p.mouse.wheel(0, 640); await p.waitForTimeout(700)
+  await guardar('mapa', p)
+  await ir('/clubes/club-1'); await p.waitForTimeout(900)
+  await guardar('club', p)
+  await p.evaluate(() => { const e = [...document.querySelectorAll('h2,h3')].find((x) => /Ranking del club/i.test(x.textContent)); e?.scrollIntoView({ block: 'start' }); window.scrollBy(0, -100) }); await p.waitForTimeout(500)
+  await guardar('club-ranking', p)
+  await ir('/clubes/nuevo')
+  await p.fill('input[maxlength="80"]', 'Chamartin Padel')
+  await p.getByRole('button', { name: 'Usar mi ubicación' }).click(); await p.waitForTimeout(1500)
+  await p.getByText('¿Es alguno de estos clubes?').waitFor()
+  await p.getByText('¿Es alguno de estos clubes?').scrollIntoViewIfNeeded(); await p.evaluate(() => window.scrollBy(0, -90)); await p.waitForTimeout(400)
+  await guardar('proponer-duplicado', p)
+  await ir('/jugar'); await p.getByRole('tab', { name: 'Partidos abiertos' }).click(); await p.waitForTimeout(300)
+  await p.getByRole('button', { name: '+ Crear partido abierto' }).click(); await p.waitForTimeout(500)
+  if (await p.getByRole('button', { name: 'Cambiar' }).count()) await p.getByRole('button', { name: 'Cambiar' }).click()
+  await p.fill('input[aria-label="Buscar club"]', 'madrid'); await p.waitForTimeout(400)
+  await guardar('selector-club', p)
+  await ctx.close(); await nav.close()
+}

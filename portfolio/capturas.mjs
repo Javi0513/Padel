@@ -3,7 +3,7 @@
 import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { lanzar, servirReal, entrarDemo, REAL, CAMARA_SIMULADA, SALTAR_INICIO, saltarNovedades, tarjetaNovedades, registroUbicacion, pantallasConfirmacion, pantallasAvisos, pantallasChat, pantallasSocial, pantallasRetos } from './lib/comun.mjs'
+import { lanzar, servirReal, entrarDemo, REAL, CAMARA_SIMULADA, SALTAR_INICIO, saltarNovedades, tarjetaNovedades, registroUbicacion, pantallasConfirmacion, pantallasAvisos, pantallasChat, pantallasSocial, pantallasRetos, pantallasClubes } from './lib/comun.mjs'
 import { flujoFormatos } from './lib/formatos.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
@@ -119,6 +119,9 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
 
   // v0.14.0: retos y logros (PNG @3; la historia es la descarga 1080x1920)
   await pantallasRetos(browser, base, async (n, q) => { const f = { 'logro-desbloqueado': 'logro-desbloqueado.png', logros: 'logros.png', 'cara-a-cara': 'reto-cara-a-cara.png' }[n]; if (f) await q.screenshot({ path: join(DIR_IMAGENES, f) }) }, (n, d) => d.saveAs(join(DIR_IMAGENES, n + '.png')), { dsf: 3 })
+
+  // v0.15.0: clubes (PNG 390x844 @3)
+  await pantallasClubes(browser, base, async (n, q) => { const f = { lista: 'clubes-lista.png', mapa: 'clubes-mapa.png', club: 'club-pagina.png' }[n]; if (f) await q.screenshot({ path: join(DIR_IMAGENES, f) }) }, { dsf: 3 })
 
   if (!baseEmision) { console.log('Sin PALAZO_URL_EMISION: se omiten las capturas de directo.'); await browser.close(); return }
 

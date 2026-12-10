@@ -1,6 +1,6 @@
 # Dossier de producto de Palazo
 
-Genera `Dossier-Palazo.pdf` (A4, 25 páginas) con el mismo formato que el dossier de JAVI AI.
+Genera `Dossier-Palazo.pdf` (A4, 27 páginas) con el mismo formato que el dossier de JAVI AI.
 
 ## Archivos
 - `plantilla.html` + `estilos.css`: el documento. Los textos se editan directamente en el HTML (una `<section class="pagina">` por página).
@@ -60,3 +60,6 @@ Las páginas 20 (Amigos y mensajes) y 21 (Peñas y ligas) son nuevas (23 página
 
 ## Retos y logros (v0.14.0)
 Las páginas 22 (Retos entre amigos y peñas) y 23 (Logros y medallas) son nuevas (25 páginas; la comparativa pasa a la 24 y «Lo que viene» a la 25). `capturas.mjs` usa `pantallasRetos` (`portfolio/lib/comun.mjs`): `retos-*.jpg` y el PNG 1080x1920 `retos-historia-logro.png`, con la app en modo demo (`npx vite build --mode demo`). Las capturas de fechas usan un navegador propio con `--lang=es-ES` (y locale es-ES) para que el campo salga «dd/mm/aaaa»; se ocultan los avisos emergentes. La comparativa ya no presenta retos y logros como exclusivos (Zunderball también los tiene).
+
+## Clubes (v0.15.0)
+Las páginas 24 y 25 (Clubes y Clubes en tus partidos) son nuevas (27 páginas; la comparativa pasa a la 26 y «Lo que viene» a la 27); 0.14.0 pierde la etiqueta NUEVO. `capturas.mjs` usa `pantallasClubes` (`portfolio/lib/comun.mjs`): `clubes-lista`, `clubes-mapa`, `clubes-club`, `clubes-club-ranking`, `clubes-proponer-duplicado` y `clubes-selector-club` (viewport 390x844 @2, modo demo). Las teselas de OpenStreetMap se interceptan con `context.route` y se sirve una tesela oscura generada con canvas (si no, el mapa sale gris o con el aviso «No se pudo cargar el mapa»); geolocalización fija en Madrid y Nominatim simulado. «Lo que viene» ya no incluye «Clubes».
