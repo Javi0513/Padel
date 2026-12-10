@@ -7,6 +7,7 @@ import { EnlaceCompartible } from '../components/EnlacesPartido'
 import { NivelBadge } from '../components/NivelBadge'
 import { Escudo, SelectorAmigos } from '../components/Social'
 import { Tabs } from '../components/Tabs'
+import { BotonRetar } from '../components/Retos'
 import { Tarjeta } from '../components/Tarjeta'
 import { useToast } from '../components/Toast'
 import { cederAdminPena, crearCodigoPena, expulsarDePena, infoCodigoPena, invitarAPena, salirPena, unirsePorCodigo, type InfoCodigoPena } from '../data/social'
@@ -139,6 +140,7 @@ function PenaVista({ id }: { id: string }) {
                     <span className="fila-texto"><strong>{p.nombre}{m.id === yo.id ? ' (tú)' : ''}</strong><small>{p.ciudad}{m.rol === 'admin' ? ' · admin' : ''}</small></span>
                     <NivelBadge nivel={p.nivel} />
                   </Link>
+                  {m.id !== yo.id && <BotonRetar jugador={p} className="icono-btn" compacto />}
                   {admin && m.id !== yo.id && <button className="btn sec peq" aria-label={`Gestionar a ${p.nombre}`} onClick={() => setAccionMiembro(m.id)}>Gestionar</button>}
                 </div>
               )

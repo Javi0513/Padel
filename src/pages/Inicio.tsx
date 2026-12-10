@@ -5,6 +5,7 @@ import { PrimerosPasos } from '../components/PrimerosPasos'
 import { TarjetasConfirmacion } from '../components/Confirmacion'
 import { InvitarAvisos } from '../components/AvisosMovil'
 import { TarjetaSocial } from '../components/TarjetaSocial'
+import { TarjetaRetos } from '../components/Retos'
 import { useSocial } from '../data/socialEstado'
 import { idsPenasDe, visibleParaMi } from '../lib/penas'
 import { Tarjeta } from '../components/Tarjeta'
@@ -48,6 +49,7 @@ export function Inicio() {
         </section>
         <TarjetasConfirmacion />
         <TarjetaSocial />
+        <TarjetaRetos />
         <InvitarAvisos />
         <PrimerosPasos />
         {!liga && (

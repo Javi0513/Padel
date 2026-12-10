@@ -24,6 +24,7 @@ const TIPOS: { clave: keyof PreferenciasAvisos; titulo: string; ayuda: string }[
   { clave: 'torneos', titulo: 'Torneos', ayuda: 'Empieza mañana o ya está en marcha.' },
   { clave: 'mensajes', titulo: 'Mensajes del chat', ayuda: 'Cuando alguien escribe en el chat de tus partidos y torneos.' },
   { clave: 'amigos', titulo: 'Amigos y peñas', ayuda: 'Solicitudes, invitaciones, mensajes directos y partidos de tus peñas.' },
+  { clave: 'retos_logros', titulo: 'Retos y logros', ayuda: 'Retos recibidos, aceptados o confirmados y logros nuevos.' },
 ]
 
 /** Sección «Avisos en el móvil» del perfil: interruptor principal y los tres tipos de aviso. */
@@ -73,7 +74,7 @@ export function AvisosMovil() {
     cuerpo = (
       <>
         <Interruptor titulo="Avisos en el móvil" ayuda={estado.simulado ? 'Modo de prueba: se simulan en este dispositivo.' : 'Recibe un aviso aunque no tengas la app abierta.'} valor={activo} onChange={(v) => void cambiarPrincipal(v)} disabled={ocupado} />
-        {activo && TIPOS.filter((t) => (t.clave !== 'mensajes' || chat) && (t.clave !== 'amigos' || social)).map((t) => (
+        {activo && TIPOS.filter((t) => (t.clave !== 'mensajes' || chat) && (t.clave !== 'amigos' || social) && (t.clave !== 'retos_logros' || social)).map((t) => (
           <Interruptor key={t.clave} titulo={t.titulo} ayuda={t.ayuda} valor={prefs[t.clave]} onChange={(v) => void cambiarTipo(t.clave, v)} />
         ))}
       </>

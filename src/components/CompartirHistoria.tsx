@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { Hoja } from './Comunes'
 import { Icono } from './Icono'
 import { useToast } from './Toast'
-import { compartirHistoria, descargarPng, generarHistoria, HISTORIA_ALTO, HISTORIA_ANCHO, type DatosHistoria } from '../lib/historia'
+import { compartirHistoria, descargarPng, generarHistoria, HISTORIA_ALTO, HISTORIA_ANCHO, NOMBRE_ARCHIVO_LOGRO, type DatosHistoria } from '../lib/historia'
 
-function HojaHistoria({ datos, onCerrar }: { datos: DatosHistoria; onCerrar: () => void }) {
+export function HojaHistoria({ datos, onCerrar }: { datos: DatosHistoria; onCerrar: () => void }) {
   const toast = useToast()
   const [blob, setBlob] = useState<Blob | null>(null)
   const [url, setUrl] = useState('')
@@ -30,7 +30,7 @@ function HojaHistoria({ datos, onCerrar }: { datos: DatosHistoria; onCerrar: () 
 
   const compartir = async () => {
     if (!blob) return
-    const titulo = datos.tipo === 'torneo' ? `Campeones de ${datos.nombre}` : 'Mi partido en Palazo'
+    const titulo = datos.tipo === 'torneo' ? `Campeones de ${datos.nombre}` : datos.tipo === 'logro' ? `Logro «${datos.nombre}» en Palazo` : 'Mi partido en Palazo'
     try {
       const r = await compartirHistoria(blob, titulo, `${titulo} · Juega en Palazo`)
       if (r === 'descargado') toast('Imagen descargada: súbela a tu historia')
@@ -46,7 +46,7 @@ function HojaHistoria({ datos, onCerrar }: { datos: DatosHistoria; onCerrar: () 
       {url && <img className="imagen-historia" src={url} alt="Vista previa de la historia para compartir" width={HISTORIA_ANCHO} height={HISTORIA_ALTO} />}
       <div className="dos">
         <button className="btn" disabled={!blob} onClick={() => void compartir()}>Compartir</button>
-        <button className="btn sec" disabled={!blob} onClick={() => blob && descargarPng(blob)}>Descargar</button>
+        <button className="btn sec" disabled={!blob} onClick={() => blob && descargarPng(blob, datos.tipo === 'logro' ? NOMBRE_ARCHIVO_LOGRO : undefined)}>Descargar</button>
       </div>
     </Hoja>
   )

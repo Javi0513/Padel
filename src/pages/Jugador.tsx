@@ -1,6 +1,9 @@
 import { modoRemoto } from '../lib/supabase'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { AccionesAmistad } from '../components/Social'
+import { BotonRetar, TarjetaCaraACara } from '../components/Retos'
+import { FilaMedallas } from '../components/Logros'
+import { useMedallasDe } from '../data/logrosEstado'
 import { useSocialDisponible } from '../data/socialEstado'
 import { Avatar } from '../components/Avatar'
 import { Cabecera, Vacio } from '../components/Comunes'
@@ -23,6 +26,7 @@ export function JugadorPagina() {
   const yo = useYo()
   const [params] = useSearchParams()
   const socialOk = useSocialDisponible()
+  const medallas = useMedallasDe(id ?? '')
   const p = players.find((x) => x.id === id)
   if (!p) return <><Cabecera titulo="Jugador" atras /><Vacio>Jugador no encontrado.</Vacio></>
   const esYo = p.id === yo.id
@@ -43,10 +47,12 @@ export function JugadorPagina() {
             {p.franjas.length > 0 ? <RejillaDisponibilidad valor={p.franjas} /> : <small>Sin indicar.</small>}
             {p.disponibilidad && <small>Nota: {p.disponibilidad}</small>}
           </div>
-          {esYo ? <Link className="btn sec" to="/perfil">Editar perfil</Link> : socialOk ? <AccionesAmistad jugador={p} proponer={params.get('add') === '1'} /> : (
+          {esYo ? <Link className="btn sec" to="/perfil">Editar perfil</Link> : socialOk ? <><AccionesAmistad jugador={p} proponer={params.get('add') === '1'} /><BotonRetar jugador={p} className="btn acento" /></> : (
             <button className="btn" onClick={() => toast(modoRemoto ? 'Comparte el enlace de la app con esta persona para quedar.' : `Invitación enviada a ${p.nombre.split(' ')[0]} (simulada)`)}>Invitar a jugar</button>
           )}
         </Tarjeta>
+        <Tarjeta titulo="Medallas"><FilaMedallas medallas={medallas} propio={esYo} /></Tarjeta>
+        {!esYo && <TarjetaCaraACara jugador={p} />}
         <PanelJugador player={p} />
       </div>
     </>

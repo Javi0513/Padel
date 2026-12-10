@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type RefObject } from 'react'
+import { marcarHito } from '../data/acciones'
 import { MENSAJE_SIN_SOPORTE, SesionGrabacion, guardarArchivo, soportaGrabacion, type DatosMarcador, type ResultadoGrabacion } from './grabacion'
 
 interface Opciones {
@@ -49,7 +50,7 @@ export function useGrabacion({ origen, video, marcador }: Opciones) {
     await intentar(async () => {
       setOcupado(true)
       r = await sesion.parar()
-      if (r) setTerminada(r)
+      if (r) { setTerminada(r); marcarHito('grabado') }
     })
     setOcupado(false)
     return r

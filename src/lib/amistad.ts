@@ -107,6 +107,15 @@ export function traducirErrorSocial(e: unknown): string {
     [/demasiadas_penas/, 'Ya perteneces al máximo de 20 peñas.'],
     [/pena_nombre_invalido/, 'El nombre de la peña debe tener entre 2 y 40 caracteres.'],
     [/codigo_invalido/, 'El código no es válido o ha caducado.'],
+    [/reto_inexistente/, 'Ese reto ya no admite esta acción.'],
+    [/reto_caducado/, 'Ese reto ha caducado.'],
+    [/reto_duplicado/, 'Ya tienes un reto pendiente con este jugador.'],
+    [/demasiados_retos/, 'Tienes demasiados retos pendientes.'],
+    [/fecha_pasada/, 'La fecha debe ser futura.'],
+    [/mensaje_largo/, 'El mensaje admite como máximo 140 caracteres.'],
+    [/revancha_invalida/, 'No se puede pedir esa revancha.'],
+    [/plaza_ocupada/, 'Esa plaza ya está ocupada.'],
+    [/partido_no_coincide|reto_ya_enlazado/, 'Ese partido no corresponde al reto.'],
     [/sin_permiso/, 'No tienes permiso para hacer esto.'],
   ]
   for (const [re, texto] of tabla) if (re.test(msg)) return texto

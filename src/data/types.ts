@@ -275,6 +275,10 @@ export type TipoPapelera = ElementoPapelera['tipo']
 export interface Hitos {
   ubicacion?: boolean
   marcador?: boolean
+  /** Ha emitido un partido en directo (logro «En directo», v8) */
+  emitido?: boolean
+  /** Ha grabado un partido (logro «Para la posteridad», v8) */
+  grabado?: boolean
 }
 
 export interface EstadoOnboarding {
@@ -282,7 +286,7 @@ export interface EstadoOnboarding {
   celebrado?: boolean
 }
 
-export const VERSION_ESQUEMA = 7
+export const VERSION_ESQUEMA = 8
 
 export interface AppState {
   /** Versión del esquema guardado (ver migrarEstado) */

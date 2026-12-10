@@ -20,6 +20,8 @@ import { verSplashAhora } from '../splash'
 import { useToast } from '../components/Toast'
 import { HojaEscanear, HojaMiQr } from '../components/Social'
 import { restablecerSocialDemo } from '../data/social'
+import { FilaMedallas } from '../components/Logros'
+import { useMedallasDe } from '../data/logrosEstado'
 import { totalPendientesSociales, useSocial } from '../data/socialEstado'
 import { actualizarPerfil, rehacerNivel, restaurarDePapelera } from '../data/acciones'
 import { useStore } from '../data/store'
@@ -57,6 +59,7 @@ function MiPerfil() {
   const { ligas, torneos, papelera, matches } = useStore()
   const [rehaciendo, setRehaciendo] = useState(false)
   const social = useSocial()
+  const medallas = useMedallasDe(yo.id)
   const [hojaSocial, setHojaSocial] = useState<null | 'qr' | 'escanear'>(null)
   const nCompetitivos = competitivosDe(yo.id, matches).length
   const enPapelera = papelera.filter((e) => e.por === yo.id)
@@ -122,6 +125,14 @@ function MiPerfil() {
             <button className="btn sec peq" onClick={() => actualizarPerfil({ ciudad: cercana })}>Usar “{cercana}” como ciudad</button>
           </div>
         )}
+      </Tarjeta>
+
+      <Tarjeta titulo="Logros y retos">
+        <FilaMedallas medallas={medallas} propio />
+        <div className="accesos-social">
+          <Link className="btn sec peq" to="/logros">Ver logros</Link>
+          {social.disponible && <Link className="btn sec peq" to="/retos">Mis retos</Link>}
+        </div>
       </Tarjeta>
 
       {social.disponible && (

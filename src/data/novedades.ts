@@ -13,6 +13,16 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    version: '0.14.0',
+    fecha: '2026-12-10',
+    titulo: 'Retos y logros',
+    puntos: [
+      'Reta a un amigo o a alguien de tu peña a una pareja contra pareja: si acepta y completáis las cuatro plazas, se crea el partido con su chat.',
+      'En cada ficha verás vuestro cara a cara y, si pierdes un reto, podrás pedir la revancha.',
+      'Nuevos logros con medallas de bronce, plata y oro: míralos en Perfil y compártelos como historia al conseguirlos.',
+    ],
+  },
+  {
     version: '0.13.1',
     fecha: '2026-12-10',
     titulo: 'Ver la contraseña',
