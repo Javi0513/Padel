@@ -13,6 +13,14 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    version: '0.13.1',
+    fecha: '2026-12-10',
+    titulo: 'Ver la contraseña',
+    puntos: [
+      'Toca el ojo de los campos de contraseña para ver lo que escribes y evitar errores.',
+    ],
+  },
+  {
     version: '0.13.0',
     fecha: '2026-12-09',
     titulo: 'Amigos y peñas',
