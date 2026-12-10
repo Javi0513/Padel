@@ -265,3 +265,47 @@ export async function pantallasSocial(browser, base, guardar, { viewport = { wid
   await guardar('chat-pena', p)
   await ctx.close()
 }
+
+// v0.14.0: retos y logros. guardar(nombre, página) con: logro-desbloqueado, historia-logro-hoja, form-reto, lista-retos, reto-recibido, reto-ganado, cara-a-cara, logros.
+// guardarDescarga('historia-logro', descarga) recibe el PNG 1080x1920. Locale es-ES (el campo de fecha no muestra «mm/dd/yyyy») y sin avisos emergentes.
+export async function pantallasRetos(browser, base, guardar, guardarDescarga, { viewport = { width: 390, height: 844 }, dsf = 2 } = {}) {
+  // Navegador propio con --lang=es-ES: el campo de fecha sale «dd/mm/aaaa», no «mm/dd/yyyy»
+  const nav = await chromium.launch({ args: [...ARGS_NAVEGADOR, '--lang=es-ES'], env: { ...process.env, LANG: 'es_ES.UTF-8', LANGUAGE: 'es_ES:es', LC_ALL: 'es_ES.UTF-8' } })
+  const ctx = await nav.newContext({ viewport, deviceScaleFactor: dsf, colorScheme: 'dark', locale: 'es-ES', timezoneId: 'Europe/Madrid', serviceWorkers: 'block', hasTouch: true, acceptDownloads: true })
+  await ctx.addInitScript(SALTAR_INICIO); await ctx.addInitScript(saltarNovedades())
+  await ctx.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '.toasts{display:none!important}.cabecera{background:var(--bg)!important}'; document.head.appendChild(s) }) })
+  const p = await ctx.newPage(); p.setDefaultTimeout(10000)
+  await p.goto(base + '#/entrar'); await p.waitForTimeout(600)
+  await p.fill('#email', DEMO.email); await p.fill('#password', DEMO.password)
+  await p.click('button[type=submit]'); await p.waitForTimeout(500)
+  await p.getByText('¡Logro desbloqueado!', { exact: false }).first().waitFor({ timeout: 9000 })
+  await p.waitForTimeout(1400)
+  await guardar('logro-desbloqueado', p)
+  await p.getByRole('button', { name: 'Compartir' }).first().click(); await p.waitForSelector('.imagen-historia'); await p.waitForTimeout(1200)
+  await guardar('historia-logro-hoja', p)
+  const dl = p.waitForEvent('download')
+  await p.getByRole('button', { name: 'Descargar' }).click()
+  await guardarDescarga('historia-logro', await dl)
+  await p.locator('.hoja-fondo').getByRole('button', { name: /^(Cerrar|×|✕)/ }).first().click().catch(() => {}); await p.waitForTimeout(400)
+  if (await p.locator('.hoja-fondo').count()) await p.mouse.click(5, 5)
+  await p.waitForTimeout(300)
+  for (let i = 0; i < 5; i++) {
+    const sig = p.getByRole('button', { name: /^(Seguir|Siguiente|Genial|Cerrar|Vale)/ })
+    if (await sig.count()) { await sig.first().click().catch(() => {}); await p.waitForTimeout(500) } else break
+  }
+  const ir = async (h) => { await p.goto(base + '#' + h); await p.waitForTimeout(800) }
+  await ir('/jugador/p11')
+  await p.getByRole('button', { name: /^Retar a/ }).first().click(); await p.waitForTimeout(500)
+  await p.getByLabel('A convenir').first().uncheck()
+  await p.fill('#reto-fecha', '2026-12-13T19:00')
+  await p.fill('#reto-mensaje', '¿Os atrevéis a una revancha?')
+  await p.waitForTimeout(300); await guardar('form-reto', p)
+  await ir('/retos'); await guardar('lista-retos', p)
+  await ir('/reto/reto-demo-1'); await p.evaluate(() => window.scrollTo(0, 400)); await p.waitForTimeout(300); await guardar('reto-recibido', p)
+  await ir('/reto/reto-demo-4'); await guardar('reto-ganado', p)
+  await ir('/jugador/p5')
+  await p.evaluate(() => { const e = [...document.querySelectorAll('h2,h3')].find((x) => /Cara a cara/i.test(x.textContent)); e?.scrollIntoView({ block: 'start' }); window.scrollBy(0, -80) }); await p.waitForTimeout(400)
+  await guardar('cara-a-cara', p)
+  await ir('/logros'); await guardar('logros', p)
+  await ctx.close(); await nav.close()
+}

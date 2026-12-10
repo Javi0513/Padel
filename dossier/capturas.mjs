@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flujoFormatos } from '../portfolio/lib/formatos.mjs'
-import { saltarNovedades, tarjetaNovedades, registroUbicacion, pantallasConfirmacion, pantallasHistoria, pantallasAvisos, pantallasChat, pantallasSocial } from '../portfolio/lib/comun.mjs'
+import { saltarNovedades, tarjetaNovedades, registroUbicacion, pantallasConfirmacion, pantallasHistoria, pantallasAvisos, pantallasChat, pantallasSocial, pantallasRetos } from '../portfolio/lib/comun.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
@@ -79,6 +79,8 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
   await pantallasChat(browser, base, (n, q) => jpg(q, 'chat-' + n))
   // v0.13.0: amigos, Mi QR, mensajes directos y peña (ranking y chat)
   await pantallasSocial(browser, base, (n, q) => jpg(q, 'social-' + n))
+  // v0.14.0: retos y logros (retos-*.jpg y el PNG 1080x1920 retos-historia-logro.png)
+  await pantallasRetos(browser, base, (n, q) => jpg(q, 'retos-' + n), (n, d) => d.saveAs(f('retos-' + n + '.png')))
   await pantallasHistoria(browser, base, (n, q) => jpg(q, 'historia-' + n), (n, d) => d.saveAs(f('historia-' + n + '.png')))
 
   // Con sesión demo

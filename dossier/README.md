@@ -1,6 +1,6 @@
 # Dossier de producto de Palazo
 
-Genera `Dossier-Palazo.pdf` (A4, 23 páginas) con el mismo formato que el dossier de JAVI AI.
+Genera `Dossier-Palazo.pdf` (A4, 25 páginas) con el mismo formato que el dossier de JAVI AI.
 
 ## Archivos
 - `plantilla.html` + `estilos.css`: el documento. Los textos se editan directamente en el HTML (una `<section class="pagina">` por página).
@@ -57,3 +57,6 @@ La página 19 es nueva (21 páginas; la comparativa pasa a la 20 y «Lo que vien
 
 ## Amigos y peñas (v0.13.0)
 Las páginas 20 (Amigos y mensajes) y 21 (Peñas y ligas) son nuevas (23 páginas; la comparativa pasa a la 22 y «Lo que viene» a la 23). `capturas.mjs` usa `pantallasSocial` (`portfolio/lib/comun.mjs`): `social-amigos`, `social-mi-qr`, `social-chat-directo`, `social-pena`, `social-pena-ranking` y `social-chat-pena` (viewport 390x844 @2, modo demo; la app se sirve bajo la URL real para que Mi QR no muestre localhost). La comparativa añade una fila de apps de comunidad y peñas.
+
+## Retos y logros (v0.14.0)
+Las páginas 22 (Retos entre amigos y peñas) y 23 (Logros y medallas) son nuevas (25 páginas; la comparativa pasa a la 24 y «Lo que viene» a la 25). `capturas.mjs` usa `pantallasRetos` (`portfolio/lib/comun.mjs`): `retos-*.jpg` y el PNG 1080x1920 `retos-historia-logro.png`, con la app en modo demo (`npx vite build --mode demo`). Las capturas de fechas usan un navegador propio con `--lang=es-ES` (y locale es-ES) para que el campo salga «dd/mm/aaaa»; se ocultan los avisos emergentes. La comparativa ya no presenta retos y logros como exclusivos (Zunderball también los tiene).
