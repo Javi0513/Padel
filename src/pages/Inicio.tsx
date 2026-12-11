@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { EstadoVacio, Racha } from '../components/Comunes'
 import { CabeceraMarca } from '../components/CabeceraMarca'
 import { PrimerosPasos } from '../components/PrimerosPasos'
+import { AvisoTutorial } from '../components/AvisoTutorial'
 import { TarjetasConfirmacion } from '../components/Confirmacion'
 import { InvitarAvisos } from '../components/AvisosMovil'
 import { TarjetaSocial } from '../components/TarjetaSocial'
@@ -49,6 +50,7 @@ export function Inicio() {
           <small>Bienvenido de nuevo</small>
           <h1>Hola, <span className="cromo">{yo.nombre.split(' ')[0]}</span></h1>
         </section>
+        <AvisoTutorial />
         <TarjetasConfirmacion />
         <TarjetaSocial />
         <TarjetaRetos />

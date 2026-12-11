@@ -57,10 +57,10 @@ export function JugarEmparejar() {
 
   return (
     <>
-      <div className="tarjeta">
+      <div className="tarjeta" data-tour="emparejar-jugadores">
         <div className="fila-sep">
           <strong>Elige 4 jugadores ({ids.length}/4)</strong>
-          <button className="btn acento peq" onClick={sugerir}>Sugerir</button>
+          <button className="btn acento peq" onClick={sugerir} data-tour="emparejar-sugerir">Sugerir</button>
         </div>
         <div className="lista" style={{ maxHeight: 280, overflow: 'auto' }}>
           {[...players].filter(esReal).sort((a, b) => (a.id === yo.id ? -1 : b.id === yo.id ? 1 : a.nombre.localeCompare(b.nombre))).map((p) => {
@@ -91,15 +91,15 @@ export function JugarEmparejar() {
             <div style={{ width: `${div.probA * 100}%` }} /><div style={{ width: `${(1 - div.probA) * 100}%` }} />
           </div>
           <div className="fila-sep"><small>A gana: {pct(div.probA)}</small><small>B gana: {pct(1 - div.probA)}</small></div>
-          <button className="btn" onClick={() => setRegistrando(true)}>Registrar resultado</button>
+          <button className="btn" onClick={() => setRegistrando(true)} data-tour="emparejar-registrar">Registrar resultado</button>
         </div>
       )}
       {!div && <p className="vacio">Selecciona 4 jugadores o pulsa «Sugerir».</p>}
 
       {registrando && div && (
         <Hoja titulo="Registrar resultado" onCerrar={() => setRegistrando(false)}>
-          <SelectorTipo valor={tipo} onChange={setTipo} />
-          <EntradaSets nombreA={nom(div.parejaA.map((p) => p.id))} nombreB={nom(div.parejaB.map((p) => p.id))} onGuardar={guardar} />
+          <div data-tour="emparejar-tipo"><SelectorTipo valor={tipo} onChange={setTipo} /></div>
+          <div data-tour="emparejar-sets"><EntradaSets nombreA={nom(div.parejaA.map((p) => p.id))} nombreB={nom(div.parejaB.map((p) => p.id))} onGuardar={guardar} /></div>
         </Hoja>
       )}
     </>

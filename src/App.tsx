@@ -40,6 +40,8 @@ import { fijarUsuarioClubes } from './data/clubes'
 import { Clubes } from './pages/Clubes'
 import { ClubForm } from './pages/ClubForm'
 import { ClubPagina } from './pages/ClubPagina'
+import { GuiaUso } from './pages/GuiaUso'
+import { GestorTutorial } from './components/GestorTutorial'
 
 export function App() {
   const { pathname } = useLocation()
@@ -116,6 +118,7 @@ export function App() {
           <Route path="/directo/:id" element={<VerDirecto />} />
           <Route path="/directo/:id/emitir" element={<EmitirPartido />} />
           <Route path="/perfil" element={<Perfil />} />
+          <Route path="/guia" element={<GuiaUso />} />
           <Route path="/jugador/:id" element={<JugadorPagina />} />
           <Route path="/partido/:id" element={<Resumen />} />
           <Route path="/chat/:tipo/:id" element={<ChatSala />} />
@@ -136,6 +139,7 @@ export function App() {
       </main>
       <BottomNav />
       <GestorLogros />
+      <GestorTutorial />
     </div>
   )
 }

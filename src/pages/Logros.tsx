@@ -84,15 +84,17 @@ export function Logros() {
       <Cabecera titulo="Logros" atras="/perfil" />
       <div className="pagina">
         <div className="logros-resumen"><strong>{totalMedallas}</strong><span>de {maxMedallas} medallas · {estados.filter((e) => e.mejor).length} de {estados.length} logros</span></div>
-        <div className="chips-logros" role="group" aria-label="Categorías">
+        <div className="chips-logros" role="group" aria-label="Categorías" data-tour="logros-filtros">
           {[{ id: 'todos' as Filtro, nombre: 'Todos' }, ...CATEGORIAS_LOGRO].map((c) => (
             <button key={c.id} className="chip-logro" aria-pressed={filtro === c.id} onClick={() => setFiltro(c.id as Filtro)}>{c.nombre}</button>
           ))}
         </div>
+        <div className="pagina" style={{ padding: 0 }} data-tour="logros-rejilla">
         {conseguidos.length > 0 && <h2 className="subtitulo">Conseguidos ({conseguidos.length})</h2>}
         <div className="rejilla-logros">{conseguidos.map((e) => <TarjetaLogro key={e.def.id} e={e} onAbrir={() => setAbierto(e.def.id)} />)}</div>
         {bloqueados.length > 0 && <h2 className="subtitulo">Por conseguir ({bloqueados.length})</h2>}
         <div className="rejilla-logros">{bloqueados.map((e) => <TarjetaLogro key={e.def.id} e={e} onAbrir={() => setAbierto(e.def.id)} />)}</div>
+        </div>
       </div>
       {detalle && <HojaDetalle e={detalle} onCerrar={() => setAbierto(null)} />}
     </>

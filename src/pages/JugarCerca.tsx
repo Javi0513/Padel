@@ -57,7 +57,7 @@ export function JugarCerca() {
 
   return (
     <>
-      <div className="tarjeta">
+      <div className="tarjeta" data-tour="jugar-filtros">
         <div className="fila-sep">
           <small>Ubicación: {ubicacion.fuente === 'gps' ? 'tu posición actual' : `perfil (${yo.ciudad})`}</small>
           <button className="btn sec peq" onClick={pedir}>Usar mi ubicación</button>
@@ -94,7 +94,7 @@ export function JugarCerca() {
         </div>
       </div>
 
-      <div className="tarjeta">
+      <div className="tarjeta" data-tour="jugar-lista">
         <small>{lista.length} jugadores encontrados</small>
         {lista.length === 0 && (modoRemoto && players.filter(esReal).length <= 1 ? (
           <>

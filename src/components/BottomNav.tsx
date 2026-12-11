@@ -21,7 +21,7 @@ export function BottomNav() {
   const social = useSocial()
   const pendientes = (id ? porConfirmar(matches, id).length : 0) + (social.disponible ? totalPendientesSociales(social) : 0)
   return (
-    <nav className="bottom-nav" aria-label="Navegación principal">
+    <nav className="bottom-nav" aria-label="Navegación principal" data-tour="nav">
       <div className="nav-marca"><Logo size={40} /><Marca /></div>
       <div className="nav-items">
         {ITEMS.map((i) => (

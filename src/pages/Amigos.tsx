@@ -45,17 +45,17 @@ export function Amigos() {
 
   return (
     <>
-      <Cabecera titulo="Amigos" atras="/perfil" accion={<Link className="btn sec peq" to="/mensajes"><Icono n="chat" size={16} /> Mensajes</Link>} />
+      <Cabecera titulo="Amigos" atras="/perfil" accion={<Link className="btn sec peq" to="/mensajes" data-tour="amigos-mensajes"><Icono n="chat" size={16} /> Mensajes</Link>} />
       <div className="pagina">
-        <div className="fila-botones">
+        <div className="fila-botones" data-tour="amigos-qr">
           <button className="btn sec" onClick={() => setHoja('qr')}>Mi QR</button>
           <button className="btn sec" onClick={() => setHoja('escanear')}>Escanear QR</button>
         </div>
-        <Tabs
+        <div data-tour="amigos-tabs"><Tabs
           tabs={[{ id: 'amigos', label: `Amigos (${amigos.length})` }, { id: 'solicitudes', label: nPend > 0 ? `Solicitudes (${nPend})` : 'Solicitudes' }, { id: 'buscar', label: 'Buscar' }]}
           value={tab}
           onChange={setTab}
-        />
+        /></div>
 
         {tab === 'amigos' && (
           amigos.length === 0

@@ -46,7 +46,7 @@
 }
 .nov-titulo, .nov-version h3, .nov-version li { animation: nov-item 260ms cubic-bezier(0.2, 0.8, 0.3, 1) calc(170ms + var(--i, 0) * 70ms) both; }
 .nov-pie { flex: none; padding: 12px 22px calc(18px + env(safe-area-inset-bottom, 0px) * 0); display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
-.nov-ok { width: 100%; min-height: 54px; font-size: 18px; border-radius: 16px; }
+.nov-ok, .nov-tutorial { width: 100%; min-height: 54px; font-size: 18px; border-radius: 16px; }
 .nov-todas { background: none; border: 0; color: var(--accent-text); font-weight: 700; font-size: 14px; min-height: 40px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .nov-todas:focus-visible, .nov-ok:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
@@ -62,7 +62,7 @@
   .nov-grip { display: none; }
   .nov-titulo { font-size: 28px; }
   .nov-pie { padding-top: 8px; padding-bottom: 12px; flex-direction: row-reverse; align-items: center; }
-  .nov-ok { width: auto; flex: 1; min-height: 46px; font-size: 16px; }
+  .nov-ok, .nov-tutorial { width: auto; flex: 1; min-height: 46px; font-size: 16px; }
   .nov-todas { flex: none; padding: 0 10px; }
 }
 @media (min-width: 900px) { .nov { width: 440px; } }

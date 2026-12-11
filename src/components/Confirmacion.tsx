@@ -118,7 +118,7 @@ export function TarjetasConfirmacion() {
   return (
     <>
       {toConfirm.length > 0 && (
-        <Tarjeta className="confirmacion" titulo={`Pendientes de confirmar (${toConfirm.length})`}>
+        <Tarjeta className="confirmacion" tour="inicio-confirmar" titulo={`Pendientes de confirmar (${toConfirm.length})`}>
           <small>Otros jugadores han registrado estos resultados contra ti. Tu nivel solo cambia cuando los confirmas.</small>
           <div className="lista-confirmar">
             {toConfirm.map((m) => {
@@ -141,7 +141,7 @@ export function TarjetasConfirmacion() {
         </Tarjeta>
       )}
       {esperando.length > 0 && (
-        <Tarjeta className="confirmacion" titulo="Esperando confirmación">
+        <Tarjeta className="confirmacion" tour={toConfirm.length ? undefined : 'inicio-confirmar'} titulo="Esperando confirmación">
           <div className="lista-confirmar">
             {esperando.map((m) => {
               const r = resultadoPara(m, yo.id)

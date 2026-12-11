@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client'
 import { SplashInicio } from './components/SplashInicio'
+import { bloquearSuperposicion } from './lib/tutorialEstado'
 import { decidirInicio, leerAjustes, movimientoReducido } from './lib/inicio'
 
 let activo = false
@@ -7,10 +8,11 @@ let activo = false
 function montar(sonido: boolean, alTerminar?: () => void) {
   if (activo) return
   activo = true
+  const liberar = bloquearSuperposicion()
   const cont = document.createElement('div')
   document.body.appendChild(cont)
   const raiz = createRoot(cont)
-  const cerrar = () => { raiz.unmount(); cont.remove(); activo = false; alTerminar?.() }
+  const cerrar = () => { raiz.unmount(); cont.remove(); activo = false; alTerminar?.(); liberar() }
   raiz.render(<SplashInicio reducido={movimientoReducido()} sonido={sonido} onFin={() => queueMicrotask(cerrar)} />)
 }
 

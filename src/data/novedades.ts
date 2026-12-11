@@ -13,6 +13,17 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    version: '0.16.0',
+    fecha: '2026-12-11',
+    titulo: 'Tutoriales y guía de uso',
+    puntos: [
+      'Recorridos guiados que resaltan cada botón y te explican paso a paso cómo usar Palazo.',
+      'Si acabas de llegar, te enseñamos lo esencial; si ya eras de la casa, verás cómo funciona cada novedad con «Ver cómo funciona».',
+      'Toda la Guía de uso en Perfil (o con el botón «?» de Inicio): guías por apartado y tutoriales de cada versión, para repetirlos cuando quieras.',
+      'Arreglo en Clubes: la estrella de favorito vuelve a quedar a la derecha de cada club.',
+    ],
+  },
+  {
     version: '0.15.0',
     fecha: '2026-12-10',
     titulo: 'Clubes',

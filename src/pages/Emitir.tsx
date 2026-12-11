@@ -53,7 +53,7 @@ export function EmitirConfig() {
           <button className="btn" disabled={!unicos} onClick={() => {
             const m = crearDirecto([sel[0], sel[1]], [sel[2], sel[3]], oro, resolverValorClub(club, clubes).club || undefined)
             nav(`/directo/${m.id}/emitir`, { replace: true })
-          }}>Empezar partido</button>
+          }} data-tour="emitir-empezar">Empezar partido</button>
         </Tarjeta>
       </div>
     </>

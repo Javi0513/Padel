@@ -14,7 +14,7 @@ export function TarjetaMisClubes({ yo }: { yo: string }) {
   const mios = seguidos.map((id) => clubes.find((c) => c.id === id)).filter((c) => !!c)
   const jugados = clubesDistintosDe(yo, matches, clubes)
   return (
-    <Tarjeta titulo="Mis clubes" accion={<Link to="/clubes">Ver clubes</Link>}>
+    <Tarjeta titulo="Mis clubes" tour="perfil-clubes" accion={<Link to="/clubes">Ver clubes</Link>}>
       {mios.length === 0 && <small>Aún no sigues ningún club. Síguelos para recibir avisos de partidos y torneos nuevos.</small>}
       <div className="lista">
         {mios.map((c) => (

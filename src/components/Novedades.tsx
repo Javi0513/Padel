@@ -25,10 +25,13 @@ interface Props {
   reducido: boolean
   /** Todas las versiones, para «Ver todas». */
   todas: Novedad[]
-  onCerrar(): void
+  /** Hay tutoriales de las versiones nuevas: se enseña «Ver cómo funciona». */
+  conTutorial?: boolean
+  /** `verTutorial`: se cerró con «Ver cómo funciona». */
+  onCerrar(verTutorial?: boolean): void
 }
 
-export function Novedades({ entradas, hayMas, modo: modoInicial, sonido, reducido, todas, onCerrar }: Props) {
+export function Novedades({ entradas, hayMas, modo: modoInicial, sonido, reducido, todas, conTutorial = false, onCerrar }: Props) {
   const [modo, setModo] = useState(modoInicial)
   const [saliendo, setSaliendo] = useState(false)
   const tarjeta = useRef<HTMLDivElement>(null)
@@ -41,10 +44,11 @@ export function Novedades({ entradas, hayMas, modo: modoInicial, sonido, reducid
   const rapida = modo === 'historial' || reducido
   const ultima = entradas[0]
 
+  const verTutorial = useRef(false)
   const cerrar = () => {
     if (saliendo) return
     setSaliendo(true)
-    window.setTimeout(onCerrar, SALIDA_MS)
+    window.setTimeout(() => onCerrar(verTutorial.current), SALIDA_MS)
   }
   cerrarRef.current = cerrar
 
@@ -124,7 +128,8 @@ export function Novedades({ entradas, hayMas, modo: modoInicial, sonido, reducid
         </div>
         <div className="nov-pie">
           {modo === 'entrada' && hayMas && <button type="button" className="nov-todas" onClick={() => setModo('historial')}>Ver todas</button>}
-          <button ref={boton} type="button" className="btn nov-ok" onClick={cerrar}>{modo === 'entrada' ? '¡Vamos!' : 'Cerrar'}</button>
+          {modo === 'entrada' && conTutorial && <button type="button" className="btn acento nov-tutorial" onClick={() => { verTutorial.current = true; cerrar() }}>Ver cómo funciona</button>}
+          <button ref={boton} type="button" className={`btn nov-ok${modo === 'entrada' && conTutorial ? ' sec' : ''}`} onClick={cerrar}>{modo === 'entrada' ? '¡Vamos!' : 'Cerrar'}</button>
         </div>
       </div>
     </div>

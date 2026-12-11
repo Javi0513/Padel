@@ -12,6 +12,7 @@ export function CabeceraMarca({ yo }: { yo: Player }) {
         <Logo size={44} />
         <Marca />
       </div>
+      <Link to="/guia" className="icono-btn cm-ayuda" aria-label="Guía de uso" data-tour="inicio-ayuda">?</Link>
       <Link to="/perfil" className="cm-usuario" aria-label={`Mi perfil, ${yo.nombre}, nivel ${yo.nivel.toFixed(1)}`}>
         <NivelBadge nivel={yo.nivel} />
         <Avatar avatar={yo.avatar} size={36} />

@@ -43,7 +43,7 @@ function TengoEnlace() {
     nav(`/directo/ver/${c}`)
   }
   return (
-    <Tarjeta titulo="¿Tienes un enlace de directo?">
+    <Tarjeta titulo="¿Tienes un enlace de directo?" tour="directo-enlace">
       <form className="fila-enlace" onSubmit={(e) => { e.preventDefault(); ver() }}>
         <input value={texto} onChange={(e) => { setTexto(e.target.value); setError('') }} placeholder="Enlace o código palazo-xxxx" aria-label="Enlace o código del directo" aria-invalid={!!error} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
         <button type="submit" className="btn">Ver</button>
@@ -54,12 +54,12 @@ function TengoEnlace() {
 }
 
 /** Partido programado: «Próximo», con sus enlaces y «Empezar». */
-function TarjetaProximo({ p }: { p: Programado }) {
+function TarjetaProximo({ p, primero }: { p: Programado; primero?: boolean }) {
   const [enlaces, setEnlaces] = useState(false)
   const [borrar, setBorrar] = useState(false)
   const [nA, nB] = nombresPareja(p.jugadores)
   return (
-    <Tarjeta>
+    <Tarjeta tour={primero ? 'directo-proximo' : undefined}>
       <div className="fila-sep"><span className="etiqueta">Próximo</span><small>{fechaCorta(p.fecha)} · {hora(p.fecha)}</small></div>
       <strong>{nA}</strong>
       <strong>{nB}</strong>
@@ -91,11 +91,11 @@ export function Directo() {
     <>
       <Cabecera titulo="Directo" />
       <div className="pagina">
-        <Link to="/directo/emitir" className="btn acento">Emitir partido</Link>
-        <Link to="/directo/programar" className="btn sec">Programar partido</Link>
+        <Link to="/directo/emitir" className="btn acento" data-tour="directo-emitir">Emitir partido</Link>
+        <Link to="/directo/programar" className="btn sec" data-tour="directo-programar">Programar partido</Link>
         <TengoEnlace />
         {proximos.length > 0 && <TituloSeccion className="sec">Próximo</TituloSeccion>}
-        {proximos.map((p) => <TarjetaProximo key={p.id} p={p} />)}
+        {proximos.map((p, i) => <TarjetaProximo key={p.id} p={p} primero={i === 0} />)}
         <TituloSeccion className="sec">En directo</TituloSeccion>
         {vivos.length === 0 && <Vacio>No hay partidos en directo ahora mismo.</Vacio>}
         {vivos.map((m) => <TarjetaDirecto key={m.id} m={m} players={players} />)}

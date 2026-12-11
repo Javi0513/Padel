@@ -51,8 +51,8 @@ export function JugarAbiertos() {
 
   return (
     <>
-      <button className="btn" onClick={() => setCrear(true)}>+ Crear partido abierto</button>
-      <div className="tarjeta filtros-abiertos">
+      <button className="btn" onClick={() => setCrear(true)} data-tour="jugar-crear-abierto">+ Crear partido abierto</button>
+      <div className="tarjeta filtros-abiertos" data-tour="jugar-abiertos-filtros">
         <div className="filtros" role="group" aria-label="Tipo de partido">
           {([['todos', 'Todos'], ['competitivo', 'Competitivos'], ['amistoso', 'Amistosos']] as const).map(([id, et]) => (
             <button key={id} className={`chip${f.tipo === id ? ' activa' : ''}`} aria-pressed={f.tipo === id} onClick={() => setF({ ...f, tipo: id })}>{et}</button>
@@ -76,14 +76,14 @@ export function JugarAbiertos() {
         </div>
       </div>
       {lista.length === 0 && <Vacio>{abiertos.length === 0 ? 'No hay partidos abiertos. ¡Crea el primero!' : 'Ningún partido con esos filtros.'}</Vacio>}
-      {lista.map((o) => {
+      {lista.map((o, idx) => {
         const dentro = o.jugadores.includes(yo.id)
         const libres = 4 - o.jugadores.length
         const compatible = yo.nivel >= o.nivelMin && yo.nivel <= o.nivelMax
         const pendiente = (o.solicitudes ?? []).includes(yo.id)
         const nSol = o.creador === yo.id ? (o.solicitudes ?? []).length : 0
         return (
-          <article key={o.id} className="tarjeta" aria-label={`Partido en ${o.club}`}>
+          <article key={o.id} className="tarjeta" aria-label={`Partido en ${o.club}`} data-tour={idx === 0 ? 'jugar-abierto-1' : undefined}>
             <div className="fila-sep">
               <strong>{fechaCorta(o.fecha)} · {hora(o.fecha)} <PuntoChat n={sinLeer[`p:${o.id}`] ?? 0} /></strong>
               <span className={`etiqueta${libres === 0 ? ' amarilla' : ''}`}>{libres === 0 ? 'Completo' : `${libres} ${libres === 1 ? 'plaza libre' : 'plazas libres'}`}</span>
@@ -261,7 +261,7 @@ function FormularioAbierto({ onCerrar, penaInicial, clubInicial }: { onCerrar: (
         <label className="campo"><span>Hora</span><input type="time" value={h} onChange={(e) => setH(e.target.value)} /></label>
       </div>
       <SelectorClub valor={club} onChange={setClub} ubicacion={ubicacion} />
-      <div className="dos">
+      <div className="dos" data-tour="abierto-nivel">
         <label className="campo"><span>Nivel mínimo</span><input type="number" min={1} max={7} step={0.1} value={min} onChange={(e) => setMin(Number(e.target.value))} /></label>
         <label className="campo"><span>Nivel máximo</span><input type="number" min={1} max={7} step={0.1} value={max} onChange={(e) => setMax(Number(e.target.value))} /></label>
       </div>
@@ -285,7 +285,7 @@ function FormularioAbierto({ onCerrar, penaInicial, clubInicial }: { onCerrar: (
         <small id="precio-pp" aria-live="polite">{total > 0 ? `${euros(precioPorPersona(total))} por persona` : 'Se divide entre 4 jugadores.'}</small>
       </label>
       {min > max && <small role="alert" style={{ color: 'var(--peligro)' }}>El mínimo no puede superar al máximo.</small>}
-      <button className="btn" disabled={!valido} onClick={guardar}>Publicar partido</button>
+      <button className="btn" disabled={!valido} onClick={guardar} data-tour="abierto-publicar">Publicar partido</button>
     </Hoja>
   )
 }

@@ -32,7 +32,7 @@ export function Penas() {
       <Cabecera titulo="Mis peñas" atras="/perfil" />
       <div className="pagina">
         <div className="fila-botones">
-          <button className="btn" disabled={mias.length >= MAX_PENAS_POR_JUGADOR} onClick={() => setCrear(true)}>+ Crear peña</button>
+          <button className="btn" disabled={mias.length >= MAX_PENAS_POR_JUGADOR} onClick={() => setCrear(true)} data-tour="penas-crear">+ Crear peña</button>
           <button className="btn sec" onClick={() => setEscanear(true)}>Escanear QR</button>
         </div>
         {mias.length === 0 && <EstadoVacio titulo="Aún no estás en ninguna peña" texto="Crea una con tus amigos habituales o únete con un código." />}
@@ -46,7 +46,7 @@ export function Penas() {
             </Link>
           ))}
         </div>
-        <form className="campo" onSubmit={(e) => { e.preventDefault(); unirse() }}>
+        <form className="campo" onSubmit={(e) => { e.preventDefault(); unirse() }} data-tour="penas-codigo">
           <label htmlFor="codigo-pena"><span>¿Tienes un código de peña?</span></label>
           <input id="codigo-pena" value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Ej.: GETAFE26" autoComplete="off" autoCapitalize="characters" />
           <button className="btn sec" type="submit" disabled={!codigo.trim()}>Unirme con código</button>

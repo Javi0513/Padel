@@ -46,8 +46,8 @@ export function Torneos() {
   const [crear, setCrear] = useState(!!crearEn)
   return (
     <>
-      <Cabecera titulo="Torneos" accion={<button className="btn peq" onClick={() => setCrear(true)}>+ Crear</button>} />
-      <div className="pagina">
+      <Cabecera titulo="Torneos" accion={<button className="btn peq" onClick={() => setCrear(true)} data-tour="torneos-crear">+ Crear</button>} />
+      <div className="pagina" data-tour="torneos-lista">
         {SECCIONES.map((s) => {
           const ts = torneos.filter((t) => t.estado === s.estado)
           if (!ts.length) return null
@@ -99,7 +99,7 @@ function FormularioTorneo({ onCerrar, clubInicial }: { onCerrar: () => void; clu
   return (
     <Hoja titulo="Crear torneo" onCerrar={onCerrar}>
       <label className="campo"><span>Nombre</span><input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Ej. Torneo de primavera" /></label>
-      <label className="campo"><span>Formato</span>
+      <label className="campo" data-tour="torneo-formato"><span>Formato</span>
         <select value={formato} onChange={(e) => {
           const f = e.target.value as FormatoTorneo
           setFormato(f)
@@ -142,7 +142,7 @@ function FormularioTorneo({ onCerrar, clubInicial }: { onCerrar: () => void; clu
           {errorSocial && <small role="alert" style={{ color: 'var(--peligro)' }}>{errorSocial}</small>}
         </>
       )}
-      <div className="dos">
+      <div className="dos" data-tour="torneo-fecha">
         <label className="campo"><span>Fecha</span><input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
         <SelectorClub valor={club} onChange={setClub} ubicacion={ubicacion} />
       </div>

@@ -81,7 +81,7 @@ export function Hoja({ titulo, onCerrar, children }: { titulo: string; onCerrar:
       <div className="hoja" role="dialog" aria-modal="true" aria-label={titulo} onClick={(e) => e.stopPropagation()}>
         <div className="hoja-cab">
           <TituloSeccion>{titulo}</TituloSeccion>
-          <button className="icono-btn" aria-label="Cerrar" onClick={onCerrar}>✕</button>
+          <button className="icono-btn" aria-label="Cerrar" onClick={onCerrar} data-tour="hoja-cerrar">✕</button>
         </div>
         {children}
       </div>

@@ -92,7 +92,7 @@ export function TarjetaSocial() {
       ))}
       {!hayPendientes && social.disponible && <small className="suave">Sin invitaciones pendientes.</small>}
       {social.disponible && (
-        <div className="accesos-social">
+        <div className="accesos-social" data-tour="inicio-social">
           <Link className="btn sec peq" to="/amigos">Amigos{social.amigos.length > 0 ? ` · ${social.amigos.length}` : ''}</Link>
           <Link className="btn sec peq" to="/mensajes">Mensajes <ContadorChat n={sinLeer} /></Link>
           <Link className="btn sec peq" to="/penas">Peñas{social.penas.length > 0 ? ` · ${social.penas.length}` : ''}</Link>

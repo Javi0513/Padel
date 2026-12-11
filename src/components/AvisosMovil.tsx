@@ -83,7 +83,7 @@ export function AvisosMovil() {
       </>
     )
   }
-  return <Tarjeta titulo="Avisos en el móvil" className="avisos-movil">{cuerpo}</Tarjeta>
+  return <Tarjeta titulo="Avisos en el móvil" className="avisos-movil" tour="perfil-avisos">{cuerpo}</Tarjeta>
 }
 
 const clave = (id: string) => `palazo-avisos-invitacion-${id}`

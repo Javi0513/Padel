@@ -1,5 +1,6 @@
 import { NOVEDADES, type Novedad } from '../data/novedades'
 import { esRutaSinSplash } from './inicio'
+import { arranqueDeNovedades, fusionarArranque, guardarArranque, leerArranque } from './tutorial'
 
 /**
  * Lógica de la pantalla de novedades al actualizar. Lo que toca el navegador está aislado en
@@ -117,6 +118,10 @@ export function versionDeLaApp(): string {
   return versionActual(typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '')
 }
 
+let desdeArranque: string | null = null
+/** Versión de la que se viene al actualizar en este arranque (null si no hay actualización). */
+export function versionDesdeArranque(): string | null { return desdeArranque }
+
 /** Lee el estado de arranque. Debe llamarse antes de que se cree el store local. */
 export function decidirNovedadesArranque(): DecisionNovedades {
   const almacen = ls()
@@ -128,7 +133,12 @@ export function decidirNovedadesArranque(): DecisionNovedades {
       vista = almacen.getItem(CLAVE_VERSION_VISTA)
     }
   } catch { claves = [] }
-  const d = decidirNovedades({ hash: globalThis.location?.hash ?? '', vista, actual: versionDeLaApp(), claves, activado: mostrarNovedadesActivado() })
+  const actual = versionDeLaApp()
+  const d = decidirNovedades({ hash: globalThis.location?.hash ?? '', vista, actual, claves, activado: mostrarNovedadesActivado() })
+  // Para los tutoriales: instalación nueva o versión de la que se viene (se consume al ver al primer usuario).
+  const info = arranqueDeNovedades({ vista, antiguo: esUsuarioAntiguo(claves), actual })
+  desdeArranque = info?.desde ?? null
+  if (info) guardarArranque(fusionarArranque(leerArranque(), info))
   if (d.guardar) guardarVersionVista(d.guardar)
   return d
 }

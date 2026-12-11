@@ -6,6 +6,7 @@ import { useYo } from '../hooks'
 import { NOMBRE_NIVEL_LOGRO, type LogroDef, type MedallaConseguida, type NivelLogro } from '../data/logros'
 import { useNuevosLogros, useSincronizarLogros } from '../data/logrosEstado'
 import { movimientoReducido } from '../lib/inicio'
+import { bloquearSuperposicion } from '../lib/tutorialEstado'
 import type { DatosHistoriaLogro } from '../lib/historia'
 import '../logros.css'
 
@@ -55,6 +56,8 @@ export function GestorLogros() {
   const actual = nuevos[0]
   const reducido = movimientoReducido()
   useEffect(() => { if (actual && !compartiendo) boton.current?.focus({ preventScroll: true }) }, [actual, compartiendo])
+  const hayCelebracion = !!actual
+  useEffect(() => (hayCelebracion ? bloquearSuperposicion() : undefined), [hayCelebracion]) // los tutoriales esperan a que se cierre
   if (!actual) return null
   const { def, nivel } = actual
   const cerrar = () => marcarVisto(def.id, nivel)

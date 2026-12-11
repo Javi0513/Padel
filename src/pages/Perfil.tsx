@@ -85,7 +85,7 @@ function MiPerfil() {
 
   return (
     <>
-      <Tarjeta>
+      <Tarjeta tour="perfil-nivel">
         <div className="fila-sep">
           <div className="fila-main"><Avatar avatar={yo.avatar} size={56} /><span className="fila-texto"><strong style={{ fontSize: 18 }}>{yo.nombre}</strong><small>{yo.ciudad}</small></span></div>
           <NivelBadge nivel={yo.nivel} grande />
@@ -97,6 +97,11 @@ function MiPerfil() {
         <Link to={`/jugador/${yo.id}`}>Ver mi ficha pública</Link>
       </Tarjeta>
       {rehaciendo && <HojaRehacerNivel onCerrar={() => setRehaciendo(false)} />}
+
+      <Tarjeta titulo="Guía de uso" tour="perfil-guia">
+        <small>Tutoriales paso a paso de cada apartado y de las novedades de cada versión.</small>
+        <Link className="btn sec peq" to="/guia">Abrir la guía de uso</Link>
+      </Tarjeta>
 
       <Tarjeta titulo="Mis datos">
         <label className="campo"><span>Nombre</span><input value={yo.nombre} onChange={(e) => setNombre(e.target.value)} /></label>
@@ -129,7 +134,7 @@ function MiPerfil() {
         )}
       </Tarjeta>
 
-      <Tarjeta titulo="Logros y retos">
+      <Tarjeta titulo="Logros y retos" tour="perfil-logros">
         <FilaMedallas medallas={medallas} propio />
         <div className="accesos-social">
           <Link className="btn sec peq" to="/logros">Ver logros</Link>

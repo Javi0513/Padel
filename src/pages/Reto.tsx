@@ -275,9 +275,9 @@ export function Retos() {
   const lista = tab === 'activos' ? activos : historial
   return (
     <>
-      <Cabecera titulo="Retos" atras="/" accion={<Link className="btn sec peq" to="/amigos">Retar a un amigo</Link>} />
+      <Cabecera titulo="Retos" atras="/" accion={<Link className="btn sec peq" to="/amigos" data-tour="retos-retar">Retar a un amigo</Link>} />
       <div className="pagina">
-        <Tabs<Pestana> tabs={[{ id: 'activos', label: `Activos (${activos.length})` }, { id: 'historial', label: `Historial (${historial.length})` }]} value={tab} onChange={setTab} />
+        <div data-tour="retos-tabs"><Tabs<Pestana> tabs={[{ id: 'activos', label: `Activos (${activos.length})` }, { id: 'historial', label: `Historial (${historial.length})` }]} value={tab} onChange={setTab} /></div>
         {lista.length === 0
           ? <EstadoVacio titulo={tab === 'activos' ? 'Sin retos activos' : 'Aún no hay retos terminados'} texto="Reta a un amigo desde su ficha: forma las dos parejas y organiza un encuentro de cuatro." accion={<Link className="btn" to="/amigos">Ir a Amigos</Link>} />
           : <div className="lista">{lista.map((r) => <FilaReto key={r.id} r={r} />)}</div>}

@@ -38,6 +38,7 @@ export function PrimerosPasos() {
     <Tarjeta
       titulo="Primeros pasos"
       className="primeros-pasos"
+      tour="inicio-primeros"
       accion={<button className="btn sec peq" aria-label="Ocultar primeros pasos" onClick={() => actualizarOnboarding({ oculto: true }, yo.id)}>Ocultar</button>}
     >
       <div className="fila-sep"><small>{hechos} de {pasos.length} completados</small></div>

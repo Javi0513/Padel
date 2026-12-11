@@ -111,7 +111,7 @@ export function Programar() {
             <input type="checkbox" checked={oro} onChange={(e) => setOro(e.target.checked)} style={{ width: 22, minHeight: 22 }} />
           </label>
           {error && <small role="alert" style={{ color: 'var(--peligro)' }}>{error}</small>}
-          <button className="btn" disabled={!valido} onClick={() => void guardar()}>Guardar y crear enlaces</button>
+          <button className="btn" disabled={!valido} onClick={() => void guardar()} data-tour="programar-guardar">Guardar y crear enlaces</button>
         </Tarjeta>
       </div>
     </>

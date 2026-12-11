@@ -58,17 +58,17 @@ export function Clubes() {
 
   return (
     <>
-      <Cabecera titulo="Clubes" atras="/jugar" accion={<Link className="btn peq" to="/clubes/nuevo">+ Proponer</Link>} />
+      <Cabecera titulo="Clubes" atras="/jugar" accion={<Link className="btn peq" to="/clubes/nuevo" data-tour="clubes-proponer">+ Proponer</Link>} />
       <div className="pagina">
         <div className="tarjeta ancha">
-          <label className="campo"><span>Buscar club</span>
+          <label className="campo" data-tour="clubes-buscar"><span>Buscar club</span>
             <input type="search" value={q} placeholder="Nombre o municipio" onChange={(e) => setQ(e.target.value)} /></label>
           <div className="fila-sep">
             <small>Ubicación: {ubicacion.fuente === 'gps' ? 'tu posición actual' : 'la de tu perfil'}</small>
             <button className="btn sec peq" onClick={pedir}>Usar mi ubicación</button>
           </div>
           {error && <small role="alert">{error}</small>}
-          <div className="filtros" role="group" aria-label="Distancia">
+          <div className="filtros" role="group" aria-label="Distancia" data-tour="clubes-filtros">
             <button className={`chip${f.maxKm === null ? ' activa' : ''}`} aria-pressed={f.maxKm === null} onClick={() => setF({ ...f, maxKm: null })}>Cualquier distancia</button>
             {KMS.map((k) => <button key={k} className={`chip${f.maxKm === k ? ' activa' : ''}`} aria-pressed={f.maxKm === k} onClick={() => setF({ ...f, maxKm: k })}>{k} km</button>)}
           </div>
@@ -82,7 +82,7 @@ export function Clubes() {
           </div>
         </div>
 
-        <Tabs<Vista> tabs={[{ id: 'lista', label: 'Lista' }, { id: 'mapa', label: 'Mapa' }]} value={vista} onChange={setVista} />
+        <div data-tour="clubes-vista"><Tabs<Vista> tabs={[{ id: 'lista', label: 'Lista' }, { id: 'mapa', label: 'Mapa' }]} value={vista} onChange={setVista} /></div>
 
         {lista.length === 0 && (
           total === 0
@@ -105,8 +105,8 @@ export function Clubes() {
 
         {vista === 'lista' && (
           <div className="lista">
-            {lista.map((x) => (
-              <FilaClub key={x.club.id} x={x} abiertos={porClub.get(x.club.id) ?? 0} sigue={sigue(x.club.id)} onSeguir={() => void alternar(x.club.id)} onAbrir={() => nav(`/clubes/${x.club.id}`)} />
+            {lista.map((x, i) => (
+              <FilaClub key={x.club.id} x={x} primero={i === 0} abiertos={porClub.get(x.club.id) ?? 0} sigue={sigue(x.club.id)} onSeguir={() => void alternar(x.club.id)} onAbrir={() => nav(`/clubes/${x.club.id}`)} />
             ))}
           </div>
         )}
@@ -115,7 +115,7 @@ export function Clubes() {
   )
 }
 
-function FilaClub({ x, abiertos, sigue, onSeguir, onAbrir }: { x: ClubDist; abiertos: number; sigue: boolean; onSeguir: () => void; onAbrir: () => void }) {
+function FilaClub({ x, abiertos, sigue, onSeguir, onAbrir, primero }: { x: ClubDist; abiertos: number; sigue: boolean; onSeguir: () => void; onAbrir: () => void; primero?: boolean }) {
   const { club, km: d } = x
   return (
     <article className="tarjeta club-fila" aria-label={club.nombre}>
@@ -130,7 +130,7 @@ function FilaClub({ x, abiertos, sigue, onSeguir, onAbrir }: { x: ClubDist; abie
           </span>
         </span>
       </button>
-      <button type="button" className={`icono-btn estrella${sigue ? ' activa' : ''}`} aria-pressed={sigue} aria-label={sigue ? `Dejar de seguir ${club.nombre}` : `Seguir ${club.nombre}`} onClick={onSeguir}>
+      <button type="button" className={`icono-btn estrella${sigue ? ' activa' : ''}`} aria-pressed={sigue} aria-label={sigue ? `Dejar de seguir ${club.nombre}` : `Seguir ${club.nombre}`} onClick={onSeguir} data-tour={primero ? 'clubes-seguir' : undefined}>
         <Icono n="estrella" />
       </button>
     </article>

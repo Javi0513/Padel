@@ -16,10 +16,10 @@ export function Jugar() {
   const [tab, setTab] = useState<Tab>((loc.state as { tab?: Tab } | null)?.tab ?? 'cerca')
   return (
     <>
-      <Cabecera titulo="Jugar" accion={clubesOk ? <Link className="btn sec peq" to="/clubes"><Icono n="pin" size={16} /> Clubes</Link> : undefined} />
+      <Cabecera titulo="Jugar" accion={clubesOk ? <Link className="btn sec peq" to="/clubes" data-tour="jugar-clubes"><Icono n="pin" size={16} /> Clubes</Link> : undefined} />
       <div className="pagina">
         <Tabs<Tab>
-          tabs={[{ id: 'cerca', label: 'Cerca de ti' }, { id: 'abiertos', label: 'Partidos abiertos' }, { id: 'emparejar', label: 'Emparejar' }]}
+          tabs={[{ id: 'cerca', label: 'Cerca de ti', tour: 'jugar-tab-cerca' }, { id: 'abiertos', label: 'Partidos abiertos', tour: 'jugar-tab-abiertos' }, { id: 'emparejar', label: 'Emparejar', tour: 'jugar-tab-emparejar' }]}
           value={tab}
           onChange={setTab}
         />
