@@ -28,6 +28,12 @@ Cada vez que se publique una versión nueva, añade su entrada en `src/data/nove
 (versión, fecha y 2-4 puntos cortos en lenguaje de usuario). La app la muestra con una animación
 rápida al abrir tras actualizar.
 
+# Tutorial de cada versión (obligatorio)
+
+Cada versión con funciones nuevas añade su tutorial guiado en `src/data/tutoriales.ts` (pasos con
+`data-tour` sobre los elementos reales) y, si cambia un apartado, actualiza su guía en «Guía de uso».
+Las versiones de solo arreglos se marcan explícitamente como «sin tutorial» con el motivo.
+
 # Portfolio para Instagram (JAVI AI) (obligatorio)
 
 Mantén siempre actualizada la carpeta `portfolio/`. Al terminar un trabajo relevante (función nueva,
