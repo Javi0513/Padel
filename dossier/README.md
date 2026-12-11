@@ -1,6 +1,6 @@
 # Dossier de producto de Palazo
 
-Genera `Dossier-Palazo.pdf` (A4, 27 páginas) con el mismo formato que el dossier de JAVI AI.
+Genera `Dossier-Palazo.pdf` (A4, 28 páginas) con el mismo formato que el dossier de JAVI AI.
 
 ## Archivos
 - `plantilla.html` + `estilos.css`: el documento. Los textos se editan directamente en el HTML (una `<section class="pagina">` por página).
@@ -63,3 +63,6 @@ Las páginas 22 (Retos entre amigos y peñas) y 23 (Logros y medallas) son nueva
 
 ## Clubes (v0.15.0)
 Las páginas 24 y 25 (Clubes y Clubes en tus partidos) son nuevas (27 páginas; la comparativa pasa a la 26 y «Lo que viene» a la 27); 0.14.0 pierde la etiqueta NUEVO. `capturas.mjs` usa `pantallasClubes` (`portfolio/lib/comun.mjs`): `clubes-lista`, `clubes-mapa`, `clubes-club`, `clubes-club-ranking`, `clubes-proponer-duplicado` y `clubes-selector-club` (viewport 390x844 @2, modo demo). Las teselas de OpenStreetMap se interceptan con `context.route` y se sirve una tesela oscura generada con canvas (si no, el mapa sale gris o con el aviso «No se pudo cargar el mapa»); geolocalización fija en Madrid y Nominatim simulado. «Lo que viene» ya no incluye «Clubes».
+
+## Tutoriales y guía de uso (v0.16.0)
+La página 26 (Tutoriales y guía de uso) es nueva (28 páginas; la comparativa pasa a la 27 y «Lo que viene» a la 28); 0.15.0 pierde la etiqueta NUEVO. `capturas.mjs` usa `pantallasTutorial` (`portfolio/lib/comun.mjs`): `tutorial-oferta`, `tutorial-bienvenida`, `tutorial-novedades`, `tutorial-guia` y `tutorial-guia-paso` (viewport 390x844 @2, tema oscuro, locale es-ES, modo demo). Se manipula localStorage como el e2e de la app: usuario nuevo = sin `palazo.version.vista` ni claves `palazo.tutorial*`; quien actualiza = `palazo.version.vista`=0.15.0 y sin claves `palazo.tutorial*`; el splash se salta con `palazo.inicio.visto` y se cierra la celebración de logros. La comparativa añade «guía paso a paso integrada».

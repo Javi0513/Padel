@@ -3,7 +3,7 @@ nombre: Palazo
 publicable: no
 cliente: no
 estado: en desarrollo
-actualizado: 2026-12-10
+actualizado: 2026-12-11
 ---
 ## Qué es
 Palazo es una app web de pádel (PWA) para encontrar partido, organizar torneos y emitir los partidos en directo desde el móvil.
@@ -23,16 +23,18 @@ Para jugadores de pádel, organizadores y familias. Hoy un partido o un american
 - **Amigos y peñas** (v0.13.0): amigos con solicitudes, Mi QR y escaneo de QR, invitar amigos a partidos abiertos (se aceptan desde Inicio) y mensajes directos 1 a 1; peñas con miembros, invitación por amigos o enlace/QR con código, partidos «solo peña», ranking interno (90 días o total), últimos resultados y chat propio; invitaciones a ligas y salir de liga; aviso «Amigos y peñas» en Perfil.
 - **Retos y logros** (v0.14.0): retas a un amigo o a un miembro de tu peña (el retado acepta, rechaza o propone hora y elige compañero; con cuatro plazas y fecha pasa a partido abierto con chat; «Ganó el reto», cara a cara con contra/con, últimos 5 y racha, revancha, caducidad a 7 días) y 24 logros con 62 medallas de bronce, plata y oro, con pantalla de progreso, animación de desbloqueo e historia 1080×1920 del logro; validados en servidor.
 - **Clubes** (v0.15.0): catálogo de clubes propuesto por la comunidad (detección de duplicados, «Añadido por la comunidad» / «Verificado»), lista por distancia con filtros y vista mapa, página del club (pistas, servicios, Cómo llegar, partidos abiertos y torneos, ranking de 90 días, jugadores habituales), selector de club al crear partidos y torneos, «Mis clubes», filtro «En mis clubes», avisos «Mis clubes» (máx. 3 al día) y logros «Trotamundos» y «De la casa».
+- **Tutoriales y guía de uso** (v0.16.0): la app enseña a usarla con un recorrido guiado que resalta los elementos reales (Siguiente/Atrás/Saltar, «3 de 12»): oferta «¿Te enseñamos cómo funciona? (1 min)» y Bienvenida de 12 pasos para usuarios nuevos, «Ver cómo funciona» en las novedades para quien actualiza, y pantalla «Guía de uso» (Perfil o «?» en Inicio) con 10 guías por apartado y tutoriales por versión (Visto/Saltado, Repetir); nunca durante un directo, al escribir ni en pantallas públicas.
 - **Funciona en móvil, tableta y ordenador sin instalar nada**: se abre desde el navegador.
 
 ## Resultado o dato real
-16 versiones publicadas en una semana (0.1 a 0.15.0), 510 tests automáticos, 27 páginas de dossier de producto y servidor activo desde el 7 de diciembre de 2026 (cuentas reales y datos compartidos entre dispositivos). Usuarios reales: pendiente. Los datos de las capturas y vídeos son de una cuenta de demostración, no de jugadores reales.
+17 versiones publicadas en una semana (0.1 a 0.16.0), 553 tests automáticos, 28 páginas de dossier de producto y servidor activo desde el 7 de diciembre de 2026 (cuentas reales y datos compartidos entre dispositivos). Usuarios reales: pendiente. Los datos de las capturas y vídeos son de una cuenta de demostración, no de jugadores reales.
 
 ## Tecnologías
 React 19, TypeScript, Vite, PWA, WebRTC (PeerJS), MediaRecorder/canvas, Supabase (preparado), GitHub Pages/Actions, Vitest, Playwright.
 
 ## Mejor material para publicar
 0. `videos/reel-presentacion.mp4` (~32 s, 1080x1920, H.264 + AAC, con música propia) y `videos/reel-presentacion-sin-musica.mp4` (mismo reel solo con efectos de sonido, por si la plataforma prefiere poner audio de su biblioteca), portada `imagenes/reel-presentacion-portada.jpg`: **el reel de presentación estilo UGC** («POV: encuentras la app de pádel que lo tiene TODO»). Cortes de 1-2,5 s al ritmo del beat (128 BPM), grabaciones reales de la app en modo demo dentro de un móvil con inclinación, zoom y toques de dedo, subtítulos grandes con la palabra clave en lima, y cierre «Gratis. Sin descargar nada.» con la web y la firma de JaviAI. La pista (`videos/musica/reel-presentacion.wav`) está compuesta y sintetizada con código (sin música de terceros), a -14 LUFS. Ojo: las pantallas del directo son capturas de la demo con cámara simulada, no un partido real.
+0. `imagenes/tutorial-bienvenida.png` y `imagenes/guia-de-uso.png` (v0.16.0, 390x844 @3): un paso de la Bienvenida con el foco sobre el elemento real y la pantalla Guía de uso con las guías por apartado. Cuenta demo, tema oscuro.
 0. `imagenes/clubes-lista.png`, `imagenes/clubes-mapa.png` y `imagenes/club-pagina.png` (v0.15.0, 390x844 @3): la lista de clubes por distancia, el mapa (con teselas de OpenStreetMap simuladas en la captura) y la página de un club con servicios y Cómo llegar. Cuenta demo, clubes de ejemplo.
 0. `imagenes/logro-desbloqueado.png`, `imagenes/historia-logro.png` (1080x1920, lista para Instagram), `imagenes/logros.png` y `imagenes/reto-cara-a-cara.png` (v0.14.0, 390x844 @3 salvo la historia): la animación al desbloquear una medalla, la historia del logro, la pantalla Logros (21 de 62 medallas, filtros y progreso) y el cara a cara con un rival. Cuenta demo, datos de ejemplo.
 0. `imagenes/amigos.png`, `imagenes/mi-qr.png`, `imagenes/pena.png` y `imagenes/pena-ranking.png` (v0.13.0, 390x844 @3): la lista de amigos, «Mi QR» con el enlace de amistad, la peña «Los del jueves» (partido solo peña y ranking interno) y su ranking total con últimos resultados. Cuenta demo, datos de ejemplo, sin datos reales.
@@ -48,6 +50,7 @@ React 19, TypeScript, Vite, PWA, WebRTC (PeerJS), MediaRecorder/canvas, Supabase
 
 ## Ideas de publicación
 - **Reel (32 s, con música): «La app de pádel que lo tiene TODO»**. Ángulo UGC de jugador que enseña la app que usa: partidos de tu nivel cerca, nivel real que solo cambia cuando el rival confirma, directo con marcador y enlace para la familia, torneos de todo tipo, amigos y peñas con chat, avisos e historia de la victoria, y «Gratis. Sin descargar nada.». Usa `reel-presentacion` (o la versión `-sin-musica` si prefieres un audio de moda) y `reel-presentacion-portada.jpg`. Copy sugerido: «POV: encuentras la app de pádel que lo tiene TODO 🎾 Partidos de tu nivel, torneos, directo para tu familia, peñas con ranking y chat… y es gratis y sin descargar nada. Guárdalo y mándaselo a tu compi de pádel 💬 Pruébala: javi0513.github.io/Padel · by JaviAI». Hashtags: #padel #pádel #padelespaña #padellovers #jugadoresdepadel #torneopadel #americanopadel #appdepadel #padeltime #palazo #javiai. Ojo: la cámara del directo es una pista simulada.
+- **Post/story: "La app te enseña a usarla"**. Ángulo: un recorrido de un minuto que señala los botones reales, y una Guía de uso para repetirlo cuando quieras. Usa `tutorial-bienvenida` y `guia-de-uso`.
 - **Post/story: "Encuentra tu club en el mapa"**. Ángulo: catálogo hecho por la comunidad, lista por distancia, mapa, página del club con ranking y «Crear partido aquí». Usa `clubes-lista`, `clubes-mapa` y `club-pagina`.
 - **Post/story: "Reta a tu rival y colecciona medallas"**. Ángulo: retas desde la ficha, el cara a cara (contra, con, racha) y las 62 medallas con historia para compartir. Usa `reto-cara-a-cara`, `logros`, `logro-desbloqueado` e `historia-logro`.
 - **Post/carrusel: "Crea tu peña"**. Ángulo: tu grupo fijo de pádel con ranking interno (90 días o total), partidos solo para la peña, chat propio y amigos que se añaden con un QR. Usa `pena`, `pena-ranking`, `amigos` y `mi-qr`.
@@ -65,4 +68,4 @@ React 19, TypeScript, Vite, PWA, WebRTC (PeerJS), MediaRecorder/canvas, Supabase
 - **Post cuadrado: "3 enlaces, 3 papeles: familia, equipo y anotador"**. Ángulo: un partido, tres vistas distintas. Usa `post-enlaces-1080x1080`.
 - **Carrusel (4 láminas): "Encuentra partido, sube de nivel"**. Ángulo: portada, nivel Elo, torneos y llamada a probarla. Usa `carrusel-01` a `carrusel-04`.
 - **Reel corto: "Una app, cualquier pantalla"** (antes/después de PC: el mismo torneo en móvil, tableta y ordenador). Usa `app-movil-tableta-ordenador`.
-- **Post: "Construida con IA por JaviAI"**. Ángulo: proceso y cifras reales (16 versiones en una semana, 510 tests), honesto sobre que aún no hay usuarios.
+- **Post: "Construida con IA por JaviAI"**. Ángulo: proceso y cifras reales (17 versiones en una semana, 553 tests), honesto sobre que aún no hay usuarios.

@@ -363,3 +363,46 @@ export async function pantallasClubes(browser, base, guardar, { viewport = { wid
   await guardar('selector-club', p)
   await ctx.close(); await nav.close()
 }
+
+// v0.16.0: tutoriales y guía de uso. guardar(nombre, página) con: oferta, bienvenida, novedades, guia, guia-paso.
+// Tema oscuro (como el resto del dossier), locale es-ES, modo demo. Se juega con localStorage como el e2e de la app:
+// usuario nuevo = sin `palazo.version.vista` ni datos de tutorial; quien actualiza = versión vista 0.15.0 y sin claves `palazo.tutorial*`.
+export async function pantallasTutorial(browser, base, guardar, { viewport = { width: 390, height: 844 }, dsf = 2 } = {}) {
+  const nav = await chromium.launch({ args: [...ARGS_NAVEGADOR, '--lang=es-ES'], env: { ...process.env, LANG: 'es_ES.UTF-8', LANGUAGE: 'es_ES:es', LC_ALL: 'es_ES.UTF-8' } })
+  const ctx = await nav.newContext({ viewport, deviceScaleFactor: dsf, colorScheme: 'dark', locale: 'es-ES', timezoneId: 'Europe/Madrid', serviceWorkers: 'block', hasTouch: true, isMobile: true })
+  await ctx.addInitScript(SALTAR_INICIO)
+  await ctx.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '.toasts{display:none!important}'; document.head.appendChild(s) }) })
+  const p = await ctx.newPage(); p.setDefaultTimeout(10000)
+  const cerrar = async () => { for (let i = 0; i < 8; i++) { const b = p.locator('[data-testid=celebracion-logro] button'); if (await b.count()) { await b.last().click({ force: true }).catch(() => {}); await p.waitForTimeout(400) } else break } }
+  await p.goto(base + '#/entrar'); await p.waitForTimeout(700)
+  await p.fill('#email', DEMO.email); await p.fill('#password', DEMO.password)
+  await p.click('button[type=submit]')
+  await p.waitForSelector('[data-testid=tutorial-oferta]', { timeout: 10000 }); await p.waitForTimeout(900)
+  await guardar('oferta', p)
+  await p.getByRole('button', { name: 'Empezar', exact: true }).click()
+  // Bienvenida: se avanza hasta el paso de «Jugar» (cerca de ti), ya sobre la pestaña real.
+  for (let i = 0; i < 10; i++) {
+    await p.waitForSelector('[data-testid=tutorial]'); await p.waitForTimeout(900); await cerrar()
+    if ((await p.locator('[data-testid=tutorial]').getAttribute('data-paso')) === 'jugar.cerca') break
+    await p.locator('[data-testid=tutorial-tarjeta] button.btn:not(.sec)').click({ force: true }); await p.waitForTimeout(500)
+  }
+  await p.waitForTimeout(1000); await cerrar()
+  await guardar('bienvenida', p)
+  await p.getByRole('button', { name: 'Saltar' }).click(); await p.waitForSelector('[data-testid=tutorial]', { state: 'detached' })
+  // Quien actualiza desde la 0.15.0
+  await p.evaluate(() => { localStorage.setItem('palazo.version.vista', '0.15.0'); Object.keys(localStorage).filter((k) => k.startsWith('palazo.tutorial')).forEach((k) => localStorage.removeItem(k)) })
+  await p.goto(base + '#/'); await p.reload()
+  await p.waitForSelector('[data-testid=novedades]', { timeout: 10000 }); await p.waitForTimeout(1800)
+  await guardar('novedades', p)
+  await p.getByRole('button', { name: 'Ver cómo funciona' }).click()
+  await p.waitForSelector('[data-testid=tutorial]:not([data-modo=buscando])'); await p.waitForTimeout(800)
+  await p.keyboard.press('Escape'); await p.waitForSelector('[data-testid=tutorial]', { state: 'detached' }).catch(() => {})
+  await cerrar()
+  // Guía de uso y un paso de la guía de Clubes
+  await p.goto(base + '#/guia'); await p.waitForSelector('[data-tour=guia-inicio]'); await p.waitForTimeout(800); await cerrar()
+  await guardar('guia', p)
+  await p.getByRole('button', { name: /^(Ver|Repetir): Clubes$/ }).click()
+  await p.waitForSelector('[data-testid=tutorial]:not([data-modo=buscando])'); await p.waitForTimeout(1200); await cerrar()
+  await guardar('guia-paso', p)
+  await ctx.close(); await nav.close()
+}

@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flujoFormatos } from '../portfolio/lib/formatos.mjs'
-import { saltarNovedades, tarjetaNovedades, registroUbicacion, pantallasConfirmacion, pantallasHistoria, pantallasAvisos, pantallasChat, pantallasSocial, pantallasRetos, pantallasClubes } from '../portfolio/lib/comun.mjs'
+import { saltarNovedades, tarjetaNovedades, registroUbicacion, pantallasConfirmacion, pantallasHistoria, pantallasAvisos, pantallasChat, pantallasSocial, pantallasRetos, pantallasClubes, pantallasTutorial } from '../portfolio/lib/comun.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
@@ -83,6 +83,8 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
   await pantallasRetos(browser, base, (n, q) => jpg(q, 'retos-' + n), (n, d) => d.saveAs(f('retos-' + n + '.png')))
   // v0.15.0: clubes (lista, mapa, página del club con ranking, proponer con duplicado y selector de club)
   await pantallasClubes(browser, base, (n, q) => jpg(q, 'clubes-' + n))
+  // v0.16.0: tutoriales y guía de uso (oferta, paso de la Bienvenida, novedades, Guía de uso y paso de una guía)
+  await pantallasTutorial(browser, base, (n, q) => jpg(q, 'tutorial-' + n))
   await pantallasHistoria(browser, base, (n, q) => jpg(q, 'historia-' + n), (n, d) => d.saveAs(f('historia-' + n + '.png')))
 
   // Con sesión demo
