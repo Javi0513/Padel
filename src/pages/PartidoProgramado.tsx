@@ -122,7 +122,7 @@ export function PartidoProgramado({ config, tokenA, prog }: Props) {
   }, [origenVideo, terminado])
 
   /* ---- grabación (solo el host tiene origen) ---- */
-  const g = useGrabacion({ origen: modo === 'host' ? em.stream : null, video: videoRef, marcador: datosMarcador(estado, nA, nB) })
+  const g = useGrabacion({ origen: modo === 'host' ? em.stream : null, video: videoRef, marcador: datosMarcador(estado, nA, nB), clavePartido: `programado:${config.id}` })
   useEffect(() => { if (g.aviso) toast(g.aviso) }, [g.aviso, toast])
   useEffect(() => { if (g.error) toast(g.error) }, [g.error, toast])
   useEffect(() => {

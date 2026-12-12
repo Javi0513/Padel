@@ -1,3 +1,4 @@
+import { InsigniaPro } from '../components/InsigniaPro'
 import { modoRemoto } from '../lib/supabase'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { AccionesAmistad } from '../components/Social'
@@ -37,7 +38,7 @@ export function JugadorPagina() {
         <Tarjeta>
           <div className="fila-sep">
             <div className="fila-main"><Avatar avatar={p.avatar} size={56} />
-              <span className="fila-texto"><strong style={{ fontSize: 18 }}>{p.nombre}</strong><small>{p.ciudad}{!esYo && ` · a ${km(haversineKm(ubicacion, p))}`}</small></span></div>
+              <span className="fila-texto"><strong style={{ fontSize: 18 }}>{p.nombre}<InsigniaPro id={p.id} /></strong><small>{p.ciudad}{!esYo && ` · a ${km(haversineKm(ubicacion, p))}`}</small></span></div>
             <NivelBadge nivel={p.nivel} grande />
           </div>
           <small>Posición: {p.posicion} · Mano: {p.mano}</small>

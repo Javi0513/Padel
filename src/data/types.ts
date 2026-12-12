@@ -1,3 +1,4 @@
+import type { InfoPlan } from '../lib/planes'
 export type Lado = 'A' | 'B'
 export type Posicion = 'drive' | 'revés' | 'indiferente'
 export type Mano = 'diestro' | 'zurdo'
@@ -25,6 +26,8 @@ export interface Player {
   /** Fiabilidad del nivel, 0–100 (crece con los partidos competitivos) */
   fiabilidad: number
   historialNivel: { fecha: string; nivel: number }[]
+  /** Plan (0009_planes): ausente si el servidor no tiene la migración o en modo local */
+  plan?: InfoPlan
 }
 
 /** Los amistosos no cambian el nivel ni la fiabilidad. Sin tipo = competitivo (datos antiguos). */

@@ -1,5 +1,7 @@
 /** Clasificación y traducción de errores de red / Supabase a mensajes claros en español. */
 
+import { mensajeLimite } from './planes'
+
 interface ErrorLike {
   message?: string
   code?: string | number
@@ -34,6 +36,10 @@ const POR_CODIGO: Record<string, string> = {
   motivo_largo: 'El motivo es demasiado largo (máximo 140 caracteres).',
   ganador_invalido: 'El resultado no tiene un ganador válido.',
   sets_invalidos: 'El resultado no es válido.',
+  plan_limite_torneos: mensajeLimite('torneos').texto,
+  plan_limite_parejas: mensajeLimite('parejas').texto,
+  plan_limite_penas: mensajeLimite('penas').texto,
+  plan_limite_retos: mensajeLimite('retos').texto,
 }
 
 /** Mensaje para mostrar al usuario ante un error de datos. */

@@ -37,9 +37,11 @@ export interface Club {
   creadoPor: string | null
   /** Solo lo cambia el dueño de la app por SQL; sin verificar se muestra «Añadido por la comunidad» */
   verificado: boolean
+  /** Plan Club / Club Pro (0009, solo SQL): un club verificado con plan tiene sus torneos sin límite */
+  clubPlan?: 'club' | 'club_pro'
 }
 
-export type DatosClub = Omit<Club, 'id' | 'creadoPor' | 'verificado'>
+export type DatosClub = Omit<Club, 'id' | 'creadoPor' | 'verificado' | 'clubPlan'>
 
 /** Distancia mínima (km) entre clubes distintos para no considerarlos el mismo sitio. */
 export const RADIO_DUPLICADO_KM = 0.3
@@ -339,3 +341,6 @@ export function traducirErrorClub(msg: string): string {
 
 /** ¿El usuario puede editar el club? Quien lo creó y mientras no esté verificado. */
 export const puedeEditarClub = (c: Club, yo: string) => c.creadoPor === yo && !c.verificado
+
+/** ¿Los torneos de este club están exentos de los límites del plan? (club verificado con plan Club o Club Pro) */
+export const clubExentoDePlan = (c: Pick<Club, 'verificado' | 'clubPlan'> | undefined | null): boolean => !!c && c.verificado && !!c.clubPlan

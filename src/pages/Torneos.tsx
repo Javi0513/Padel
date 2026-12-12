@@ -8,7 +8,10 @@ import { useToast } from '../components/Toast'
 import { crearTorneo } from '../data/acciones'
 import { useClubes } from '../data/clubes'
 import { resolverValorClub, SelectorClub, SIN_CLUB, valorClubValido, type ValorClub } from '../components/SelectorClub'
-import { useUbicacion } from '../hooks'
+import { usePlan, useUbicacion, useYo } from '../hooks'
+import { mostrarLimite } from '../data/limites'
+import { esTorneoActivo, puedeCrearTorneo } from '../lib/planes'
+import { clubExentoDePlan } from '../lib/clubes'
 import { useStore } from '../data/store'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { aInputFecha, desdeInputs, fechaCorta } from '../lib/formato'
@@ -76,6 +79,9 @@ function FormularioTorneo({ onCerrar, clubInicial }: { onCerrar: () => void; clu
     const c = clubes.find((x) => x.id === (clubInicial ?? seguidos[0]))
     return c ? { clubId: c.id, texto: c.nombre } : SIN_CLUB
   })
+  const plan = usePlan()
+  const yo = useYo()
+  const { torneos } = useStore()
   const [categoria, setCategoria] = useState<'libre' | 'nivel'>('nivel')
   const [min, setMin] = useState(2)
   const [max, setMax] = useState(6)
@@ -229,6 +235,9 @@ function FormularioTorneo({ onCerrar, clubInicial }: { onCerrar: () => void; clu
       )}
       <button className="btn" disabled={!valido || !valorClubValido(club, clubes)} onClick={() => {
         const clubGuardado = resolverValorClub(club, clubes)
+        const activos = torneos.filter((x) => x.creador === yo.id && esTorneoActivo(x.estado)).length
+        const exento = clubExentoDePlan(clubes.find((c) => c.id === clubGuardado.clubId))
+        if (!puedeCrearTorneo(plan.plan, activos, exento)) { mostrarLimite('torneos'); return }
         const opciones: OpcionesTorneo | undefined = fijas
           ? {
             sexo,

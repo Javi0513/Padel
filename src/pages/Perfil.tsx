@@ -30,7 +30,10 @@ import { useStore } from '../data/store'
 import { borrarCuenta, cerrarSesion, cuentaActual, restablecerDatos, useAuth } from '../data/authStore'
 import { modoRemoto } from '../lib/supabase'
 import type { Mano, Posicion } from '../data/types'
-import { useUbicacion, useYo } from '../hooks'
+import { usePlan, useUbicacion, useYo } from '../hooks'
+import { InsigniaPro } from '../components/InsigniaPro'
+import { EstadisticasPro } from '../components/EstadisticasPro'
+import { MisDispositivos } from '../components/Dispositivos'
 import { estadisticasGlobales } from '../lib/estadisticas'
 import { ciudadCercana } from '../lib/ciudadCercana'
 import { MUNICIPIOS } from '../data/municipios'
@@ -72,6 +75,7 @@ function MiPerfil() {
   const auth = useAuth()
   const cuenta = cuentaActual(auth)
   const miLiga = ligaDeJugador(ligas, yo.id)
+  const plan = usePlan()
 
   const setNombre = (nombre: string) => {
     const ini = nombre.split(' ').filter(Boolean).map((x) => x[0]).slice(0, 2).join('').toUpperCase() || '?'
@@ -87,7 +91,7 @@ function MiPerfil() {
     <>
       <Tarjeta tour="perfil-nivel">
         <div className="fila-sep">
-          <div className="fila-main"><Avatar avatar={yo.avatar} size={56} /><span className="fila-texto"><strong style={{ fontSize: 18 }}>{yo.nombre}</strong><small>{yo.ciudad}</small></span></div>
+          <div className="fila-main"><Avatar avatar={yo.avatar} size={56} /><span className="fila-texto"><strong style={{ fontSize: 18 }}>{yo.nombre}<InsigniaPro pro={plan.pro} /></strong><small>{yo.ciudad}</small></span></div>
           <NivelBadge nivel={yo.nivel} grande />
         </div>
         <Fiabilidad valor={yo.fiabilidad} />
@@ -97,6 +101,12 @@ function MiPerfil() {
         <Link to={`/jugador/${yo.id}`}>Ver mi ficha pública</Link>
       </Tarjeta>
       {rehaciendo && <HojaRehacerNivel onCerrar={() => setRehaciendo(false)} />}
+
+      <Tarjeta titulo="Mi plan" tour="perfil-plan">
+        <div className="fila-sep"><strong>Tu plan: {plan.texto}</strong>{plan.pro && <InsigniaPro pro />}</div>
+        <small>{plan.pro ? 'Sin límites de torneos, peñas ni retos, y estadísticas avanzadas.' : `Gratis: todo lo social y de juego, con límites. Prueba Pro ${plan.puedePrueba ? 'durante 7 días sin pagar' : 'cuando quieras'}.`}</small>
+        <Link className="btn sec peq" to="/planes">Ver planes</Link>
+      </Tarjeta>
 
       <Tarjeta titulo="Guía de uso" tour="perfil-guia">
         <small>Tutoriales paso a paso de cada apartado y de las novedades de cada versión.</small>
@@ -161,6 +171,7 @@ function MiPerfil() {
       {hojaSocial === 'escanear' && <HojaEscanear onCerrar={() => setHojaSocial(null)} />}
 
       <PanelJugador player={yo} />
+      <EstadisticasPro player={yo} />
 
       <Tarjeta titulo="Mis competiciones">
         {miLiga && (() => {
@@ -194,6 +205,8 @@ function MiPerfil() {
           </div>
         )}
       </Tarjeta>
+
+      <MisDispositivos />
 
       <Tarjeta titulo="Cuenta">
         <div className="fila-sep"><small>Email</small><strong>{cuenta?.email}</strong></div>

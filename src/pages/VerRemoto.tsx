@@ -64,6 +64,7 @@ export function VerRemoto({ id, rol = 'espectador', token }: { id: string; rol?:
     origen: conVideo ? stream : null,
     video,
     marcador: estado ? datosMarcador(estado, nA, nB) : null,
+    clavePartido: `directo:${id}`,
   })
 
   let mensaje = ''

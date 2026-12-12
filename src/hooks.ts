@@ -5,6 +5,7 @@ import type { TipoPapelera } from './data/types'
 import type { Coord } from './lib/distancia'
 import { useAuth, cuentaActual } from './data/authStore'
 import { useStore } from './data/store'
+import { usePlanDe } from './data/planEstado'
 import { MSG_GEO_NO_DISPONIBLE, mensajeErrorGeo } from './lib/geoloc'
 
 export interface Ubicacion extends Coord {
@@ -41,6 +42,19 @@ export function useYo() {
   const a = useAuth()
   const id = cuentaActual(a)?.playerId
   return players.find((p) => p.id === id)!
+}
+
+/** Como `useYo`, pero devuelve undefined sin sesión (pantallas públicas: espectador, equipo, anotador). */
+export function useYoOpcional() {
+  const { players } = useStore()
+  const a = useAuth()
+  const id = cuentaActual(a)?.playerId
+  return players.find((p) => p.id === id)
+}
+
+/** Plan, límites y estado del usuario de la sesión (fuente: lib/planes.ts). */
+export function usePlan() {
+  return usePlanDe(useYo())
 }
 
 export function usePlayerMap() {

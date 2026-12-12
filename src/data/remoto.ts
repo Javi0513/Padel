@@ -3,6 +3,7 @@
  * Los mapeos son puros (se testean sin red). Las funciones async usan el cliente de lib/supabase.
  */
 import { supabase } from '../lib/supabase'
+import type { OrigenPlan } from '../lib/planes'
 import type {
   Match, EstadoConfirmacion, OpenMatch, Pareja, PartidoTorneo, Player, Posicion, Mano, RondaSocial, SetScore, Tournament, TipoPartido,
   ConfigSocial, ConfigAbierto, OpcionesTorneo, FormatoTorneo, EstadoTorneo, Lado, Avatar,
@@ -28,6 +29,11 @@ export interface PerfilFila {
   disponibilidad: { franjas?: string[]; nota?: string } | null
   avatar_color: string
   historial_nivel: { fecha: string; nivel: number }[] | null
+  /** Plan (0009_planes.sql); ausentes en servidores sin esa migración */
+  plan?: string
+  pro_hasta?: string | null
+  plan_origen?: string | null
+  prueba_usada_en?: string | null
 }
 
 export interface AbiertoFila {
@@ -170,6 +176,7 @@ export function perfilAPlayer(f: PerfilFila): Player {
     franjas: Array.isArray(f.disponibilidad?.franjas) ? f.disponibilidad!.franjas! : [],
     fiabilidad: f.fiabilidad,
     historialNivel: Array.isArray(f.historial_nivel) ? f.historial_nivel.map((h) => ({ fecha: h.fecha, nivel: Number(h.nivel) })) : [],
+    ...(f.plan !== undefined ? { plan: { proHasta: f.pro_hasta ?? null, origen: (f.plan_origen as OrigenPlan | null) ?? null, pruebaUsada: !!f.prueba_usada_en } } : {}),
   }
 }
 

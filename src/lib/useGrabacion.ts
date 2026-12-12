@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type RefObject } from 'react'
 import { marcarHito } from '../data/acciones'
+import { usePlanDe } from '../data/planEstado'
+import { useYoOpcional } from '../hooks'
+import { jugadasGuardadas, sumarJugada } from './jugadas'
+import { puedeGuardarJugada } from './planes'
 import { MENSAJE_SIN_SOPORTE, SesionGrabacion, guardarArchivo, soportaGrabacion, type DatosMarcador, type ResultadoGrabacion } from './grabacion'
 
 interface Opciones {
@@ -8,12 +12,18 @@ interface Opciones {
   video: RefObject<HTMLVideoElement | null>
   /** Marcador actual; null si no hay (no se dibuja) */
   marcador: DatosMarcador | null
+  /** Identifica el partido para contar sus jugadas guardadas (límite del plan Gratis). Sin él, no se limita. */
+  clavePartido?: string
 }
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : 'No se pudo completar la grabación.')
 
 /** Hook de grabación para Emitir y los espectadores. */
-export function useGrabacion({ origen, video, marcador }: Opciones) {
+export function useGrabacion({ origen, video, marcador, clavePartido }: Opciones) {
+  const plan = usePlanDe(useYoOpcional())
+  const [guardadas, setGuardadas] = useState(() => (clavePartido ? jugadasGuardadas(clavePartido) : 0))
+  const limite = plan.limites.jugadasPorPartido
+  const limiteAlcanzado = !!clavePartido && !puedeGuardarJugada(plan.plan, guardadas)
   const [, redibujar] = useReducer((n: number) => n + 1, 0)
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
@@ -97,9 +107,16 @@ export function useGrabacion({ origen, video, marcador }: Opciones) {
     descartarTerminada: () => setTerminada(null),
     guardar,
     activarClips: (v: boolean) => { void intentar(() => sesion.activarClips(v)) },
+    jugadasGuardadas: guardadas,
+    limiteJugadas: clavePartido ? limite : null,
+    limiteAlcanzado,
     guardarJugada: () => intentar(async () => {
+      if (limiteAlcanzado) return
       setOcupado(true)
-      try { await guardar(await sesion.guardarJugada()) } finally { setOcupado(false) }
+      try {
+        await guardar(await sesion.guardarJugada())
+        if (clavePartido) setGuardadas(sumarJugada(clavePartido))
+      } finally { setOcupado(false) }
     }),
   }
 }

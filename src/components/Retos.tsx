@@ -12,7 +12,9 @@ import { crearReto, proponerOtraHora, responderHoraPropuesta, responderPlazaReto
 import { useRetosDisponible, useSocial } from '../data/socialEstado'
 import { useStore } from '../data/store'
 import type { Player, TipoPartido } from '../data/types'
-import { useYo } from '../hooks'
+import { usePlan, useYo } from '../hooks'
+import { mostrarLimite } from '../data/limites'
+import { esRetoActivo, puedeCrearReto } from '../lib/planes'
 import { fechaCorta, hora } from '../lib/formato'
 import {
   accionesDisponibles, caraACara, conEstadoEfectivo, datosRevancha, diasParaCaducar, ETIQUETA_ESTADO_RETO, MAX_MENSAJE_RETO, parejasReto, retosEnviadosPendientes,
@@ -46,6 +48,7 @@ export function HojaRetar({ retado, revancha, onCerrar }: { retado: Player; reva
   const nav = useNavigate()
   const yo = useYo()
   const social = useSocial()
+  const plan = usePlan()
   const { players } = useStore()
   const previo: DatosReto | null = revancha ? datosRevancha(revancha, yo.id) : null
   const comunes = social.penas.filter((p) => p.miembros.some((m) => m.id === yo.id) && p.miembros.some((m) => m.id === retado.id))
@@ -64,6 +67,7 @@ export function HojaRetar({ retado, revancha, onCerrar }: { retado: Player; reva
   const enviar = async () => {
     setError('')
     if (!aConvenir && !fecha) return setError('Elige fecha y hora, o marca «A convenir».')
+    if (!puedeCrearReto(plan.plan, social.retos.filter((x) => x.retador === yo.id && esRetoActivo(x.estado)).length)) { mostrarLimite('retos'); return }
     setOcupado(true)
     const r = await crearReto({
       retado: retado.id, companero: companero || null, fecha: aConvenir ? null : aIso(fecha), club: club || null, tipo, mensaje, penaId: penaElegida?.id ?? null, revanchaDe: revancha?.id ?? null,
