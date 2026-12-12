@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flujoFormatos } from '../portfolio/lib/formatos.mjs'
-import { saltarNovedades, tarjetaNovedades, registroUbicacion, pantallasConfirmacion, pantallasHistoria, pantallasAvisos, pantallasChat, pantallasSocial, pantallasRetos, pantallasClubes, pantallasTutorial } from '../portfolio/lib/comun.mjs'
+import { saltarNovedades, sinAvisos, tarjetaNovedades, registroUbicacion, pantallasConfirmacion, pantallasHistoria, pantallasAvisos, pantallasChat, pantallasSocial, pantallasRetos, pantallasClubes, pantallasTutorial } from '../portfolio/lib/comun.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
@@ -39,6 +39,8 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
     await c.addInitScript(() => { try { sessionStorage.setItem('palazo.inicio.visto', '1') } catch {} })
     // v0.9.2: versión actual ya vista, para que la tarjeta de novedades no tape las capturas
     await c.addInitScript(saltarNovedades())
+    // La celebración de logros y los avisos tapaban clics; solo se dejan a la vista donde se captura la celebración (browser.conCelebracion).
+    if (!browser.conCelebracion) await sinAvisos(c)
     return c
   }
   const nuevo = async (real = false) => {
@@ -80,7 +82,9 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
   // v0.13.0: amigos, Mi QR, mensajes directos y peña (ranking y chat)
   await pantallasSocial(browser, base, (n, q) => jpg(q, 'social-' + n))
   // v0.14.0: retos y logros (retos-*.jpg y el PNG 1080x1920 retos-historia-logro.png)
+  browser.conCelebracion = true
   await pantallasRetos(browser, base, (n, q) => jpg(q, 'retos-' + n), (n, d) => d.saveAs(f('retos-' + n + '.png')))
+  browser.conCelebracion = false
   // v0.15.0: clubes (lista, mapa, página del club con ranking, proponer con duplicado y selector de club)
   await pantallasClubes(browser, base, (n, q) => jpg(q, 'clubes-' + n))
   // v0.16.0: tutoriales y guía de uso (oferta, paso de la Bienvenida, novedades, Guía de uso y paso de una guía)

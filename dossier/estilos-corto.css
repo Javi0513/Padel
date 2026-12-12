@@ -1,0 +1,192 @@
+/* Dossier corto de Palazo (8 páginas). Cabecera, pie y portada comparten el estilo de marca JAVI AI de estilos.css. */
+@page { size: A4; margin: 0 }
+* { box-sizing: border-box; margin: 0; padding: 0 }
+html, body { background: #fff }
+body { font-family: "Liberation Sans", Arial, Helvetica, sans-serif; color: #14171a; font-size: 9pt; line-height: 1.38; -webkit-print-color-adjust: exact; print-color-adjust: exact }
+:root { --verde: #3FA21A; --neon: #A6F800; --negro: #050605; --panel: #101512; --gris: #4a5058; --caja: #EEF1F6 }
+.pagina { position: relative; width: 210mm; height: 297mm; overflow: hidden; page-break-after: always; break-after: page; background: #fff }
+.pagina:last-child { page-break-after: auto; break-after: auto }
+.ic { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none }
+
+/* Cabecera y pie */
+.cab { position: absolute; left: 0; top: 0; width: 100%; height: 15mm; background: #000; display: flex; align-items: center }
+.cab::before { content: ""; position: absolute; left: 0; top: 0; width: 1.6mm; height: 100%; background: var(--verde) }
+.cab img { height: 15mm; width: 15mm; object-fit: cover; margin-left: 2mm; background: #000 }
+.cab .t1 { color: #7fe04a; font-size: 7.6pt; font-weight: 700; letter-spacing: .06em; margin-left: 9mm }
+.cab .t2 { margin-left: auto; margin-right: 12mm; color: #fff; font-size: 7.4pt }
+.pie { position: absolute; left: 16mm; right: 16mm; bottom: 8mm; border-top: .3mm solid #cfd4da; padding-top: 2.4mm; display: flex; justify-content: space-between; color: #8a9097; font-size: 7pt }
+.cont { position: absolute; left: 16mm; right: 16mm; top: 21mm; bottom: 16mm; display: flex; flex-direction: column }
+
+/* Portada */
+.portada { background: var(--negro); color: #fff }
+.portada .logo { position: absolute; left: 14mm; top: 6mm; width: 70mm; height: 70mm; object-fit: cover }
+.portada .icono { position: absolute; right: 18mm; top: 16mm; width: 20mm; height: 20mm; border-radius: 4.4mm }
+.portada .rotulo { position: absolute; left: 18mm; top: 80mm; color: var(--neon); font-size: 8pt; font-weight: 700; letter-spacing: .09em; text-transform: uppercase }
+.portada h1 { position: absolute; left: 18mm; top: 87mm; width: 112mm; font-size: 33pt; line-height: 1.08; font-weight: 700 }
+.portada h1 em { font-style: normal; color: var(--neon) }
+.portada .sub { position: absolute; left: 18mm; top: 142mm; width: 104mm; font-size: 11pt; line-height: 1.5; color: #d7dbe0 }
+.portada .sub b { color: #fff }
+.portada .tel { position: absolute; right: 16mm; top: 70mm; width: 62mm; height: 134mm; border-radius: 6mm; border: .9mm solid #2a332a; box-shadow: 0 0 14mm rgba(166,248,0,.28); overflow: hidden; background: #000 }
+.portada .tel img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block }
+.portada .barra { position: absolute; left: 18mm; top: 186mm; width: 104mm; height: 1.4mm; background: var(--neon); border-radius: 1mm }
+.portada .cifras { position: absolute; left: 18mm; right: 18mm; top: 213mm; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm }
+.portada .cifra { border-top: .5mm solid var(--neon); padding-top: 2.4mm }
+.portada .cifra b { display: block; font-size: 25pt; line-height: 1; color: var(--neon); font-weight: 700 }
+.portada .cifra span { display: block; font-size: 8.6pt; color: #d7dbe0; margin-top: 1.6mm; line-height: 1.3 }
+.portada .contacto { position: absolute; left: 18mm; right: 18mm; top: 244mm; font-size: 9.6pt; color: #fff; line-height: 1.7 }
+.portada .contacto b { color: var(--neon) }
+.portada .datos { position: absolute; left: 18mm; right: 18mm; bottom: 12mm; display: flex; gap: 8mm; font-size: 7.6pt; border-top: .3mm solid #2a332a; padding-top: 3mm }
+.portada .datos b { display: block; color: #fff; margin-bottom: 1mm }
+.portada .datos span { color: #c4c9cf }
+.portada .datos div:nth-child(3) { flex: 1 }
+
+/* Títulos */
+.kick { display: inline-flex; align-items: center; gap: 2mm; align-self: flex-start; background: var(--panel); color: var(--neon); font-size: 7.2pt; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 1.2mm 3.4mm 1.2mm 2.6mm; border-radius: 4mm }
+.kick .ic { font-size: 10pt }
+h2 { font-size: 25pt; line-height: 1.08; margin-top: 4mm; font-weight: 700; color: #000; letter-spacing: -.01em }
+h2 em { font-style: normal; color: var(--verde) }
+.lead { font-size: 10.6pt; line-height: 1.5; color: #2f343a; margin-top: 3mm }
+.lead b { color: #000 }
+.nuevo { display: inline-block; background: #6fe03a; color: #0a1a05; font-size: 5.6pt; font-weight: 700; padding: .4mm 1.9mm; border-radius: 3mm; letter-spacing: .04em; vertical-align: 1px; margin-left: 1mm }
+
+/* Tarjetas con icono */
+.tarjetas { display: grid; gap: 3.4mm }
+.tarjetas.t3 { grid-template-columns: repeat(3, 1fr) }
+.tarjetas.t2 { grid-template-columns: repeat(2, 1fr) }
+.tarjetas.t4 { grid-template-columns: repeat(4, 1fr) }
+.tar { background: var(--caja); border-top: .8mm solid var(--verde); padding: 3.2mm 3.6mm 3.4mm; border-radius: 0 0 2mm 2mm }
+.tar .ico { display: flex; align-items: center; justify-content: center; width: 8.4mm; height: 8.4mm; border-radius: 2.2mm; background: var(--panel); color: var(--neon); font-size: 13pt; margin-bottom: 2mm }
+.tar b { display: block; font-size: 9.4pt; line-height: 1.2; margin-bottom: 1mm }
+.tar p { font-size: 8pt; line-height: 1.38; color: #3a4047 }
+.tar.neg { background: var(--panel); color: #fff; border-top-color: var(--neon) }
+.tar.neg .ico { background: var(--neon); color: #0a1a05 }
+.tar.neg p { color: #c4c9cf }
+
+/* Capturas */
+.tels { display: grid; gap: 4mm; align-items: start }
+.tels figure { text-align: center }
+.tels .m { width: 100%; border-radius: 3.4mm; border: .5mm solid #1c231c; overflow: hidden; background: #0a0f0a; box-shadow: 0 1mm 3mm rgba(0,0,0,.18) }
+.tels .m img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top }
+.tels figcaption { font-size: 7.2pt; color: #5a6168; margin-top: 1.6mm; font-weight: 700 }
+.ancha { border-radius: 3mm; overflow: hidden; border: .5mm solid #1c231c; background: #0a0f0a; box-shadow: 0 1mm 3mm rgba(0,0,0,.18) }
+.ancha img { display: block; width: 100%; height: 100%; object-fit: cover }
+.cap-ancha { font-size: 7.2pt; color: #5a6168; font-weight: 700; margin-top: 1.4mm; text-align: center }
+
+.banda { background: var(--panel); color: #fff; border-left: 1.2mm solid var(--neon); border-radius: 0 2mm 2mm 0; padding: 3.4mm 5mm; font-size: 9.2pt; line-height: 1.45 }
+.banda b { color: var(--neon) }
+
+/* Página 2 */
+.antes-ahora { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin-top: 4mm }
+.antes { background: #f3f3f3; border-radius: 2mm; padding: 3.6mm 4.4mm }
+.ahora { background: var(--panel); color: #fff; border-radius: 2mm; padding: 3.6mm 4.4mm; border-left: 1.2mm solid var(--neon) }
+.antes small, .ahora small { display: block; font-size: 6.8pt; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; margin-bottom: 2mm }
+.antes small { color: #8a9097 } .ahora small { color: var(--neon) }
+.antes li { text-decoration: line-through; text-decoration-color: #c44; color: #6b7178 }
+.ahora p { font-size: 10pt; line-height: 1.45 }
+.ahora p b { color: var(--neon) }
+ul { list-style: none }
+.antes li { font-size: 9pt; margin-bottom: 1.2mm }
+.fuertes { margin-top: 4mm }
+.fuertes .tar p { font-size: 8.2pt }
+.paraquien { display: flex; gap: 3mm; margin-top: 4mm }
+.paraquien div { flex: 1; font-size: 7.8pt; line-height: 1.35; color: #3a4047; border-top: .3mm solid #cfd4da; padding-top: 1.6mm }
+.paraquien b { display: block; color: var(--verde); font-size: 8.2pt }
+
+/* Pasos */
+.pasos { display: grid; gap: 3mm }
+.paso { display: flex; gap: 2.6mm; align-items: flex-start }
+.paso i { font-style: normal; flex: none; width: 7.4mm; height: 7.4mm; border-radius: 50%; background: var(--neon); color: #0a1a05; font-weight: 700; font-size: 10pt; display: flex; align-items: center; justify-content: center }
+.paso b { display: block; font-size: 9.4pt; line-height: 1.2 }
+.paso span { font-size: 8.2pt; color: #3a4047; line-height: 1.35; display: block }
+.cifra-grande { display: flex; align-items: baseline; gap: 3mm }
+.cifra-grande b { font-size: 40pt; line-height: 1; color: var(--verde); font-weight: 700 }
+.cifra-grande span { font-size: 9.4pt; color: #2f343a; line-height: 1.3 }
+
+/* Formatos de torneo */
+.formatos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.6mm }
+.fmt { background: var(--caja); border-top: .7mm solid var(--verde); padding: 2.4mm 2.8mm 2.6mm; border-radius: 0 0 1.6mm 1.6mm }
+.fmt.soc { background: var(--panel); color: #fff; border-top-color: var(--neon) }
+.fmt .ic { font-size: 12pt; color: var(--verde); display: block; margin-bottom: 1mm }
+.fmt.soc .ic { color: var(--neon) }
+.fmt b { display: block; font-size: 8.8pt; line-height: 1.15 }
+.fmt span { display: block; font-size: 7.4pt; line-height: 1.3; color: #3a4047; margin-top: .6mm }
+.fmt.soc span { color: #c4c9cf }
+
+/* Todo lo que incluye */
+.inc { column-count: 3; column-gap: 5mm; margin-top: 4mm; flex: 1 }
+.inc .g { break-inside: avoid; margin-bottom: 3.2mm }
+.inc h4 { display: flex; align-items: center; gap: 1.6mm; color: #000; font-size: 8.4pt; padding-bottom: 1mm; border-bottom: .5mm solid var(--verde); margin-bottom: 1.4mm }
+.inc h4 .ic { color: var(--verde); font-size: 10.5pt }
+.inc li { position: relative; padding-left: 3mm; font-size: 7.5pt; line-height: 1.3; margin-bottom: .7mm }
+.inc li::before { content: ""; position: absolute; left: .3mm; top: 1.3mm; width: 1.1mm; height: 1.1mm; border-radius: 50%; background: var(--verde) }
+.tecno { background: var(--panel); color: #fff; border-radius: 2.4mm; padding: 4mm 5mm 4.4mm; margin-top: 2mm }
+.tecno h4 { color: var(--neon); font-size: 7.6pt; letter-spacing: .09em; text-transform: uppercase; margin-bottom: 2.4mm }
+.tecno .rej { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.6mm 5mm }
+.tecno .rej div { display: flex; gap: 2.2mm; font-size: 7.8pt; line-height: 1.32; color: #d7dbe0 }
+.tecno .rej .ic { font-size: 13pt; color: var(--neon); margin-top: .4mm }
+.tecno .rej b { color: #fff; display: block; font-size: 8.2pt }
+
+/* Comparativa */
+table { width: 100%; border-collapse: collapse; margin-top: 3mm; font-size: 8pt }
+th { text-align: left; color: var(--verde); font-size: 7pt; letter-spacing: .07em; text-transform: uppercase; padding: 1.6mm 2.6mm; border-bottom: .4mm solid var(--verde) }
+td { padding: 2mm 2.6mm; border-bottom: .25mm solid #dde1e6; vertical-align: top; line-height: 1.32 }
+td:first-child { font-weight: 700; white-space: nowrap; width: 33mm }
+td.pz { color: #2a7a0f; font-weight: 700; background: #f0f9ea }
+.nota { font-size: 6.8pt; color: #7a8087; margin-top: 1.6mm }
+.viene { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm }
+.viene div { border: .3mm dashed #aab0b6; border-radius: 2mm; padding: 2.6mm 3mm; font-size: 7.8pt; line-height: 1.3; color: #3a4047 }
+.viene .ic { color: var(--verde); font-size: 12pt; display: block; margin-bottom: 1mm }
+.viene b { display: block; color: #000; font-size: 8.6pt }
+h3 { color: var(--verde); font-size: 7.6pt; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; margin: 4.4mm 0 1.8mm }
+.cta { background: var(--negro); color: #fff; border-radius: 3mm; padding: 5mm 6mm; display: flex; align-items: center; gap: 6mm; border-left: 1.6mm solid var(--neon); margin-top: auto }
+.cta img { width: 22mm; height: 22mm; border-radius: 4.6mm; flex: none }
+.cta h5 { font-size: 15pt; line-height: 1.15; color: #fff }
+.cta h5 em { font-style: normal; color: var(--neon) }
+.cta p { font-size: 9pt; color: #d7dbe0; margin-top: 1.4mm; line-height: 1.45 }
+.cta p b { color: var(--neon) }
+
+/* Planes */
+.planes { display: grid; grid-template-columns: 1fr 1.12fr 1fr 1fr; gap: 3mm; margin-top: 5mm; align-items: stretch }
+.plan { position: relative; background: var(--caja); border-top: .9mm solid var(--verde); border-radius: 0 0 2mm 2mm; padding: 3.6mm 3.2mm 3.4mm }
+.plan.pro { background: var(--panel); color: #fff; border-top-color: var(--neon); box-shadow: 0 0 0 .6mm var(--neon); margin-top: -2mm; padding-top: 5.4mm }
+.plan .rec { position: absolute; top: -2.4mm; left: 3.2mm; background: var(--neon); color: #0a1a05; font-size: 6.4pt; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; padding: .6mm 2.6mm; border-radius: 3mm }
+.plan small { display: block; font-size: 6.4pt; letter-spacing: .08em; font-weight: 700; text-transform: uppercase; color: var(--verde) }
+.plan.pro small { color: var(--neon) }
+.plan h4 { font-size: 12pt; margin: 1mm 0 .6mm }
+.plan .pr { font-size: 19pt; font-weight: 700; line-height: 1.05 }
+.plan .pr span { font-size: 7.6pt; font-weight: 400; margin-left: .8mm }
+.plan.pro .pr { color: var(--neon) }
+.plan .sub { font-size: 7pt; color: #6b7178; margin: 1mm 0 2.4mm; min-height: 8mm; line-height: 1.3 }
+.plan.pro .sub { color: #c4c9cf }
+.plan li { position: relative; padding-left: 3.4mm; font-size: 7.8pt; line-height: 1.32; margin-bottom: 1.4mm }
+.plan li::before { content: ""; position: absolute; left: .4mm; top: 1.4mm; width: 1.2mm; height: 1.2mm; border-radius: 50%; background: var(--verde) }
+.plan.pro li::before { background: var(--neon) }
+.prox { display: inline-block; background: #fff3c4; color: #6b4e00; font-size: 5.8pt; font-weight: 700; padding: .3mm 1.6mm; border-radius: 3mm; vertical-align: 1px }
+.precios { display: grid; gap: 2mm }
+.precios div { display: flex; gap: 2.6mm; align-items: center; background: var(--caja); border-radius: 2mm; padding: 2.8mm 3.6mm; font-size: 9pt }
+.precios .ic { color: var(--verde); font-size: 14pt }
+.precios em { font-style: normal; color: #2a7a0f; font-weight: 700; background: #e3f6d6; padding: .3mm 1.6mm; border-radius: 1mm }
+
+/* Ajustes de relleno */
+.fuertes .tar { min-height: 33mm; padding-top: 4mm } .fuertes .tar b { font-size: 10.4pt } .fuertes .tar p { font-size: 9pt }
+.fuertes .tar .ico { width: 10mm; height: 10mm; font-size: 15pt }
+.antes li { font-size: 10pt } .antes-ahora { margin-top: 5mm } .ahora p { font-size: 11pt }
+.paraquien div { font-size: 8.6pt } .paraquien b { font-size: 9.4pt }
+.inc li { font-size: 8.5pt; margin-bottom: 1.1mm; padding-left: 3.4mm } .inc li::before { top: 1.6mm }
+.inc h4 { font-size: 9.6pt; margin-bottom: 1.8mm } .inc .g { margin-bottom: 4.4mm }
+.tecno { margin-top: auto }
+table { font-size: 9pt } td { padding: 3.4mm 2.8mm } th { padding: 2mm 2.8mm }
+.nota { font-size: 7.2pt }
+.tarjetas .tar b { font-size: 10pt } .tarjetas .tar p { font-size: 8.6pt }
+.viene div { font-size: 8.4pt; padding: 3.4mm } .viene b { font-size: 9.2pt }
+.plan li { font-size: 8.6pt; margin-bottom: 1.9mm } .plan h4 { font-size: 13pt } .plan { padding-bottom: 5mm }
+.precios div { font-size: 9.6pt; padding: 3.6mm 4mm }
+.cta { margin-top: auto !important }
+.inc li { font-size: 9.1pt; margin-bottom: 1.4mm; padding-left: 3.6mm } .inc li::before { top: 1.8mm } .inc h4 { font-size: 10.4pt } .inc .g { margin-bottom: 5mm }
+td { padding: 4.6mm 2.8mm } .viene div { padding: 4.6mm 3.4mm } h3 { margin-top: 6mm }
+.plan li { font-size: 9pt; margin-bottom: 2.3mm } .precios div { padding: 4.4mm 4mm }
+.tels .m img { height: auto; object-fit: initial }
+.portada .sub { top: 128mm }
+.portada .barra { top: 176mm }
+td { padding: 5.4mm 2.8mm } .banda { font-size: 10pt; padding: 5mm 6mm }
+.cont { bottom: 19mm }

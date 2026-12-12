@@ -1,28 +1,44 @@
 # Dossier de producto de Palazo
 
-Genera `Dossier-Palazo.pdf` (A4, 28 páginas) con el mismo formato que el dossier de JAVI AI.
+Genera `Dossier-Palazo.pdf`: documento comercial **corto y visual** (A4, 9 páginas: 8 de producto y 1 de planes y precios) con el formato de marca JAVI AI. Se lee en 2-3 minutos: titulares que venden, frases cortas, iconos, cifras y pocas capturas grandes.
+
+## Estructura (9 páginas)
+1. **Portada**: logo, claim, captura de Inicio, 4 cifras clave, contacto, versión y fecha.
+2. **Palazo en 30 segundos**: antes/ahora, ocho puntos fuertes con icono y «Para quién».
+3. **Lo más top 1 · Directo**: marcador TV, enlaces sin cuenta, grabación de jugadas.
+4. **Lo más top 2 · Juega a tu nivel**: partidos cerca, nivel real confirmado por el rival, clubes y rankings.
+5. **Lo más top 3 · Compite**: los ocho formatos de torneo, cuadro simétrico, retos y logros.
+6. **Comunidad**: amigos con QR, peñas, chats, avisos, historias para Instagram y guía de uso.
+7. **Todo lo que incluye**: lista compacta en 3 columnas con TODAS las funciones por apartado + «Tecnología y seguridad».
+8. **Por qué Palazo**: comparativa resumida (criterio prudente y nota orientativa), «Lo que solo reúne Palazo» y «Lo que viene».
+9. **Planes y precios**: Gratis, Pro (recomendado), Club y Club Pro, comparación de precios y llamada a la acción con contacto.
 
 ## Archivos
-- `plantilla.html` + `estilos.css`: el documento. Los textos se editan directamente en el HTML (una `<section class="pagina">` por página).
-  Variables: `{{FECHA}}`, `{{MES}}`, `{{VERSION}}`; `{{CAB}}` y `{{PIE}}` insertan cabecera y pie con numeración.
-- `capturas.mjs`: saca las capturas de la app con Playwright (móvil 390x844 @2x, tema oscuro, usuario demo; y ordenador 1440x900, tableta 1180x820 y móvil horizontal 844x390 @2x para «En cualquier pantalla») en `capturas/`.
-- `generar.mjs`: capturas + variables + PDF.
+- `plantilla.html` + `estilos-corto.css`: el documento (una `<section class="pagina">` por página; iconos como `<symbol>` SVG al principio). Variables: `{{FECHA}}`, `{{MES}}`, `{{VERSION}}`; `{{CAB}}` y `{{PIE}}` insertan cabecera y pie con numeración.
+- `plantilla-completa.html` + `estilos.css`: el dossier largo anterior (28 páginas, con todo el detalle por versión). Ya no se mantiene; queda como archivo. Se puede generar a mano: `node dossier/generar.mjs --sin-capturas --plantilla=plantilla-completa.html --salida=/tmp/completo.pdf`. No se publica.
+- `capturas.mjs`: saca las capturas de la app con Playwright (móvil 390x844 @2, tema oscuro, usuario demo; ordenador, tableta y móvil horizontal) en `capturas/`. Sigue sacando todas, aunque el dossier corto use pocas.
+- `generar.mjs`: compila la app en modo demo, saca las capturas y genera el PDF.
 - `assets/`: logo JaviAI e icono de la app.
 
+## Mantenerlo (no crecer de 9 páginas)
+Al añadir una versión: (1) actualiza la página que corresponda (directo, nivel, compite o comunidad) con una línea o un icono, no con una página nueva; (2) añade la función a «Todo lo que incluye» (página 7) en su apartado; (3) pon la etiqueta `NUEVO` (discreta) solo a lo de la última versión y quítala a lo anterior; (4) ajusta versión/cifras de la portada, comparativa, «Lo que viene» y planes si cambian; (5) si una captura nueva es mejor, cámbiala en su página. Las páginas son de altura fija: si algo no cabe, acorta texto.
+
 ## Requisitos
-Node y Playwright con Chromium disponible (`require('playwright')`). La app debe estar compilada.
+Node y Playwright con Chromium (`require('playwright')`) y las dependencias de la app (`npm ci`).
 
 ## Regenerar
 ```bash
-npm ci && npm run build            # en la raíz de la app (genera dist/)
-node dossier/generar.mjs           # capturas + PDF (arranca "vite preview" en el puerto 4180 y lo para al acabar)
+node dossier/generar.mjs                  # compila la app en modo demo (carpeta temporal), saca capturas y genera el PDF
 node dossier/generar.mjs --sin-capturas   # reutiliza dossier/capturas/ y solo rehace el PDF
 ```
-Opciones: `--app=RUTA` (otra copia compilada de la app; de ahí se lee la versión del `package.json`),
-`--url=http://localhost:4180/` (usar una app que ya esté sirviéndose; si ya hay otro `vite preview` del mismo proyecto, arráncala con `--bypass-lock`).
-
+Las capturas usan un puerto libre aleatorio y el `vite preview` se cierra al acabar. Opciones: `--app=RUTA` (raíz de otra copia de la app; de ahí se lee la versión), `--dist=RUTA` (carpeta ya compilada en modo demo), `--url=URL` (app ya servida), `--plantilla=` y `--salida=`.
 La fecha es la del día de generación y la versión sale del `package.json`.
-El vídeo P2P real necesita red, así que las capturas muestran el marcador del anotador sin emitir.
+El entregable es solo `dossier/Dossier-Palazo.pdf`.
+
+## Celebración de logros y avisos
+`sinAvisos(ctx)` (`portfolio/lib/comun.mjs`) oculta `.toasts` y la celebración de logros (`[data-testid=celebracion-logro]`) en todo el contexto, para que no tapen clics. `capturas.mjs` lo aplica a todo contexto nuevo salvo en `pantallasRetos` (`browser.conCelebracion`), que sí captura la celebración. `pantallasTutorial` no lo usa: la app no muestra el tutorial con una celebración pendiente, así que la cierra con clic.
+
+# Notas de capturas por versión
 
 ## Capturas de grabación y de móvil horizontal (v0.4.0 / v0.6.0)
 Grabar necesita emitir con la cámara, y emitir necesita un servidor PeerJS. Para sacar `grabar-controles`, `grabar-lista` y `pantalla-movil-horizontal-directo`:
@@ -37,7 +53,7 @@ y ejecuta el generador con `PALAZO_URL_EMISION=http://localhost:4182/`. Sin esa 
 El splash tapa la app en el arranque, así que `capturas.mjs` marca `palazo.inicio.visto` en sessionStorage (init script en todos los contextos). Los fotogramas `capturas/inicio-anim-1..5.jpg` salen de `portfolio/videos/animacion-inicio-1080x1920.mp4` con ffmpeg (t = 0.40, 0.62, 0.80, 1.05 y 1.75 s; `scale=540:-1,crop=540:400:0:190`).
 
 ## Todos los formatos (v0.9.0)
-`capturas.mjs` usa `portfolio/lib/formatos.mjs` (selector con la lista desplegada, abierto con 10 sueltos -> parejas equilibradas -> todos contra todos, y consolación en tableta) y saca `cuadro-simetrico.jpg` del torneo demo «Abierto Palazo de Invierno» (1440x900 @2 recortado al cuadro). Las páginas 11 y 12 son nuevas. Las capturas con correo (Papelera) lo sustituyen por «tu correo».
+`capturas.mjs` usa `portfolio/lib/formatos.mjs` (selector con la lista desplegada, abierto con 10 sueltos -> parejas equilibradas -> todos contra todos, y consolación en tableta) y saca `cuadro-simetrico.jpg` del torneo demo «Abierto Palazo de Invierno» (1440x900 @2 recortado al cuadro). (dossier largo) páginas 11 y 12. Las capturas con correo (Papelera) lo sustituyen por «tu correo».
 
 ## Modo demo para capturas
 

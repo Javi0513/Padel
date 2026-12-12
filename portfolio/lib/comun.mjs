@@ -21,6 +21,17 @@ export const SALTAR_INICIO = () => { try { sessionStorage.setItem('palazo.inicio
 export const VERSION_APP = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version
 export const saltarNovedades = (v = VERSION_APP) => `try { localStorage.setItem('palazo.version.vista', ${JSON.stringify(v)}) } catch {}`
 
+// Evita lo que tapa clics en las capturas: los avisos emergentes (.toasts) y la celebración de logros (data-testid=celebracion-logro).
+// Se llama una vez por contexto (antes de navegar) y vale para cualquier página que se abra en él; la celebración sigue en el DOM pero
+// no recibe clics ni se ve. No usarlo donde se quiere capturar la celebración (pantallasRetos).
+export const CSS_SIN_AVISOS = '.toasts,[data-testid=celebracion-logro]{display:none!important;pointer-events:none!important}'
+export async function sinAvisos(ctx) {
+  await ctx.addInitScript((css) => {
+    const poner = () => { const e = document.createElement('style'); e.textContent = css; (document.head || document.documentElement).appendChild(e) }
+    if (document.head) poner(); else document.addEventListener('DOMContentLoaded', poner)
+  }, CSS_SIN_AVISOS)
+}
+
 export const lanzar = () => chromium.launch({ args: ARGS_NAVEGADOR })
 
 // Responde a https://javi0513.github.io/Padel/** con la copia local, para que la URL que se ve sea la de producción.
@@ -87,6 +98,7 @@ export async function entrarDemo(p, base) {
 export async function tarjetaNovedades(browser, base, { viewport = { width: 390, height: 844 }, dsf = 2, vista = '0.9.1' } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: dsf, colorScheme: 'dark', serviceWorkers: 'block', hasTouch: true })
   await ctx.addInitScript(SALTAR_INICIO)
+  await sinAvisos(ctx)
   await ctx.addInitScript(`try { localStorage.setItem('palazo.version.vista', ${JSON.stringify(vista)}) } catch {}`)
   const p = await ctx.newPage()
   await p.goto(base + '#/')
@@ -99,6 +111,7 @@ export async function tarjetaNovedades(browser, base, { viewport = { width: 390,
 export async function registroUbicacion(browser, base, { viewport = { width: 390, height: 844 }, dsf = 2, geo = { latitude: 40.4168, longitude: -3.7038 } } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: dsf, colorScheme: 'dark', serviceWorkers: 'block', hasTouch: true, geolocation: geo, permissions: ['geolocation'] })
   await ctx.addInitScript(SALTAR_INICIO)
+  await sinAvisos(ctx)
   await ctx.addInitScript(saltarNovedades())
   const p = await ctx.newPage()
   await p.goto(base + '#/registro'); await p.waitForSelector('#nombre'); await p.waitForTimeout(800)
@@ -124,6 +137,7 @@ export async function registroUbicacion(browser, base, { viewport = { width: 390
 export async function pantallasConfirmacion(browser, base, guardar, { viewport = { width: 390, height: 844 }, dsf = 2 } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: dsf, colorScheme: 'dark', serviceWorkers: 'block', hasTouch: true })
   await ctx.addInitScript(SALTAR_INICIO)
+  await sinAvisos(ctx)
   await ctx.addInitScript(saltarNovedades())
   const p = await ctx.newPage()
   await entrarDemo(p, base)
@@ -155,6 +169,7 @@ export async function pantallasConfirmacion(browser, base, guardar, { viewport =
 export async function pantallasHistoria(browser, base, guardar, guardarDescarga, { viewport = { width: 390, height: 844 }, dsf = 2 } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: dsf, colorScheme: 'dark', serviceWorkers: 'block', hasTouch: true, acceptDownloads: true })
   await ctx.addInitScript(SALTAR_INICIO)
+  await sinAvisos(ctx)
   await ctx.addInitScript(saltarNovedades())
   const p = await ctx.newPage()
   await entrarDemo(p, base)
@@ -200,6 +215,7 @@ export async function textoProduccion(p) {
 export async function pantallasChat(browser, base, guardar, { viewport = { width: 390, height: 844 }, dsf = 2 } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: dsf, colorScheme: 'dark', serviceWorkers: 'block', hasTouch: true })
   await ctx.addInitScript(SALTAR_INICIO); await ctx.addInitScript(saltarNovedades())
+  await sinAvisos(ctx)
   const p = await ctx.newPage(); await entrarDemo(p, base)
   await p.goto(base + '#/chat/p/o6'); await p.locator('.chat-burbuja').first().waitFor({ timeout: 8000 }); await p.waitForTimeout(600)
   await guardar('partido', p)
@@ -215,6 +231,7 @@ export async function pantallasAvisos(browser, base, guardar, { viewport = { wid
   const abrir = async (extra = {}) => {
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: dsf, colorScheme: 'dark', serviceWorkers: 'block', hasTouch: true, ...extra })
     await ctx.addInitScript(SALTAR_INICIO); await ctx.addInitScript(saltarNovedades())
+    await sinAvisos(ctx)
     const p = await ctx.newPage(); await entrarDemo(p, base)
     return { ctx, p }
   }
@@ -240,6 +257,7 @@ export async function pantallasAvisos(browser, base, guardar, { viewport = { wid
 export async function pantallasSocial(browser, base, guardar, { viewport = { width: 390, height: 844 }, dsf = 2 } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: dsf, colorScheme: 'dark', serviceWorkers: 'block', hasTouch: true })
   await ctx.addInitScript(SALTAR_INICIO); await ctx.addInitScript(saltarNovedades())
+  await sinAvisos(ctx)
   await servirReal(ctx, base) // el enlace de Mi QR muestra la dirección de producción
   base = REAL
   const p = await ctx.newPage(); await entrarDemo(p, base)
@@ -318,6 +336,7 @@ export async function pantallasClubes(browser, base, guardar, { viewport = { wid
   const ctx = await nav.newContext({ viewport, deviceScaleFactor: dsf, colorScheme: 'dark', locale: 'es-ES', timezoneId: 'Europe/Madrid', serviceWorkers: 'block', hasTouch: true,
     geolocation: { latitude: 40.46, longitude: -3.68 }, permissions: ['geolocation'] })
   await ctx.addInitScript(SALTAR_INICIO); await ctx.addInitScript(saltarNovedades())
+  await sinAvisos(ctx)
   await ctx.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '.toasts{display:none!important}'; document.head.appendChild(s) }) })
   const p = await ctx.newPage(); p.setDefaultTimeout(10000)
   const b64 = await p.evaluate(() => {
@@ -371,6 +390,7 @@ export async function pantallasTutorial(browser, base, guardar, { viewport = { w
   const nav = await chromium.launch({ args: [...ARGS_NAVEGADOR, '--lang=es-ES'], env: { ...process.env, LANG: 'es_ES.UTF-8', LANGUAGE: 'es_ES:es', LC_ALL: 'es_ES.UTF-8' } })
   const ctx = await nav.newContext({ viewport, deviceScaleFactor: dsf, colorScheme: 'dark', locale: 'es-ES', timezoneId: 'Europe/Madrid', serviceWorkers: 'block', hasTouch: true, isMobile: true })
   await ctx.addInitScript(SALTAR_INICIO)
+  // Aquí NO se usa sinAvisos: la app no muestra el tutorial mientras hay una celebración pendiente, así que se cierra con cerrar().
   await ctx.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '.toasts{display:none!important}'; document.head.appendChild(s) }) })
   const p = await ctx.newPage(); p.setDefaultTimeout(10000)
   const cerrar = async () => { for (let i = 0; i < 8; i++) { const b = p.locator('[data-testid=celebracion-logro] button'); if (await b.count()) { await b.last().click({ force: true }).catch(() => {}); await p.waitForTimeout(400) } else break } }

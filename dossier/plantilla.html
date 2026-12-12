@@ -1,1041 +1,333 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><title>Dossier de producto - Palazo</title>
-<link rel="stylesheet" href="estilos.css"></head><body>
-<!-- Variables: FECHA, MES y VERSION entre llaves dobles; CAB y PIE (cabecera y pie con numeración) los rellena generar.mjs (cabecera y pie con numeración). -->
-
+<link rel="stylesheet" href="estilos-corto.css"></head><body>
+<!-- Dossier corto (8 páginas). Variables: FECHA, MES y VERSION entre llaves dobles; CAB y PIE los rellena generar.mjs. -->
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-live" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.6 4.6a10.5 10.5 0 0 0 0 14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+<symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v2a3 3 0 0 0 4 2.8M16 6h4v2a3 3 0 0 1-4 2.8M12 13v4M8 20h8M10 17h4"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3.2 3.2 0 0 1 0 6M18 14.5a6 6 0 0 1 3 5.5"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+<symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></symbol>
+<symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v1M14 20h3M20 18v3"/></symbol>
+<symbol id="i-medal" viewBox="0 0 24 24"><circle cx="12" cy="15" r="5"/><path d="M8.5 11 6 3h5l1 4 1-4h5l-2.5 8"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-1h13v15H6a2 2 0 0 0-2 2zM4 19V5M8 8h7"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 12v8h14v-8"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-8"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+<symbol id="i-swords" viewBox="0 0 24 24"><path d="M5 4l9 9M3 6l3 3M14 4l-9 9M19 20l-5-5M17 16l3 3M9 20l5-5M5 19l3-3"/></symbol>
+<symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M4 8c5 2 11 2 16 0M4 16c5-2 11-2 16 0"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></symbol>
+<symbol id="i-store" viewBox="0 0 24 24"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9M10 20v-5h4v5"/></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+</defs></svg>
 <!-- 1. PORTADA -->
 <section class="pagina portada">
   <img class="logo" src="assets/logo-javiai.webp" alt="JaviAI">
-  <div class="bloque">
-    <div class="rotulo">Dossier de producto · Temporada 2026-27</div>
-    <h1>Palazo<br>Tu pádel, en una app</h1>
-    <img class="icono" src="assets/icono-palazo.png" alt="Palazo">
-    <p class="desc">La app para jugadores de pádel: encuentra partido a tu nivel, marca el partido en directo con vídeo, consulta tus estadísticas y organiza torneos y ligas en ocho formatos. Y para que familia y amigos sigan el partido desde casa con un simple enlace.</p>
-    <div class="barra"></div>
-    <p class="linea"><b>Contacto:</b> javiai322026@gmail.com</p>
-    <p class="linea"><b>Disponible en:</b> javi0513.github.io/Padel (iPhone, Android y ordenador)</p>
+  <img class="icono" src="assets/icono-palazo.png" alt="Palazo">
+  <div class="rotulo">Palazo · Dossier de producto · Temporada 2026-27</div>
+  <h1>La app de pádel que <em>lo tiene todo</em></h1>
+  <p class="sub"><b>Juega a tu nivel, retransmite tus partidos y compite</b> en torneos de todo tipo. Sin descargar nada, en móvil, tableta u ordenador.</p>
+  <div class="tel"><img src="capturas/inicio.jpg" alt=""></div>
+  <div class="barra"></div>
+  <div class="cifras">
+    <div class="cifra"><b>8</b><span>formatos de torneo, de la eliminatoria al americano</span></div>
+    <div class="cifra"><b>62</b><span>medallas para presumir de lo que juegas</span></div>
+    <div class="cifra"><b>1.0–7.0</b><span>nivel real, confirmado por tu rival</span></div>
+    <div class="cifra"><b>0 €</b><span>plan gratuito y sin instalar nada</span></div>
   </div>
+  <p class="contacto"><b>Pruébala:</b> javi0513.github.io/Padel &nbsp;·&nbsp; <b>Contacto:</b> javiai322026@gmail.com</p>
   <div class="datos">
-    <div><b>Producto</b><span>javi0513.github.io/Padel</span></div>
     <div><b>Fecha</b><span>{{FECHA}}</span></div>
-    <div><b>Versión de la app</b><span>{{VERSION}} · servidor activo desde el 7 de diciembre de 2026</span></div>
+    <div><b>Versión de la app</b><span>{{VERSION}}</span></div>
+    <div><b>Servidor</b><span>activo desde el 7 de diciembre de 2026</span></div>
     <div><b>Preparado por</b><span>JAVI AI</span></div>
   </div>
 </section>
 
-<!-- 2. QUÉ ES -->
+<!-- 2. EN 30 SEGUNDOS -->
 <section class="pagina">{{CAB}}
   <div class="cont">
-    <div class="seccion">Qué es</div>
-    <h2>Una sola app para todo tu pádel</h2>
-    <p class="entradilla">Palazo sustituye al grupo de WhatsApp, la libreta de resultados y las hojas de cálculo del torneo. Encuentras jugadores y partidos cerca de ti, apuntas el marcador en directo (con vídeo si quieres), ves tus estadísticas y tu nivel (con su fiabilidad), y organizas torneos, ligas y americanos. Todo sin instalar nada: es una app web (PWA) que funciona en móvil, tableta y ordenador, y se adapta a cada pantalla.</p>
-    <div class="cajas">
-      <div class="caja"><b>Para jugadores</b><p>Encuentra partido a tu nivel, con emparejamiento equilibrado y probabilidad de victoria. Tu nivel (1.0–7.0) arranca con un cuestionario de 8 preguntas y se ajusta con cada partido confirmado. Tienes estadísticas, golpes, rankings y ficha pública.</p></div>
-      <div class="caja"><b>Para organizadores de torneos y ligas</b><p>Elige entre ocho formatos de torneo (eliminatoria, liguilla, grupos, abierto con parejas equilibradas, consolación, rey de la pista, americano y mexicano), con cuadro simétrico y clasificaciones que se calculan solas. Abre la inscripción y sigue cuadro, rondas y clasificación en la misma app.</p></div>
-      <div class="caja"><b>Para familias y amigos que siguen el partido</b><p>Reciben un enlace o un QR y ven el marcador (y el vídeo) en directo desde su móvil, sin cuenta y sin instalar nada. Y pueden grabar lo que ven.</p></div>
-      <div class="caja"><b>Para clubes</b><p>Una forma moderna de animar a los socios: partidos abiertos, torneos y ligas con cuadro visual y marcador estilo TV para los partidos importantes.</p></div>
+    <div class="kick"><svg class="ic"><use href="#i-bolt"/></svg>Palazo en 30 segundos</div>
+    <h2>Todo tu pádel, <em>en una sola app</em></h2>
+    <p class="lead">Palazo sustituye al grupo de WhatsApp, la libreta de resultados y la hoja de cálculo del torneo.</p>
+    <div class="antes-ahora">
+      <div class="antes"><small>Antes</small>
+        <ul><li>Organizar partidos por WhatsApp</li><li>Niveles inventados y partidos descompensados</li><li>Torneos y americanos en Excel</li><li>Resultados en una libreta</li><li>La familia sin ver nada del partido</li></ul></div>
+      <div class="ahora"><small>Con Palazo</small>
+        <p><b>Todo en un sitio:</b> encuentras partido a tu nivel, lo retransmites con marcador de televisión, organizas el torneo y presumes de resultados. <b>Sin instalar nada.</b></p></div>
     </div>
-    <div class="fotos c4 corto mini" style="margin-top:2mm;gap:3mm">
-      <figure><img src="capturas/inicio.jpg"><figcaption>Pantalla de Inicio</figcaption></figure>
-      <figure><img src="capturas/jugar-cerca.jpg"><figcaption>Jugar: Cerca de ti</figcaption></figure>
-      <figure><img src="capturas/emitir-marcador.jpg"><figcaption>Directo: marcador</figcaption></figure>
-      <figure><img src="capturas/perfil.jpg"><figcaption>Perfil</figcaption></figure>
+    <h3>Ocho razones para usarla</h3>
+    <div class="tarjetas t2 fuertes">
+      <div class="tar"><div class="ico"><svg class="ic"><use href="#i-live"/></svg></div><b>Directo con marcador de TV</b><p>Familia y amigos lo ven desde un enlace, sin cuenta.</p></div>
+      <div class="tar"><div class="ico"><svg class="ic"><use href="#i-target"/></svg></div><b>Partidos de tu nivel</b><p>Jugadores y partidos abiertos cerca de ti, con pareja equilibrada.</p></div>
+      <div class="tar"><div class="ico"><svg class="ic"><use href="#i-shield"/></svg></div><b>Nivel real, que no se manipula</b><p>Solo cambia cuando el rival confirma el resultado.</p></div>
+      <div class="tar"><div class="ico"><svg class="ic"><use href="#i-trophy"/></svg></div><b>Ocho formatos de torneo</b><p>Cuadro simétrico, abierto, americano, mexicano, ligas…</p></div>
+      <div class="tar"><div class="ico"><svg class="ic"><use href="#i-video"/></svg></div><b>Graba tus mejores puntos</b><p>El partido con marcador incrustado y jugadas de 15 s.</p></div>
+      <div class="tar"><div class="ico"><svg class="ic"><use href="#i-users"/></svg></div><b>Amigos, peñas y chat</b><p>Tu grupo fijo, con ranking, retos y mensajes propios.</p></div>
+      <div class="tar"><div class="ico"><svg class="ic"><use href="#i-medal"/></svg></div><b>Logros y medallas</b><p>24 logros con medallas de bronce, plata y oro.</p></div>
+      <div class="tar"><div class="ico"><svg class="ic"><use href="#i-pin"/></svg></div><b>Clubes con mapa</b><p>Catálogo hecho por la comunidad, con ranking de cada club.</p></div>
     </div>
-    <div class="indice">
-      <div><i>3</i><b>Jugar</b><span>Cerca de ti, partidos abiertos y emparejamiento.</span></div>
-      <div><i>4</i><b>Tu nivel y rankings</b><span>Cuestionario, fiabilidad, amistosos y rankings.</span></div>
-      <div><i>5</i><b>El día de partido</b><span>Marcador, vídeo en directo, QR y golpes.</span></div>
-      <div><i>6-7</i><b>Partido programado</b><span>Enlaces para familia, equipo y anotador.</span></div>
-      <div><i>8-9</i><b>Grabar y analizar</b><span>Vídeo con marcador, jugadas, estadísticas y MVP.</span></div>
-      <div><i>10</i><b>Competición</b><span>Torneos, ligas, cuadro y clasificación.</span></div>
-      <div><i>11-12</i><b>Todos los formatos</b><span>Abierto, cuadro simétrico y consolación.</span></div>
-      <div><i>13</i><b>Americano, mexicano y rey</b><span>Varias pistas, descansos y podio.</span></div>
-      <div><i>14</i><b>En cualquier pantalla</b><span>Móvil, tableta y ordenador; giro de pantalla.</span></div>
-      <div><i>15</i><b>Cuenta y seguridad</b><span>Servidor activo, papelera y animación de inicio.</span></div>
-      <div><i>16</i><b>Ciudad automática y novedades</b><span>Ubicación a ciudad y tarjeta al actualizar.</span></div>
-      <div><i>17</i><b>Resultados confirmados</b><span>Confirma el rival; correos propios.</span></div>
-      <div><i>18-19</i><b>Avisos, Instagram y chat</b><span>Avisos, historia para compartir y chat de partido.</span></div>
-      <div><i>20-21</i><b>Amigos y peñas</b><span>QR, invitar, mensajes, ranking y chat de peña.</span></div>
-      <div><i>22-23</i><b>Retos y logros</b><span>Retar, cara a cara, revancha y medallas.</span></div>
-      <div><i>24-25</i><b>Clubes</b><span>Catálogo, mapa, página del club y avisos.</span></div>
-      <div><i>26</i><b>Tutoriales y guía de uso</b><span>Recorridos guiados y Guía de uso en la app.</span></div>
-      <div><i>27</i><b>Por qué Palazo</b><span>Comparativa con otras apps de pádel.</span></div>
-      <div><i>28</i><b>Lo que viene</b><span>Hoja de ruta, planes y contacto.</span></div>
+    <div class="paraquien">
+      <div><b>Jugadores</b>Partido, nivel y estadísticas.</div>
+      <div><b>Organizadores</b>Torneos sin hojas de cálculo.</div>
+      <div><b>Familia y amigos</b>Ven el partido desde casa.</div>
+      <div><b>Clubes</b>Animar a los socios con torneos y ligas.</div>
     </div>
   </div>{{PIE}}
 </section>
 
-<!-- 3. JUGAR -->
+<!-- 3. DIRECTO -->
 <section class="pagina">{{CAB}}
   <div class="cont">
-    <div class="seccion">Jugar</div>
-    <h2>Encuentra partido a tu nivel</h2>
-    <p class="entradilla">Palazo te enseña quién juega cerca de ti, qué partidos abiertos tienen hueco y cómo formar parejas equilibradas, para que cada partido sea igualado y divertido.</p>
-    <div class="cols">
-      <div>
-        <h3>Cerca de ti</h3>
-        <ul>
-          <li>Jugadores por distancia, nivel o compatibilidad, con filtro de radio (5, 10, 25 o 50 km) y de nivel mínimo y máximo.</li>
-          <li><b>Compatibilidad</b>: un porcentaje que combina nivel, distancia, <b>horarios en común</b> y <b>lado de la pista</b> (drive con revés), con etiquetas «Compañero ideal» y «Rival ideal».</li>
-          <li>Filtra por <b>día y franja</b> de disponibilidad (mañana, mediodía, tarde, noche) e invita con un toque.</li>
-        </ul>
-        <h3>Emparejamiento equilibrado</h3>
-        <ul>
-          <li>Elige cuatro jugadores y pulsa «Sugerir»: Palazo propone las parejas más igualadas, con el nivel medio y la <b>probabilidad de victoria</b> de cada lado.</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Partidos abiertos</h3>
-        <ul>
-          <li>Crea un partido con fecha, club, rango de nivel, <b>duración</b> y <b>precio de la pista</b>: la app calcula lo que paga <b>cada persona</b> (total entre 4).</li>
-          <li>Elige si es <b>amistoso o competitivo</b> y filtra la lista por tipo, fecha, distancia o por los que caben en tu nivel.</li>
-          <li>Si tu nivel cae dentro del rango, «Apuntarme»; si queda fuera, <b>solicitas plaza</b> y el creador acepta o rechaza desde el detalle del partido.</li>
-        </ul>
-      </div>
+    <div class="kick"><svg class="ic"><use href="#i-star"/></svg>Lo más top 1 · Directo</div>
+    <h2>Tu partido, <em>en directo como en la tele</em></h2>
+    <p class="lead">Tu móvil emite el vídeo con un <b>marcador estilo televisión</b>. Quien quieras lo ve desde un enlace: <b>sin cuenta y sin instalar nada</b>.</p>
+    <div class="ancha" style="height:79mm;margin-top:4mm"><img src="capturas/emision-controles-horizontal.jpg" alt=""></div>
+    <div class="cap-ancha">Emitiendo: marcador TV, botones +PUNTO a la altura del pulgar y barra de controles</div>
+    <div class="tarjetas t3" style="margin-top:4mm">
+      <div class="tar neg"><div class="ico"><svg class="ic"><use href="#i-live"/></svg></div><b>Marcador y vídeo en vivo</b><p>Puntuación de pádel real, punto de oro y tie-break, con deshacer y modo detallado de golpes.</p></div>
+      <div class="tar"><div class="ico"><svg class="ic"><use href="#i-link"/></svg></div><b>Enlaces para todos</b><p>Familia, equipo y anotador con QR, sin cuenta. Cada uno ve y hace lo que le toca.</p></div>
+      <div class="tar"><div class="ico"><svg class="ic"><use href="#i-video"/></svg></div><b>Graba lo mejor</b><p>El partido con marcador incrustado y las jugadas de 15 s, también los espectadores.</p></div>
     </div>
-    <div class="fotos c4 corto" style="margin-top:4mm">
-      <figure><img src="capturas/jugar-cerca.jpg"><figcaption>Compatibilidad</figcaption></figure>
-      <figure><img src="capturas/jugar-abiertos.jpg"><figcaption>Partidos abiertos</figcaption></figure>
-      <figure><img src="capturas/abierto-detalle.jpg"><figcaption>Detalle del partido</figcaption></figure>
-      <figure><img src="capturas/abierto-crear.jpg"><figcaption>Crear partido</figcaption></figure>
-    </div>
-    <div class="dest"><b>Para el jugador</b><p>Dejas de organizar partidos por mensajes sueltos: ves quién está libre, cuándo y en qué lado juega, a qué nivel, cuánto cuesta la pista por persona y qué pareja hace el partido más igualado.</p></div>
-  </div>{{PIE}}
-</section>
-
-<!-- 4. TU NIVEL Y RANKINGS -->
-<section class="pagina">{{CAB}}
-  <div class="cont">
-    <div class="seccion">Tu nivel</div>
-    <h2>Nivel fiable y rankings</h2>
-    <p class="entradilla">Tu nivel (de 1.0 a 7.0) empieza con un cuestionario y se afina con tus partidos competitivos. La app te dice cuánto puede fiarse de ese nivel y te coloca en los rankings de tu ciudad y tu club.</p>
-    <div class="cols">
-      <div>
-        <h3>Cuestionario de nivel</h3>
-        <ul>
-          <li><b>8 preguntas</b>, una por pantalla, al registrarte: años y frecuencia de juego, competición, bandeja y víbora, salida de pared, red, torneos y otros deportes de raqueta.</li>
-          <li>Te da un nivel inicial con su <b>rango</b> (de Iniciación a Competición) y puedes cambiar tus respuestas antes de crear la cuenta.</li>
-          <li>Puedes <b>rehacerlo</b> desde el Perfil mientras tengas menos de 5 partidos competitivos.</li>
-        </ul>
-        <h3>Fiabilidad del nivel</h3>
-        <ul>
-          <li>Indicador de 0 a 100 % (Baja, Media o Alta) en tu perfil y en tu ficha pública, con la ayuda «¿Cómo funciona el nivel?».</li>
-          <li>Sube con tus partidos competitivos y, un poco, con la variedad de rivales.</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Amistoso o competitivo</h3>
-        <ul>
-          <li>Solo los partidos <b>competitivos</b> cambian tu nivel y tu fiabilidad; los amistosos no.</li>
-          <li>Con fiabilidad baja tu nivel se mueve más tras cada partido; con fiabilidad alta se mueve poco y con más precisión (sistema Elo).</li>
-        </ul>
-        <h3>Rankings por nivel</h3>
-        <ul>
-          <li>Ranking <b>global</b>, por <b>ciudad</b> y por <b>club</b> (donde has jugado al menos 2 partidos).</li>
-          <li>Te dice tu puesto y cuántos puntos de nivel te faltan para subir uno.</li>
-          <li>Se entra con una fiabilidad del 30 %; el resto aparece como «sin clasificar».</li>
-        </ul>
-      </div>
-    </div>
-    <div class="fotos c4 corto" style="margin-top:4mm">
-      <figure><img src="capturas/registro-cuestionario.jpg"><figcaption>Cuestionario de nivel</figcaption></figure>
-      <figure><img src="capturas/registro-nivel.jpg"><figcaption>Tu nivel inicial</figcaption></figure>
-      <figure><img src="capturas/perfil.jpg"><figcaption>Fiabilidad del nivel</figcaption></figure>
-      <figure><img src="capturas/ranking.jpg"><figcaption>Ranking por ciudad</figcaption></figure>
-    </div>
-    <div class="dest"><b>Para el jugador</b><p>Empiezas con un nivel razonable desde el primer día, ves cuánto puedes fiarte de él y compites en los rankings de tu ciudad y tu club sin que un amistoso te lo desordene.</p></div>
-  </div>{{PIE}}
-</section>
-
-<!-- 4. EL DÍA DE PARTIDO -->
-<section class="pagina">{{CAB}}
-  <div class="cont">
-    <div class="seccion">El día de partido</div>
-    <h2>Partido en directo con vídeo</h2>
-    <p class="entradilla">Apunta el partido con dos toques por punto y deja que familia y amigos lo vean desde casa, con el vídeo de tu móvil y un marcador estilo televisión.</p>
-    <div class="cols">
-      <div>
-        <h3>Marcador completo</h3>
-        <ul>
-          <li>Puntuación de pádel real: 15-30-40, ventaja o <b>punto de oro</b> (a elegir), juegos, sets y <b>tie-break</b>.</li>
-          <li>Botón <b>Deshacer</b> para corregir el último punto sin liarla.</li>
-          <li>Registro de todos los puntos del partido, uno a uno.</li>
-          <li><b>Amistoso o competitivo</b>: eliges el tipo al empezar; un amistoso no cambia el nivel de nadie.</li>
-        </ul>
-        <h3>Modo detallado de golpes</h3>
-        <ul>
-          <li>Al sumar un punto, anota en dos toques quién lo gana o lo falla y con qué golpe (remate, bandeja, víbora, volea, globo, dejada, salida de pared, fondo, saque).</li>
-          <li>Se activa en <b>Ajustes</b>. Si no te da tiempo, «Saltar (sin detalle)» y sigues.</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Emisión con cámara</h3>
-        <ul>
-          <li>Con «Empezar a emitir», tu móvil envía el vídeo de la cámara (y el sonido, si quieres) con el <b>marcador TV superpuesto</b>.</li>
-          <li><b>Controles flotantes</b> sobre el vídeo: +PUNTO grandes en las esquinas y una barra de iconos (deshacer, grabar, jugada, enlaces, ajustes, terminar). Ver página siguiente.</li>
-          <li>Directo entre móviles, sin servidor de vídeo: funciona mejor con buena conexión y pocos espectadores.</li>
-          <li><b>Grabar el partido completo</b> en tu móvil, con el marcador incrustado o sin él, y guardarlo o compartirlo al terminar (ver página siguiente).</li>
-        </ul>
-        <h3>Enlace y QR</h3>
-        <ul>
-          <li>Compartes un enlace o un código QR y quien lo abra ve el partido al momento.</li>
-          <li><b>Espectadores sin cuenta</b>: no hay que registrarse ni instalar nada, y ves cuántos te están mirando.</li>
-        </ul>
-      </div>
-    </div>
-    <div class="fotos c4 corto" style="margin-top:4mm">
-      <figure><img src="capturas/emitir-config.jpg"><figcaption>Configurar el partido</figcaption></figure>
-      <figure><img src="capturas/emitir-marcador.jpg"><figcaption>Marcador y emisión</figcaption></figure>
-      <figure><img src="capturas/hoja-golpes.jpg"><figcaption>Hoja de golpes</figcaption></figure>
-      <figure><img src="capturas/ver-directo.jpg"><figcaption>Ver el directo (simulado)</figcaption></figure>
+    <div class="tels" style="grid-template-columns:repeat(4,1fr);margin-top:4mm;gap:5mm">
+      <figure><div class="m" style="height:80mm"><img src="capturas/programar-enlaces.jpg" alt=""></div><figcaption>Programa y reparte los enlaces</figcaption></figure>
+      <figure><div class="m" style="height:80mm"><img src="capturas/equipo-estadisticas.jpg" alt=""></div><figcaption>El equipo ve estadísticas en vivo</figcaption></figure>
+      <figure><div class="m" style="height:80mm"><img src="capturas/anotador-mando.jpg" alt=""></div><figcaption>Otro móvil anota a distancia</figcaption></figure>
+      <figure><div class="m" style="height:80mm"><img src="capturas/grabar-lista.jpg" alt=""></div><figcaption>Tus jugadas, guardadas</figcaption></figure>
     </div>
   </div>{{PIE}}
 </section>
 
-<!-- 5a. PARTIDO PROGRAMADO -->
+<!-- 4. NIVEL -->
 <section class="pagina">{{CAB}}
   <div class="cont">
-    <div class="seccion">El día de partido</div>
-    <h2>Partido programado: familia, equipo y anotador</h2>
-    <p class="entradilla">Programa el partido antes de jugar y envía tres enlaces con su código QR. Quien los recibe entra al momento, sin cuenta y sin instalar ninguna app. Cada enlace da un papel distinto.</p>
-    <div class="roles">
-      <div class="rol"><small>Enlace 1</small><b>Familia</b>
-        <ul><li>Ve el vídeo y el marcador en directo.</li><li>Puede grabar lo que ve.</li><li><b>No da ningún control</b> sobre el partido.</li></ul></div>
-      <div class="rol"><small>Enlace 2 · clave secreta</small><b>Equipo</b>
-        <ul><li>Todo lo de familia.</li><li>Registro de puntos y <b>estadísticas en vivo</b>: puntos por pareja, rachas y golpes.</li><li>Guarda jugadas.</li></ul></div>
-      <div class="rol neg"><small>Enlace 3 · clave secreta</small><b>Anotador</b>
-        <ul><li><b>Control total</b>: anota (también en modo detallado), deshace y termina.</li><li>Inicia la emisión con su cámara, graba y guarda jugadas.</li></ul></div>
+    <div class="kick"><svg class="ic"><use href="#i-star"/></svg>Lo más top 2 · Juega a tu nivel</div>
+    <h2>Partidos igualados, <em>nivel que no se inventa</em></h2>
+    <p class="lead">Palazo te enseña quién juega cerca, qué partidos abiertos tienen hueco y qué parejas hacen el partido más <b>igualado y divertido</b>.</p>
+    <div class="tels" style="grid-template-columns:repeat(4,1fr);margin-top:4mm;gap:4mm">
+      <figure><div class="m" style="height:104mm"><img src="capturas/jugar-cerca.jpg" alt=""></div><figcaption>Jugadores cerca, con compatibilidad</figcaption></figure>
+      <figure><div class="m" style="height:104mm"><img src="capturas/jugar-abiertos.jpg" alt=""></div><figcaption>Partidos abiertos</figcaption></figure>
+      <figure><div class="m" style="height:104mm"><img src="capturas/clubes-mapa.jpg" alt=""></div><figcaption>Clubes en el mapa</figcaption></figure>
+      <figure><div class="m" style="height:104mm"><img src="capturas/ranking.jpg" alt=""></div><figcaption>Ranking por nivel</figcaption></figure>
     </div>
-    <div class="fotos c3 rolfotos">
-      <figure><img src="capturas/programar-enlaces.jpg"><figcaption>Programar: la hoja con los tres enlaces y QR</figcaption></figure>
-      <figure><img src="capturas/equipo-estadisticas.jpg"><figcaption>Equipo: estadísticas en vivo y registro</figcaption></figure>
-      <figure><img src="capturas/anotador-mando.jpg"><figcaption>Anotador a distancia, en modo mando</figcaption></figure>
+    <div class="tarjetas t3" style="margin-top:5mm">
+      <div class="tar"><div class="ico"><svg class="ic"><use href="#i-target"/></svg></div><b>Partidos de tu nivel, cerca</b><p>Compatibilidad por nivel, distancia, horarios y lado de la pista. Pareja equilibrada con probabilidad de victoria y precio por persona.</p></div>
+      <div class="tar neg"><div class="ico"><svg class="ic"><use href="#i-shield"/></svg></div><b>Nivel real, confirmado</b><p>Arrancas con un cuestionario de 8 preguntas. El nivel solo cambia cuando el rival confirma el resultado: nadie sube con un marcador dudoso.</p></div>
+      <div class="tar"><div class="ico"><svg class="ic"><use href="#i-pin"/></svg></div><b>Clubes y rankings</b><p>Catálogo de clubes con mapa y página propia. Ranking global, de tu ciudad y de tu club.</p></div>
     </div>
-    <div class="dest"><b>Para quien organiza</b><p>Creas el partido una vez, mandas los enlaces por mensaje o enseñas el QR, y cada persona ve y hace justo lo que le toca. Las claves van dentro del enlace: el de familia se puede compartir sin riesgo, el de equipo y el de anotador solo con quien deba usarlos.</p></div>
+    <h3>Cómo se mueve tu nivel</h3>
+    <div class="pasos" style="grid-template-columns:repeat(4,1fr)">
+      <div class="paso"><i>1</i><div><b>Cuestionario</b><span>8 preguntas al registrarte.</span></div></div>
+      <div class="paso"><i>2</i><div><b>Juegas</b><span>Solo los partidos competitivos cuentan.</span></div></div>
+      <div class="paso"><i>3</i><div><b>El rival confirma</b><span>O se confirma solo a las 72 h.</span></div></div>
+      <div class="paso"><i>4</i><div><b>Sube tu nivel</b><span>Con su fiabilidad de 0 a 100 %.</span></div></div>
+    </div>
+    <div class="banda" style="margin-top:auto"><b>Resultado:</b> empiezas con un nivel razonable desde el primer día y compites en los rankings sin que un amistoso te lo desordene.</div>
   </div>{{PIE}}
 </section>
 
-<!-- 5b. DOS MÓVILES Y CONTROLES FLOTANTES -->
+<!-- 5. COMPITE -->
 <section class="pagina">{{CAB}}
   <div class="cont">
-    <div class="seccion">El día de partido</div>
-    <h2>Dos móviles y controles flotantes</h2>
-    <p class="entradilla">Uno emite, por ejemplo desde un trípode, y otra persona anota y lo maneja a distancia. Durante la emisión, los controles flotan sobre el vídeo y casi no lo tapan.</p>
-    <div class="pantallas">
-      <figure class="grande"><img src="capturas/emision-controles-horizontal.jpg"><figcaption>Móvil en horizontal emitiendo: +PUNTO grandes en las esquinas y barra de iconos arriba (deshacer, grabar, jugada, enlaces, ajustes, terminar, ocultar)</figcaption></figure>
+    <div class="kick"><svg class="ic"><use href="#i-star"/></svg>Lo más top 3 · Compite</div>
+    <h2>Torneos de todo tipo, <em>retos y medallas</em></h2>
+    <p class="lead">Eliges el formato y Palazo monta el resto: <b>inscripciones, parejas, calendario, cuadro y clasificación</b>.</p>
+    <div class="formatos" style="margin-top:4mm">
+      <div class="fmt"><svg class="ic"><use href="#i-trophy"/></svg><b>Eliminatoria</b><span>Cuadro tipo Champions con cabezas de serie y byes.</span></div>
+      <div class="fmt"><svg class="ic"><use href="#i-grid"/></svg><b>Abierto</b><span>Sin categorías: parejas equilibradas y cuadro final.</span></div>
+      <div class="fmt"><svg class="ic"><use href="#i-users"/></svg><b>Grupos + cuadro</b><span>Grupos equilibrados y final con los mejores.</span></div>
+      <div class="fmt"><svg class="ic"><use href="#i-shield"/></svg><b>Consolación</b><span>Segundo cuadro para quien pierde el primero.</span></div>
+      <div class="fmt"><svg class="ic"><use href="#i-cal"/></svg><b>Liguilla</b><span>Todos contra todos, con clasificación.</span></div>
+      <div class="fmt"><svg class="ic"><use href="#i-bolt"/></svg><b>Rey de la pista</b><span>Las ganadoras suben de pista.</span></div>
+      <div class="fmt soc"><svg class="ic"><use href="#i-ball"/></svg><b>Americano</b><span>Parejas rotativas; cada uno suma sus puntos.</span></div>
+      <div class="fmt soc"><svg class="ic"><use href="#i-ball"/></svg><b>Mexicano</b><span>Se empareja por clasificación en cada ronda.</span></div>
     </div>
-    <div class="cols">
-      <div>
-        <h3>Anotador a distancia</h3>
-        <ul>
-          <li><b>Dos móviles</b>: uno emite y el anotador, con su enlace, lo maneja. Sus puntos y sus órdenes de grabar, pausar o guardar jugada llegan al móvil que emite.</li>
-          <li>Si <b>nadie está emitiendo</b>, el anotador puede emitir con su propia cámara o anotar sin vídeo.</li>
-          <li>Si el emisor se desconecta, el anotador puede <b>tomar la emisión</b> en su móvil.</li>
-        </ul>
-        <h3>Al terminar</h3>
-        <ul>
-          <li>El resultado llega a <b>todos</b> los conectados.</li>
-          <li>Si el organizador no estaba conectado, el anotador se lo <b>envía con un enlace</b> y se registra en su app.</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Controles flotantes</h3>
-        <ul>
-          <li><b>+PUNTO grandes</b> en las esquinas inferiores, a la altura del pulgar.</li>
-          <li><b>Barra de iconos</b>: deshacer, grabar (con REC y tiempo), jugada, enlaces y QR, ajustes y terminar.</li>
-          <li><b>«Ocultar controles»</b> deja solo el marcador y un botón para recuperarlos.</li>
-          <li>En horizontal <b>tapan menos del 20 % del vídeo</b>.</li>
-          <li>La <b>navegación se oculta</b> mientras emites, para no tocarla sin querer.</li>
-        </ul>
-      </div>
+    <div class="ancha" style="height:80mm;margin-top:4mm"><img src="capturas/cuadro-simetrico.jpg" alt="" style="height:auto;object-fit:initial;margin-top:-4.5mm"></div>
+    <div class="cap-ancha">El cuadro simétrico: el ganador avanza solo hasta el trofeo</div>
+    <div class="tels" style="grid-template-columns:repeat(4,1fr);margin-top:4mm;gap:4mm">
+      <figure><div class="m" style="height:72mm"><img src="capturas/americano-clasificacion.jpg" alt=""></div><figcaption>Americano en vivo</figcaption></figure>
+      <figure><div class="m" style="height:72mm"><img src="capturas/retos-lista-retos.jpg" alt=""></div><figcaption>Retos entre amigos</figcaption></figure>
+      <figure><div class="m" style="height:72mm"><img src="capturas/retos-logros.jpg" alt=""></div><figcaption>Logros y medallas</figcaption></figure>
+      <figure><div class="m" style="height:72mm"><img src="capturas/retos-cara-a-cara.jpg" alt=""></div><figcaption>Cara a cara y revancha</figcaption></figure>
     </div>
-    <div class="fotos c4 corto mini" style="margin-top:2mm;gap:3mm">
-      <figure><img src="capturas/emitir-marcador.jpg"><figcaption>Antes de emitir</figcaption></figure>
-      <figure><img src="capturas/grabar-controles.jpg"><figcaption>Grabando, en vertical</figcaption></figure>
-      <figure><img src="capturas/grabar-lista.jpg"><figcaption>Grabación lista para guardar</figcaption></figure>
-      <figure><img src="capturas/anotador-mando.jpg"><figcaption>Anotador en modo mando</figcaption></figure>
+    <div class="tarjetas t3" style="margin-top:4mm">
+      <div class="tar"><b>Ligas</b><p>Clasificación, calendario de jornadas y ficha del rival.</p></div>
+      <div class="tar"><b>Retos entre amigos</b><p>Aceptan, proponen otra hora y piden revancha en un toque.</p></div>
+      <div class="tar"><b>Logros y medallas</b><p>24 logros con 62 medallas de bronce, plata y oro.</p></div>
     </div>
   </div>{{PIE}}
 </section>
 
-<!-- 5c. GRABAR EL PARTIDO -->
+<!-- 6. COMUNIDAD -->
 <section class="pagina">{{CAB}}
   <div class="cont">
-    <div class="seccion">El día de partido</div>
-    <h2>Graba el partido y tus mejores jugadas</h2>
-    <p class="entradilla">Además de emitirlo, puedes quedarte con el vídeo: el partido entero con el marcador estilo TV, o solo las jugadas que quieras recordar. Se guarda en tu dispositivo.</p>
-    <div class="cols">
-      <div>
-        <h3>Partido completo con marcador</h3>
-        <ul>
-          <li>Pulsa <b>Grabar</b> durante la emisión: el vídeo sale con el <b>marcador incrustado</b> y se actualiza punto a punto. Si lo prefieres, activa <b>«Sin marcador»</b> para grabar solo el vídeo.</li>
-          <li><b>Pausa, reanuda o para</b> desde la barra de iconos, con REC y el contador de tiempo, y usa <b>«Guardar lo grabado hasta ahora»</b> (en Ajustes) sin parar.</li>
-          <li>Al terminar el partido, la app te <b>ofrece guardar el vídeo</b> para que no se pierda.</li>
-        </ul>
-        <h3>Compartir o descargar</h3>
-        <ul>
-          <li>El vídeo se guarda en tu dispositivo (mp4 o webm según el navegador) y puedes <b>compartirlo</b> o <b>descargarlo</b>.</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Guardar jugada (últimos 15 s)</h3>
-        <ul>
-          <li>Activa <b>«Jugadas de 15 s»</b> en Ajustes y la app mantiene en memoria los últimos segundos.</li>
-          <li>Tras un puntazo, pulsa <b>«Jugada»</b> en la barra: se guarda un clip con los <b>últimos 15 s</b> (el archivo puede durar hasta 30 s), sin parar la grabación.</li>
-        </ul>
-        <h3>Los espectadores también graban</h3>
-        <ul>
-          <li>Quien ve el directo desde el enlace (familia o equipo) puede <b>grabar lo que ve</b>, con el marcador o sin él, y guardar sus propias jugadas de 15 s.</li>
-          <li>El <b>anotador a distancia</b> también puede ordenar grabar, pausar y parar en el móvil que emite.</li>
-          <li>Todo ocurre en el móvil de cada uno: no hace falta servidor de vídeo.</li>
-        </ul>
-      </div>
+    <div class="kick"><svg class="ic"><use href="#i-users"/></svg>Comunidad</div>
+    <h2>Tu gente de pádel, <em>sin salir de la app</em></h2>
+    <p class="lead">Amigos, peñas, chats, avisos e historias para Instagram: <b>adiós al grupo de WhatsApp</b> para organizarte.</p>
+    <div class="tels" style="grid-template-columns:repeat(4,1fr);margin-top:4mm;gap:4mm">
+      <figure><div class="m" style="height:100mm"><img src="capturas/social-mi-qr.jpg" alt=""></div><figcaption>Añade amigos con QR</figcaption></figure>
+      <figure><div class="m" style="height:100mm"><img src="capturas/social-pena.jpg" alt=""></div><figcaption>Tu peña, con ranking</figcaption></figure>
+      <figure><div class="m" style="height:100mm"><img src="capturas/chat-partido.jpg" alt=""></div><figcaption>Chat del partido</figcaption></figure>
+      <figure><div class="m" style="height:100mm"><img src="capturas/tutorial-guia.jpg" alt=""></div><figcaption>Guía de uso integrada</figcaption></figure>
     </div>
-    <div class="fotos c4 corto" style="margin-top:4mm">
-      <figure><img src="capturas/grabar-controles.jpg"><figcaption>Grabando</figcaption></figure>
-      <figure><img src="capturas/grabar-lista.jpg"><figcaption>Grabación lista</figcaption></figure>
-      <figure><img src="capturas/emitir-marcador.jpg"><figcaption>Marcador del partido</figcaption></figure>
-      <figure><img src="capturas/ver-directo.jpg"><figcaption>Lo que ve el espectador</figcaption></figure>
+    <div class="tarjetas t3" style="margin-top:5mm">
+      <div class="tar"><div class="ico"><svg class="ic"><use href="#i-qr"/></svg></div><b>Amigos con QR</b><p>Solicitudes, invitaciones a partidos y mensajes directos.</p></div>
+      <div class="tar"><div class="ico"><svg class="ic"><use href="#i-users"/></svg></div><b>Peñas</b><p>Tu grupo fijo con ranking interno, partidos privados y chat propio.</p></div>
+      <div class="tar"><div class="ico"><svg class="ic"><use href="#i-chat"/></svg></div><b>Chat de partido y torneo</b><p>Respuestas rápidas: «Llevo bolas», «Llego 5 min tarde».</p></div>
+      <div class="tar"><div class="ico"><svg class="ic"><use href="#i-chat"/></svg></div><b>Mensajes</b><p>Conversaciones 1 a 1 con tus amigos dentro de Palazo.</p></div>
+      <div class="tar"><div class="ico"><svg class="ic"><use href="#i-bell"/></svg></div><b>Avisos en el móvil</b><p>Confirmaciones, partidos, torneos, mensajes y retos; tú eliges cuáles.</p></div>
+      <div class="tar"><div class="ico"><svg class="ic"><use href="#i-share"/></svg></div><b>Historias para Instagram</b><p>Imagen 1080×1920 de tu partido, torneo o logro, lista para compartir.</p></div>
     </div>
-    <div class="dest"><b>Para el jugador</b><p>Te llevas el partido grabado con el marcador puesto y las jugadas que quieras presumir, sin editar nada y sin que el vídeo pase por ningún servidor.</p></div>
-  </div>{{PIE}}
-</section>
-
-<!-- 5. ANÁLISIS -->
-<section class="pagina">{{CAB}}
-  <div class="cont">
-    <div class="seccion">Análisis</div>
-    <h2>Estadísticas, resumen y MVP</h2>
-    <p class="entradilla">Cada partido termina con un resumen claro: quién ha ganado, cómo ha cambiado tu nivel, qué golpe te ha dado más puntos y quién ha sido el MVP.</p>
-    <div class="cols">
-      <div>
-        <h3>Estadísticas por jugador y globales</h3>
-        <ul>
-          <li>Partidos, victorias, % de victorias, racha actual y mejor racha, sets y juegos, MVP.</li>
-          <li>Compañero habitual, mejor compañero y rival más frecuente; evolución de tu nivel en una gráfica.</li>
-          <li>Estadísticas globales de la comunidad: distribución de niveles y rankings por nivel, ciudad y club.</li>
-        </ul>
-        <h3>Golpes</h3>
-        <ul>
-          <li>Ganadores y errores por jugador y <b>golpe estrella</b>, a partir del modo detallado.</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Resumen del partido</h3>
-        <ul>
-          <li>Resultado por sets, cambio de nivel de cada jugador y registro de puntos. En un amistoso, la app avisa de que el nivel no cambia.</li>
-          <li><b>Voto MVP</b>: los jugadores eligen al mejor del partido</li>
-        </ul>
-        <h3>Imagen para compartir</h3>
-        <ul>
-          <li>La app genera una imagen con el resultado, lista para enviar por WhatsApp o redes con «Compartir» o «Descargar».</li>
-        </ul>
-      </div>
-    </div>
-    <div class="fotos c4 corto" style="margin-top:4mm">
-      <figure><img src="capturas/resumen.jpg"><figcaption>Resumen del partido</figcaption></figure>
-      <figure><img src="capturas/compartir.png" class="contener"><figcaption>Imagen para compartir</figcaption></figure>
-      <figure><img src="capturas/estadisticas-globales.jpg"><figcaption>Estadísticas globales</figcaption></figure>
-      <figure><img src="capturas/ficha-jugador.jpg"><figcaption>Ficha del jugador</figcaption></figure>
-    </div>
-    <div class="dest"><b>Para el jugador</b><p>Ves en qué mejoras partido a partido, presumes de tu MVP y compartes el resultado con una imagen cuidada en un toque.</p></div>
-  </div>{{PIE}}
-</section>
-
-<!-- 6. COMPETICIÓN -->
-<section class="pagina">{{CAB}}
-  <div class="cont">
-    <div class="seccion">Competición</div>
-    <h2>Torneos y ligas</h2>
-    <p class="entradilla">Organiza una competición entre amigos o en tu club sin hojas de cálculo: inscripciones, cuadro, resultados y clasificación se actualizan solos.</p>
-    <div class="cols">
-      <div>
-        <h3>Torneos</h3>
-        <ul>
-          <li><b>Ocho formatos</b> en un solo selector, por parejas fijas o sociales (páginas 11 y 12).</li>
-          <li><b>Eliminatoria</b> con cabezas de serie y byes cuando faltan parejas, o <b>liguilla</b> todos contra todos.</li>
-          <li>Inscripción con pareja o como jugador <b>suelto</b>: Palazo forma las parejas por nivel al cerrar la inscripción.</li>
-          <li><b>Cuadro visual simétrico</b>: introduces el resultado de cada cruce y el ganador avanza solo hasta el trofeo.</li>
-          <li><b>Americano, Mexicano y Rey de la pista</b> para jugar muchos a la vez (página 13).</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Ligas</h3>
-        <ul>
-          <li><b>Clasificación</b> con puntos, partidos ganados y perdidos, sets y juegos.</li>
-          <li>Calendario de <b>jornadas</b>, con tus próximos partidos y resultados.</li>
-          <li><b>Ficha del rival</b> con su nivel y su <b>racha</b> reciente, para saber a quién te enfrentas.</li>
-        </ul>
-      </div>
-    </div>
-    <div class="fotos c3">
-      <figure><img src="capturas/torneos-lista.jpg"><figcaption>Lista de torneos</figcaption></figure>
-      <figure><img src="capturas/torneo-cuadro.jpg"><figcaption>Cuadro de eliminatoria en el móvil</figcaption></figure>
-      <figure><img src="capturas/liga.jpg"><figcaption>Liga: clasificación</figcaption></figure>
-    </div>
-    <div class="dest"><b>Para el organizador</b><p>Creas el torneo en un minuto, los jugadores se apuntan solos y el cuadro se rellena según avanzan los resultados.</p></div>
-  </div>{{PIE}}
-</section>
-
-<!-- 6a. TODOS LOS FORMATOS -->
-<section class="pagina">{{CAB}}
-  <div class="cont">
-    <div class="seccion">Competición</div>
-    <h2>Todos los formatos de torneo</h2>
-    <p class="entradilla">Un solo selector con los ocho formatos: por parejas fijas y sociales. Eliges el formato al crear el torneo y Palazo monta el resto: inscripciones, parejas, calendario, cuadro y clasificación.</p>
-    <div class="formatos">
-      <div class="fmt"><small>Parejas fijas</small><b>Eliminatoria</b><span>Cuadro con cabezas de serie y byes si faltan parejas.</span></div>
-      <div class="fmt"><small>Parejas fijas</small><b>Liguilla</b><span>Todos contra todos, con clasificación.</span></div>
-      <div class="fmt"><small>Parejas fijas</small><b>Grupos + cuadro final</b><span>Grupos equilibrados y cuadro con los mejores de cada uno.</span></div>
-      <div class="fmt dest4"><small>Parejas fijas</small><b>Abierto</b><span>Sin categorías, con parejas equilibradas.</span></div>
-      <div class="fmt"><small>Parejas fijas</small><b>Eliminatoria con consolación</b><span>Segundo cuadro para quien pierde su primer partido.</span></div>
-      <div class="fmt"><small>Parejas fijas</small><b>Rey de la pista</b><span>Las ganadoras suben de pista.</span></div>
-      <div class="fmt soc"><small>Social</small><b>Americano</b><span>Parejas rotativas; cada uno suma sus puntos.</span></div>
-      <div class="fmt soc"><small>Social</small><b>Mexicano</b><span>Se empareja por clasificación en cada ronda.</span></div>
-    </div>
-    <div class="cols" style="margin-top:4.5mm">
-      <div>
-        <h3>Abierto: sin categorías de nivel</h3>
-        <ul>
-          <li>Cualquiera se inscribe, <b>con pareja o suelto</b>; no hay nivel mínimo ni máximo.</li>
-          <li><b>Parejas equilibradas automáticas</b>: el de más nivel con el de menos, el segundo con el penúltimo, etc. Pulsando a dos jugadores los intercambias antes de empezar.</li>
-          <li><b>Todos contra todos por jornadas</b>; si hay muchas parejas, <b>grupos equilibrados</b> de 4 a 6.</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Y luego, el cuadro final</h3>
-        <ul>
-          <li>Pasan al cuadro final los mejores (4, 8 o los que elijas) según la clasificación.</li>
-          <li><b>Desempates</b>: victorias, diferencia de sets, diferencia de juegos, enfrentamiento directo y juegos a favor.</li>
-          <li>El cuadro se genera con un toque y se completa con los resultados (página siguiente).</li>
-        </ul>
-      </div>
-    </div>
-    <div class="fotos c4 corto alto" style="margin-top:3mm">
-      <figure><img src="capturas/selector-formatos.jpg"><figcaption>Selector con todos los formatos</figcaption></figure>
-      <figure><img src="capturas/parejas-equilibradas.jpg"><figcaption>Parejas equilibradas</figcaption></figure>
-      <figure><img src="capturas/todos-contra-todos.jpg"><figcaption>Todos contra todos y clasificación</figcaption></figure>
-      <figure><img src="capturas/torneos-lista.jpg"><figcaption>Lista de torneos</figcaption></figure>
+    <div class="tarjetas t2" style="margin-top:3.4mm">
+      <div class="tar neg"><div class="ico"><svg class="ic"><use href="#i-book"/></svg></div><b>Guía de uso integrada <span class="nuevo">NUEVO</span></b><p>Recorridos que señalan los botones reales: bienvenida de 12 pasos y un tutorial en cada versión. Con 10 guías por apartado.</p></div>
+      <div class="tar"><div class="ico"><svg class="ic"><use href="#i-share"/></svg></div><b>Resumen con MVP</b><p>Cada partido termina con resultado, cambio de nivel, golpe estrella e imagen para compartir.</p></div>
     </div>
   </div>{{PIE}}
 </section>
 
-<!-- 6a2. CUADRO SIMÉTRICO -->
+<!-- 7. TODO LO QUE INCLUYE -->
 <section class="pagina">{{CAB}}
   <div class="cont">
-    <div class="seccion">Competición</div>
-    <h2>El cuadro simétrico</h2>
-    <p class="entradilla">Dos mitades que convergen en la final, con un trofeo en el centro. Así se ve el torneo demo «Abierto Palazo de Invierno» en un ordenador: toca un partido, mete el resultado y el ganador avanza solo.</p>
-    <div class="cuadro-grande"><img src="capturas/cuadro-simetrico.jpg" alt="Cuadro simétrico del Abierto Palazo de Invierno"><div>Cuadro simétrico del torneo demo «Abierto Palazo de Invierno»: cuartos, semifinales y final con trofeo.</div></div>
-    <div class="cols" style="margin-top:4mm">
-      <div>
-        <h3>Cuadro</h3>
-        <ul>
-          <li><b>Semillas</b> y <b>nivel medio</b> de cada pareja en cada casilla, con los resultados por sets.</li>
-          <li>El <b>ganador avanza solo</b> y la final tiene su propio <b>trofeo</b>.</li>
-          <li>En <b>móvil vertical</b>: zoom y desplazamiento; gira el móvil y se ve entero.</li>
-          <li><b>Eliminatoria con consolación</b>: segundo cuadro para quien pierde su primer partido (también quien empezó con bye).</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Opciones del torneo</h3>
-        <ul>
-          <li><b>Categoría</b> libre o por nivel, y etiqueta masculino, femenino o mixto.</li>
-          <li><b>Formato de partido</b>: 1 set, mejor de 3, súper tie-break o a X juegos, con <b>validación del resultado</b>.</li>
-          <li><b>Punto de oro</b> y <b>3.º y 4.º puesto</b> opcionales.</li>
-          <li><b>Pistas y horario orientativo</b> en cada partido.</li>
-        </ul>
-      </div>
+    <div class="kick"><svg class="ic"><use href="#i-check"/></svg>Todo lo que incluye</div>
+    <h2>Todas las funciones, <em>de un vistazo</em></h2>
+    <div class="inc">
+      <div class="g"><h4><svg class="ic"><use href="#i-target"/></svg>Jugar</h4><ul>
+        <li>Jugadores cerca con compatibilidad (nivel, distancia, horarios y lado)</li>
+        <li>Filtros por radio, nivel, día y franja</li>
+        <li>Emparejamiento equilibrado con probabilidad de victoria</li>
+        <li>Partidos abiertos con duración y precio por persona</li>
+        <li>Amistoso o competitivo; solicitar plaza; invitar a amigos</li></ul></div>
+      <div class="g"><h4><svg class="ic"><use href="#i-shield"/></svg>Nivel y rankings</h4><ul>
+        <li>Cuestionario de 8 preguntas y nivel 1.0–7.0</li>
+        <li>Fiabilidad del nivel de 0 a 100 % (sistema Elo)</li>
+        <li>Solo los competitivos cambian el nivel</li>
+        <li>Resultado confirmado por el rival, con disputa y corrección</li>
+        <li>Rankings global, por ciudad y por club; ficha pública</li></ul></div>
+      <div class="g"><h4><svg class="ic"><use href="#i-live"/></svg>Directo y vídeo</h4><ul>
+        <li>Marcador de pádel real: punto de oro, tie-break y deshacer</li>
+        <li>Modo detallado de golpes (remate, bandeja, víbora…)</li>
+        <li>Emisión con cámara y marcador TV; enlace y QR sin cuenta</li>
+        <li>Partido programado: enlaces de familia, equipo y anotador</li>
+        <li>Anotador a distancia y controles flotantes</li>
+        <li>Grabación con marcador incrustado y jugadas de 15 s</li></ul></div>
+      <div class="g"><h4><svg class="ic"><use href="#i-chart"/></svg>Análisis y compartir</h4><ul>
+        <li>Estadísticas por jugador y globales; racha y compañero habitual</li>
+        <li>Golpes: ganadores, errores y golpe estrella</li>
+        <li>Resumen con MVP e imagen para compartir</li>
+        <li>Historia de Instagram de partido, torneo y logro</li></ul></div>
+      <div class="g"><h4><svg class="ic"><use href="#i-trophy"/></svg>Torneos y ligas</h4><ul>
+        <li>Ocho formatos: eliminatoria, liguilla, grupos, abierto, consolación, rey de la pista, americano y mexicano</li>
+        <li>Inscripción en pareja o suelto; parejas por nivel</li>
+        <li>Cuadro simétrico con trofeo; desempates automáticos</li>
+        <li>De 1 a 8 pistas y hasta 20 rondas, con descansos y podio</li>
+        <li>Formato de partido, punto de oro, 3.º y 4.º puesto</li>
+        <li>Ligas con clasificación, jornadas y ficha del rival</li></ul></div>
+      <div class="g"><h4><svg class="ic"><use href="#i-users"/></svg>Comunidad</h4><ul>
+        <li>Amigos con solicitudes, Mi QR y escaneo</li>
+        <li>Mensajes directos y chat de partido y de torneo</li>
+        <li>Peñas: ranking, partidos solo peña, chat e invitación por QR</li>
+        <li>Retos con revancha y cara a cara</li>
+        <li>24 logros y 62 medallas</li>
+        <li>Avisos por tipo y respuestas rápidas</li></ul></div>
+      <div class="g"><h4><svg class="ic"><use href="#i-pin"/></svg>Clubes</h4><ul>
+        <li>Catálogo comunitario con lista, mapa y filtros</li>
+        <li>Página del club: pistas, servicios y cómo llegar</li>
+        <li>Proponer clubes con detección de duplicados; «Verificado»</li>
+        <li>Mis clubes, ranking del club y avisos de partidos nuevos</li></ul></div>
+      <div class="g"><h4><svg class="ic"><use href="#i-phone"/></svg>Cuenta y app</h4><ul>
+        <li>Registro en 2 pasos y disponibilidad semanal</li>
+        <li>Primeros pasos, ciudad automática y modo oscuro/claro</li>
+        <li>Papelera de 24 h y funciona sin conexión</li>
+        <li>Novedades al actualizar y animación de inicio</li>
+        <li>Tutoriales y guía de uso <span class="nuevo">NUEVO</span></li>
+        <li>Móvil, tableta y ordenador, con giro de pantalla</li></ul></div>
     </div>
-    <div class="fotos c2" style="margin-top:3mm">
-      <figure><img src="capturas/consolacion-principal-tableta.jpg"><figcaption>Consolación: cuadro principal con byes</figcaption></figure>
-      <figure><img src="capturas/consolacion-tableta.jpg"><figcaption>Consolación: cuadro de los que perdieron su primer partido</figcaption></figure>
-    </div>
-    <div class="dest"><b>Para el organizador</b><p>Sin categorías ni sorteos a mano: abres la inscripción, Palazo equilibra las parejas, reparte las jornadas y monta el cuadro final con los mejores.</p></div>
-  </div>{{PIE}}
-</section>
-
-<!-- 6b. FORMATOS SOCIALES -->
-<section class="pagina">{{CAB}}
-  <div class="cont">
-    <div class="seccion">Competición</div>
-    <h2>Americano, mexicano y rey de la pista</h2>
-    <p class="entradilla">Los formatos de torneo social para jugar muchos a la vez en varias pistas. Al crear el torneo eliges el formato, las pistas, las rondas y los puntos por partido; Palazo monta cada ronda y lleva la clasificación.</p>
-    <div class="cols">
-      <div>
-        <h3>Tres formatos</h3>
-        <ul>
-          <li><b>Americano</b>: parejas rotativas; cada jugador juega con compañeros distintos y suma los puntos que anota.</li>
-          <li><b>Mexicano</b>: la primera ronda es al azar (o por nivel) y después se empareja por clasificación: 1º y 4º contra 2º y 3º en cada pista.</li>
-          <li><b>Rey de la pista</b>: parejas fijas; las ganadoras suben de pista y las perdedoras bajan, y la pista 1 es la más alta.</li>
-        </ul>
-        <h3>Varias pistas y descansos</h3>
-        <ul>
-          <li>De <b>1 a 8 pistas</b> y hasta 20 rondas. Si sobran jugadores, <b>descansan por turnos</b> de forma equilibrada.</li>
-          <li>La app avisa si el número de jugadores no encaja con las pistas.</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Resultados y clasificación en vivo</h3>
-        <ul>
-          <li>Partidos a <b>16, 21, 24 o 32 puntos</b> (u otra cifra): al escribir el resultado de un equipo, se rellena el del otro.</li>
-          <li>La <b>clasificación se actualiza en vivo</b> con puntos, partidos jugados y diferencia.</li>
-          <li>Un toque en «Siguiente ronda» genera la ronda siguiente; también puedes terminar antes.</li>
-        </ul>
-        <h3>Podio</h3>
-        <ul>
-          <li>Al terminar, el <b>podio</b> con los tres primeros y sus puntos.</li>
-          <li>Inscribes jugadores de la comunidad o te apuntas tú, y consultas las rondas anteriores.</li>
-        </ul>
-      </div>
-    </div>
-    <div class="fotos c4 corto" style="margin-top:4mm">
-      <figure><img src="capturas/torneo-crear-formato.jpg"><figcaption>Elegir formato</figcaption></figure>
-      <figure><img src="capturas/americano-ronda.jpg"><figcaption>Ronda con descanso</figcaption></figure>
-      <figure><img src="capturas/americano-clasificacion.jpg"><figcaption>Clasificación en vivo</figcaption></figure>
-      <figure><img src="capturas/americano-podio.jpg"><figcaption>Podio</figcaption></figure>
-    </div>
-    <div class="dest"><b>Para el organizador</b><p>Una tarde de americano con 9 jugadores y 2 pistas se monta en un minuto: sin papel, sin calcular rotaciones y con el podio listo al terminar.</p></div>
-  </div>{{PIE}}
-</section>
-
-<!-- 7b. EN CUALQUIER PANTALLA -->
-<section class="pagina">{{CAB}}
-  <div class="cont">
-    <div class="seccion">Diseño</div>
-    <h2>En cualquier pantalla</h2>
-    <p class="entradilla">Palazo se adapta al dispositivo: en el móvil como siempre, en la tableta con una barra lateral y rejillas, y en el ordenador con varias columnas. Una sola app, la misma cuenta y los mismos datos.</p>
-    <div class="pantallas">
-      <figure class="grande"><img src="capturas/pantalla-escritorio-inicio.jpg"><figcaption>Ordenador (1440 × 900): barra lateral con logo y firma, y el Inicio en dos columnas</figcaption></figure>
-      <div class="fila">
-        <figure><img src="capturas/pantalla-escritorio-abiertos.jpg"><figcaption>Ordenador: partidos abiertos en 3 columnas</figcaption></figure>
-        <figure><img src="capturas/pantalla-tableta-torneo.jpg"><figcaption>Tableta (1180 × 820): riel lateral y cuadro del torneo</figcaption></figure>
-        <figure><img src="capturas/pantalla-movil-horizontal-directo.jpg"><figcaption>Móvil en horizontal: directo con vídeo a pantalla completa</figcaption></figure>
-      </div>
-    </div>
-    <div class="cols">
-      <div>
-        <h3>Ordenador y tableta</h3>
-        <ul>
-          <li><b>Barra lateral</b> con el logo y la firma de JaviAI; en tableta, un riel más estrecho.</li>
-          <li><b>2 o 3 columnas</b> y rejillas que aprovechan el ancho.</li>
-          <li>Detalle de partido y torneo en <b>dos paneles</b>; entrar y registro también en dos paneles.</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Giro de pantalla</h3>
-        <ul>
-          <li>Gira el móvil o la tableta <b>sin perder lo que estás haciendo</b>: marcador, formularios y emisión siguen donde estaban.</li>
-          <li>En horizontal, el <b>directo muestra el vídeo a pantalla completa</b> y un panel lateral que puedes <b>ocultar</b>.</li>
-        </ul>
+    <div class="tecno">
+      <h4>Tecnología y seguridad</h4>
+      <div class="rej">
+        <div><svg class="ic"><use href="#i-globe"/></svg><span><b>Web app (PWA)</b>Sin descargar; funciona en móvil, tableta y PC.</span></div>
+        <div><svg class="ic"><use href="#i-lock"/></svg><span><b>Supabase con seguridad por filas</b>Nadie cambia su nivel a mano.</span></div>
+        <div><svg class="ic"><use href="#i-users"/></svg><span><b>Cuentas reales</b>Correo, confirmación y recuperación de contraseña.</span></div>
+        <div><svg class="ic"><use href="#i-mail"/></svg><span><b>Correos con tu marca</b>En español, desde un remitente propio de JAVI AI.</span></div>
+        <div><svg class="ic"><use href="#i-shield"/></svg><span><b>Privacidad y RGPD</b>Servidor en la UE, ubicación aproximada y términos en la app.</span></div>
+        <div><svg class="ic"><use href="#i-video"/></svg><span><b>Tus vídeos, solo tuyos</b>Se quedan en tu dispositivo.</span></div>
       </div>
     </div>
   </div>{{PIE}}
 </section>
 
-<!-- 7. CUENTA Y SEGURIDAD -->
+<!-- 8. COMPARATIVA, LO QUE VIENE Y CONTACTO -->
 <section class="pagina">{{CAB}}
   <div class="cont">
-    <div class="seccion">Cuenta y seguridad</div>
-    <h2>Tu cuenta y tus datos</h2>
-    <p class="entradilla">Crear la cuenta es rápido y tus datos están protegidos. Desde el 7 de diciembre de 2026 el servidor está activo: cuentas reales y datos compartidos entre tus dispositivos.</p>
-    <div class="cols">
-      <div>
-        <h3>Registro y primeros pasos</h3>
-        <ul>
-          <li>Registro en <b>2 pasos</b>: cuenta (nombre, correo, contraseña) y perfil de jugador, con el <b>cuestionario de nivel</b> de 8 preguntas, posición y ubicación.</li>
-          <li><b>Disponibilidad semanal</b>: marca en una rejilla de día y franja cuándo puedes jugar, para la compatibilidad.</li>
-          <li><b>Primeros pasos</b>: lista en Inicio con lo que te falta (perfil, ubicación, primer partido, torneo…) y barra de progreso.</li>
-          <li>Modo <b>oscuro y claro</b>, según tu dispositivo.</li>
-        </ul>
-        <h3>Papelera de 24 h</h3>
-        <ul>
-          <li>Lo que eliminas (partidos, torneos…) va a la papelera durante 24 horas y lo restauras desde tu Perfil.</li>
-        </ul>
-        <div class="fotos c2 corto izq">
-          <figure><img src="capturas/inicio.jpg"><figcaption>Primeros pasos</figcaption></figure>
-          <figure><img src="capturas/papelera.jpg"><figcaption>Papelera</figcaption></figure>
-        </div>
-      </div>
-      <div>
-        <h3>Servidor activo</h3>
-        <ul>
-          <li><b>Cuentas reales</b> con correo y confirmación, recuperación de contraseña y botón de ojo para ver lo que escribes.</li>
-          <li><b>Datos compartidos</b> entre móvil, tableta y ordenador en tiempo real.</li>
-          <li><b>Seguridad en la base de datos</b>: nadie cambia su nivel a mano, solo los participantes registran partidos, solo el organizador anota su torneo y la ubicación es aproximada (~1 km).</li>
-          <li><b>Sin conexión</b> también funciona: se sincroniza al volver.</li>
-          <li><b>Borrar la cuenta</b> conserva los partidos de otros como «Jugador eliminado».</li>
-          <li>Servidor en la <b>UE</b>. Los vídeos se quedan solo en tu dispositivo.</li>
-          <li>Términos de uso y política de privacidad accesibles desde la app.</li>
-        </ul>
-        <h3>Aviso de versión nueva</h3>
-        <ul>
-          <li>Cuando hay una versión publicada, la app te lo avisa para actualizar con un toque.</li>
-        </ul>
-        <h3>Animación de inicio</h3>
-        <ul>
-          <li>Al abrir la app, <b>~2 s</b> de animación con sonido propio. Una vez por sesión y <b>saltable</b> con un toque.</li>
-          <li>No aparece en los enlaces de familia, equipo y anotador.</li>
-          <li>En <b>Perfil</b>: animación y sonido sí/no y «Ver ahora». Versión suave con movimiento reducido.</li>
-        </ul>
-        <h3>Firma</h3>
-        <ul><li>Palazo, by JaviAI: app creada y mantenida por JAVI AI.</li></ul>
-      </div>
-    </div>
-    <div class="tira">
-      <figure><img src="capturas/inicio-anim-1.jpg"><figcaption>Llega la pelota</figcaption></figure>
-      <figure><img src="capturas/inicio-anim-2.jpg"><figcaption>Golpe de pala</figcaption></figure>
-      <figure><img src="capturas/inicio-anim-3.jpg"><figcaption>Explosión y chispas</figcaption></figure>
-      <figure><img src="capturas/inicio-anim-4.jpg"><figcaption>Logo con rebote</figcaption></figure>
-      <figure><img src="capturas/inicio-anim-5.jpg"><figcaption>Eslogan y firma</figcaption></figure>
-    </div>
-  </div>{{PIE}}
-</section>
-
-<!-- 7b. NOVEDADES Y CIUDAD AUTOMÁTICA -->
-<section class="pagina">{{CAB}}
-  <div class="cont">
-    <div class="seccion">Lo último</div>
-    <h2>Ciudad automática y novedades</h2>
-    <p class="entradilla">Dos mejoras de la versión 0.9.2 para que empezar y estar al día cueste menos: Palazo rellena tu ciudad y te cuenta lo nuevo cada vez que se actualiza.</p>
-    <div class="cols">
-      <div>
-        <h3>Ciudad automática</h3>
-        <ul>
-          <li>«<b>Usar mi ubicación</b>» rellena la ciudad más cercana con una lista de ~750 municipios dentro de la app: sin servicios externos.</li>
-          <li>Si ya habías escrito otra ciudad, <b>te pregunta</b> antes de cambiarla.</li>
-          <li><b>Sugerencias al escribir</b> y mensajes claros si no hay permiso.</li>
-          <li>Barra superior del iPhone con fondo sólido y cabeceras opacas.</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Novedades al actualizar</h3>
-        <ul>
-          <li>Tarjeta animada al abrir tras actualizar (después de la intro): <b>una vez por versión</b>, con 2-4 puntos en lenguaje de usuario.</li>
-          <li>No sale a usuarios nuevos ni en los enlaces de familia, equipo y anotador.</li>
-          <li>En <b>Perfil</b>: «Ver novedades» y opción de <b>desactivarla</b>.</li>
-        </ul>
-      </div>
-    </div>
-    <div class="fotos c2 tel">
-      <figure><img src="capturas/registro-ubicacion.jpg"><figcaption>Registro, paso 2: «Ubicación detectada: cerca de Madrid»</figcaption></figure>
-      <figure><img src="capturas/novedades-tarjeta.jpg"><figcaption>Tarjeta de novedades al abrir tras actualizar</figcaption></figure>
-    </div>
-  </div>{{PIE}}
-</section>
-
-<!-- 7c. RESULTADOS CONFIRMADOS POR EL RIVAL -->
-<section class="pagina">{{CAB}}
-  <div class="cont">
-    <div class="seccion">Versión 0.10.0</div>
-    <h2>Resultados confirmados por el rival</h2>
-    <p class="entradilla">Versión {{VERSION}}: un resultado competitivo ya no cambia tu nivel hasta que la otra pareja lo confirma. Así el nivel es justo y nadie sube por un marcador mal apuntado.</p>
-    <div class="cols">
-      <div>
-        <h3>Cómo funciona</h3>
-        <ul>
-          <li>Al registrar un partido competitivo queda <b>«Pendiente»</b> y el nivel no se mueve.</li>
-          <li>La pareja rival ve en Inicio la tarjeta <b>«Pendientes de confirmar»</b> (con un contador en la barra) y pulsa <b>Confirmar</b>.</li>
-          <li>Si <b>no responde en 72 h</b>, el resultado se confirma solo.</li>
-          <li>El nivel solo cambia con partidos <b>confirmados</b>, y una sola vez.</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Si no es correcto</h3>
-        <ul>
-          <li><b>«No es correcto»</b> abre una disputa, con un motivo opcional de hasta 140 caracteres: el resultado queda «En disputa» y no cambia el nivel de nadie.</li>
-          <li>Quien lo registró ve la tarjeta <b>«Esperando confirmación»</b> y puede <b>Corregir resultado</b> (se vuelve a enviar) o <b>Anular</b>.</li>
-        </ul>
-        <h3>Correos de cuenta en español</h3>
-        <ul>
-          <li>Registro, enlace mágico, restablecer contraseña y cambio de correo, con el <b>diseño Palazo</b>.</li>
-          <li>Se envían desde un <b>remitente propio</b> de JAVI AI, no desde uno genérico.</li>
-        </ul>
-      </div>
-    </div>
-    <div class="fotos c3 tel3">
-      <figure><img src="capturas/confirmacion-inicio.jpg"><figcaption>Inicio: «Pendientes de confirmar (2)»</figcaption></figure>
-      <figure><img src="capturas/confirmacion-hoja.jpg"><figcaption>Hoja «No es correcto» con motivo</figcaption></figure>
-      <figure><img src="capturas/confirmacion-disputa.jpg"><figcaption>«Esperando confirmación»: resultado en disputa</figcaption></figure>
-    </div>
-  </div>{{PIE}}
-</section>
-
-<!-- 7d. AVISOS EN EL MÓVIL Y HISTORIA PARA INSTAGRAM -->
-<section class="pagina">{{CAB}}
-  <div class="cont">
-    <div class="seccion">Versión 0.11.0</div>
-    <h2>Avisos en el móvil y compartir en Instagram</h2>
-    <p class="entradilla">Versión 0.11.0: Palazo te avisa en el móvil de lo que importa y convierte tus resultados en una historia lista para Instagram.</p>
-    <div class="cols">
-      <div>
-        <h3>Avisos en el móvil</h3>
-        <ul>
-          <li>En <b>Perfil</b> hay un interruptor principal y los tipos: <b>Confirmaciones</b>, <b>Partidos abiertos</b>, <b>Torneos</b> y <b>Mensajes del chat</b>.</li>
-          <li>En Inicio aparece la invitación <b>«¿Quieres que te avisemos…?»</b> con «Activar avisos» y «Ahora no».</li>
-          <li>En <b>iPhone</b> hay que añadir antes Palazo a la pantalla de inicio: la app muestra los pasos.</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Comparte tus partidos en Instagram</h3>
-        <ul>
-          <li>Botón <b>«Compartir historia»</b> en el Resumen del partido y en el torneo finalizado.</li>
-          <li>Imagen de <b>1080×1920</b>: Victoria o Derrota, sets, cambio de nivel, tipo y duración; para torneos, los <b>campeones</b>.</li>
-          <li>Hoja de vista previa con <b>Compartir</b> y <b>Descargar</b>.</li>
-        </ul>
-      </div>
-    </div>
-    <div class="fotos c3 tel3 corto" style="padding:0 8mm">
-      <figure><img src="capturas/avisos-inicio-invitacion.jpg" style="height:77mm"><figcaption>Inicio: «¿Quieres que te avisemos…?»</figcaption></figure>
-      <figure><img src="capturas/avisos-perfil-on.jpg" style="height:77mm"><figcaption>Perfil: Avisos en el móvil</figcaption></figure>
-      <figure><img src="capturas/avisos-perfil-ios.jpg" style="height:77mm"><figcaption>iPhone sin instalar: pasos a seguir</figcaption></figure>
-    </div>
-    <div class="fotos c3 tel3" style="padding:0 8mm;margin-top:4mm">
-      <figure><img src="capturas/historia-hoja-partido.jpg" style="height:77mm"><figcaption>Vista previa: Compartir / Descargar</figcaption></figure>
-      <figure><img src="capturas/historia-partido.png" style="height:77mm"><figcaption>Historia de un partido (1080×1920)</figcaption></figure>
-      <figure><img src="capturas/historia-torneo.png" style="height:77mm"><figcaption>Historia de campeones de torneo</figcaption></figure>
-    </div>
-  </div>{{PIE}}
-</section>
-
-<!-- 7e. CHAT -->
-<section class="pagina">{{CAB}}
-  <div class="cont">
-    <div class="seccion">Lo último</div>
-    <h2>Chat del partido y del torneo</h2>
-    <p class="entradilla">Versión 0.12.0: los jugadores de un partido abierto o de un torneo se escriben dentro de Palazo, sin montar otro grupo de WhatsApp.</p>
-    <div class="cols">
-      <div>
-        <h3>Una sala por partido y por torneo</h3>
-        <ul>
-          <li>Botón <b>«Chat»</b> en el detalle del partido abierto y del torneo, solo para quienes participan.</li>
-          <li>Burbujas propias en lima, <b>separadores por día</b> («Ayer», «Hoy») y el nombre de quien escribe.</li>
-          <li><b>Respuestas rápidas</b>: «Llevo bolas», «Llego 5 min tarde», «¿Qué pista?» y «¡Allí estoy!».</li>
-          <li>Contador de <b>no leídos</b> en el detalle y un punto en las tarjetas.</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Avisos de mensajes</h3>
-        <ul>
-          <li>Aviso en el móvil cuando alguien escribe, con <b>freno de 2 minutos</b> para no saturarte.</li>
-          <li>Interruptor <b>«Mensajes del chat»</b> en Perfil → Avisos.</li>
-          <li>Puedes <b>borrar tus mensajes</b> y reintentar o descartar los que no se hayan enviado.</li>
-        </ul>
-      </div>
-    </div>
-    <div class="fotos c3 tel3" style="padding:0 4mm;margin-top:2mm">
-      <figure><img src="capturas/chat-partido.jpg"><figcaption>Sala de un partido abierto</figcaption></figure>
-      <figure><img src="capturas/chat-rapida.jpg"><figcaption>Respuesta rápida «¡Allí estoy!»</figcaption></figure>
-      <figure><img src="capturas/chat-torneo.jpg"><figcaption>Chat del torneo</figcaption></figure>
-    </div>
-  </div>{{PIE}}
-</section>
-
-<!-- 7f. AMIGOS -->
-<section class="pagina">{{CAB}}
-  <div class="cont">
-    <div class="seccion">Lo último</div>
-    <h2>Amigos y mensajes</h2>
-    <p class="entradilla">Versión {{VERSION}}: tu gente de pádel dentro de Palazo. Añades amigos, les invitas a tus partidos y habláis sin salir de la app.</p>
-    <div class="cols">
-      <div>
-        <h3>Amigos</h3>
-        <ul>
-          <li><b>Solicitudes de amistad</b>: envías y aceptas desde Amigos o directamente desde Inicio.</li>
-          <li><b>Buscar</b> por nombre, o añadir en persona con <b>«Mi QR»</b> y <b>«Escanear QR»</b> (o pegando el enlace si no hay cámara).</li>
-          <li>La lista muestra el <b>nivel</b> de cada amigo y <b>cuándo jugó por última vez</b>.</li>
-          <li>Tarjeta <b>«Amigos y peñas»</b> en Inicio y en Perfil, con una insignia de lo pendiente.</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Invitar y escribir</h3>
-        <ul>
-          <li><b>Invitar a un partido abierto</b> desde la ficha de un amigo o desde el detalle del partido, eligiendo a varios a la vez.</li>
-          <li>Quien recibe la invitación la <b>acepta desde Inicio</b> y entra en el partido.</li>
-          <li><b>Mensajes directos 1 a 1</b>, con burbujas, separadores por día y respuestas rápidas.</li>
-          <li>Preferencia de aviso <b>«Amigos y peñas»</b> en Perfil → Avisos.</li>
-        </ul>
-      </div>
-    </div>
-    <div class="fotos c3 tel3" style="padding:0 4mm;margin-top:2mm">
-      <figure><img src="capturas/social-amigos.jpg"><figcaption>Amigos: nivel y última partida</figcaption></figure>
-      <figure><img src="capturas/social-mi-qr.jpg"><figcaption>Mi QR para añadirte en persona</figcaption></figure>
-      <figure><img src="capturas/social-chat-directo.jpg"><figcaption>Mensaje directo 1 a 1</figcaption></figure>
-    </div>
-  </div>{{PIE}}
-</section>
-
-<!-- 7g. PEÑAS -->
-<section class="pagina">{{CAB}}
-  <div class="cont">
-    <div class="seccion">Lo último</div>
-    <h2>Peñas y ligas con invitación</h2>
-    <p class="entradilla">Tu grupo fijo de juego, con su ranking, sus partidos privados y su chat.</p>
-    <div class="cols">
-      <div>
-        <h3>Peñas</h3>
-        <ul>
-          <li><b>Crea tu peña</b> con nombre, emoji y descripción, y <b>sigue los miembros</b>.</li>
-          <li><b>Invita</b> por tus amigos o con un <b>enlace/QR con código</b> para quien aún no la tiene.</li>
-          <li><b>Partidos «solo peña»</b>: solo los ven y se apuntan sus miembros.</li>
-          <li><b>Ranking interno</b> de <b>últimos 90 días</b> o <b>total</b>, con partidos jugados, ganados y diferencia de nivel; solo cuentan partidos confirmados entre cuatro miembros.</li>
-          <li><b>Últimos resultados</b> de la peña y <b>chat propio</b> con respuestas rápidas.</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Invitaciones a ligas</h3>
-        <ul>
-          <li>Te pueden <b>invitar a una liga</b>; aceptas desde Inicio, junto al resto de invitaciones.</li>
-          <li><b>Salir de una liga</b> cuando ya no quieras seguir.</li>
-        </ul>
-        <h3>Todo en un sitio</h3>
-        <ul>
-          <li>Invitaciones a partido, a peña y a liga conviven en <b>Inicio</b>, con aceptar o rechazar en un toque.</li>
-        </ul>
-      </div>
-    </div>
-    <div class="fotos c3 tel3" style="padding:0 4mm;margin-top:2mm">
-      <figure><img src="capturas/social-pena.jpg"><figcaption>Peña: partido solo peña y ranking</figcaption></figure>
-      <figure><img src="capturas/social-pena-ranking.jpg"><figcaption>Ranking interno, total y últimos resultados</figcaption></figure>
-      <figure><img src="capturas/social-chat-pena.jpg"><figcaption>Chat de la peña</figcaption></figure>
-    </div>
-  </div>{{PIE}}
-</section>
-
-<!-- 7h. RETOS -->
-<section class="pagina">{{CAB}}
-  <div class="cont">
-    <div class="seccion">Lo último</div>
-    <h2>Retos entre amigos y peñas</h2>
-    <p class="entradilla">Versión 0.14.0: lanza un reto a un amigo o a un miembro de tu peña, y que la revancha no se quede en el grupo de WhatsApp.</p>
-    <div class="cols">
-      <div>
-        <h3>Retar y responder</h3>
-        <ul>
-          <li><b>Retas</b> desde la ficha del jugador, desde Amigos o desde tu peña, con fecha y hora (o «a convenir»), club, tipo de partido y mensaje.</li>
-          <li>El retado <b>acepta, rechaza o propone otra hora</b>, y <b>elige a su compañero</b>.</li>
-          <li>Con las <b>cuatro plazas</b> cubiertas y fecha, el reto pasa a ser un <b>partido abierto con su chat</b>.</li>
-          <li>Si nadie responde, el reto <b>caduca a los 7 días</b>. Los pendientes salen en una <b>tarjeta en Inicio</b>.</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Cara a cara y revancha</h3>
-        <ul>
-          <li>Al terminar el partido, el reto queda como <b>«Ganó el reto»</b> con su resultado.</li>
-          <li><b>Cara a cara</b> en la ficha de cada jugador: victorias y derrotas <b>contra</b> él y <b>con</b> él de compañero, <b>últimos 5</b> partidos y <b>racha</b>.</li>
-          <li><b>Revancha</b> en un toque desde el reto jugado.</li>
-          <li>Aviso push <b>«Retos y logros»</b>, que se activa o apaga en Perfil → Avisos.</li>
-        </ul>
-      </div>
-    </div>
-    <div class="fotos c3 tel3" style="padding:0 4mm;margin-top:2mm">
-      <figure><img src="capturas/retos-form-reto.jpg"><figcaption>Retar: pareja, fecha, club y mensaje</figcaption></figure>
-      <figure><img src="capturas/retos-reto-recibido.jpg"><figcaption>Reto recibido: aceptar, rechazar o proponer hora</figcaption></figure>
-      <figure><img src="capturas/retos-cara-a-cara.jpg"><figcaption>Cara a cara: contra, con, últimos 5 y racha</figcaption></figure>
-    </div>
-  </div>{{PIE}}
-</section>
-
-<!-- 7i. LOGROS -->
-<section class="pagina">{{CAB}}
-  <div class="cont">
-    <div class="seccion">Lo último</div>
-    <h2>Logros y medallas</h2>
-    <p class="entradilla">Cada partido, torneo y reto cuenta: 24 logros con 62 medallas de bronce, plata y oro para presumir de lo que juegas.</p>
-    <div class="cols">
-      <div>
-        <h3>Tu colección</h3>
-        <ul>
-          <li><b>24 logros y 62 medallas</b> (bronce, plata y oro), en partidos, juego, torneos y retos.</li>
-          <li>Pantalla <b>Logros</b> con <b>filtros por categoría</b>, conseguidos, pendientes y la <b>barra de progreso</b> hacia la siguiente medalla.</li>
-          <li>Tus <b>mejores medallas</b> aparecen en tu perfil y en tu ficha pública.</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Celebrarlo y compartirlo</h3>
-        <ul>
-          <li><b>Animación de desbloqueo</b> al conseguir una medalla.</li>
-          <li><b>Historia de Instagram</b> del logro (1080×1920) con «Compartir» o «Descargar».</li>
-          <li><b>Validados en el servidor</b> para que nadie se los invente (salvo Campeón, En directo y Para la posteridad).</li>
-        </ul>
-      </div>
-    </div>
-    <div class="fotos c3 tel3" style="padding:0 4mm;margin-top:2mm">
-      <figure><img src="capturas/retos-logro-desbloqueado.jpg"><figcaption>Animación de logro desbloqueado</figcaption></figure>
-      <figure><img src="capturas/retos-historia-logro-hoja.jpg"><figcaption>Historia del logro para compartir</figcaption></figure>
-      <figure><img src="capturas/retos-logros.jpg"><figcaption>Logros: filtros, medallas y progreso</figcaption></figure>
-    </div>
-  </div>{{PIE}}
-</section>
-
-<!-- 7j. CLUBES -->
-<section class="pagina">{{CAB}}
-  <div class="cont">
-    <div class="seccion">Lo último</div>
-    <h2>Clubes</h2>
-    <p class="entradilla">Versión {{VERSION}}: un catálogo de clubes hecho por la comunidad, con lista por distancia, mapa y una página para cada club.</p>
-    <div class="cols">
-      <div>
-        <h3>Encontrar y proponer clubes</h3>
-        <ul>
-          <li>Pantalla <b>Clubes</b> con <b>lista por distancia</b> y <b>filtros</b>: cerca (5, 10, 25 o 50 km), indoor u outdoor, con partidos abiertos y tus favoritos.</li>
-          <li><b>Vista mapa</b> con Leaflet y OpenStreetMap: toca un marcador y sale la tarjeta del club.</li>
-          <li>Cualquiera puede <b>proponer un club</b>; la app <b>detecta duplicados</b> (nombre parecido o a menos de 300 m) y pide confirmar que es uno nuevo.</li>
-          <li>Se distingue entre <b>«Añadido por la comunidad»</b> y <b>«Verificado»</b>.</li>
-        </ul>
-      </div>
-      <div>
-        <h3>La página del club</h3>
-        <ul>
-          <li><b>Pistas, tipo, superficie y servicios</b> (vestuarios, duchas, parking, cafetería, tienda, alquiler de palas).</li>
-          <li><b>Cómo llegar</b> con Google Maps o Apple Maps, y <b>seguir el club</b> (aparece en «Mis clubes» de tu perfil).</li>
-          <li><b>Próximos partidos abiertos y torneos</b> en ese club, con <b>Apuntarme</b> desde la propia página.</li>
-          <li><b>Crear partido aquí</b> y <b>Crear torneo aquí</b>, con el club ya elegido.</li>
-        </ul>
-      </div>
-    </div>
-    <div class="fotos c3 tel3" style="padding:0 4mm;margin-top:2mm">
-      <figure><img src="capturas/clubes-lista.jpg"><figcaption>Clubes: lista por distancia y filtros</figcaption></figure>
-      <figure><img src="capturas/clubes-mapa.jpg"><figcaption>Vista mapa con los clubes cercanos</figcaption></figure>
-      <figure><img src="capturas/clubes-club.jpg"><figcaption>Página del club: servicios y cómo llegar</figcaption></figure>
-    </div>
-  </div>{{PIE}}
-</section>
-
-<!-- 7k. CLUBES (2) -->
-<section class="pagina">{{CAB}}
-  <div class="cont">
-    <div class="seccion">Lo último</div>
-    <h2>Clubes en tus partidos</h2>
-    <p class="entradilla">El club deja de ser un texto suelto: se elige del catálogo (o se escribe libre) y conecta partidos, torneos, ranking y avisos.</p>
-    <div class="cols">
-      <div>
-        <h3>Ranking y jugadores</h3>
-        <ul>
-          <li><b>Ranking del club</b> de los últimos 90 días, con partidos confirmados jugados allí.</li>
-          <li><b>Jugadores habituales</b> del club.</li>
-          <li><b>Selector de club</b> al crear partidos, torneos y partidos programados, o texto libre si el club no está.</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Mis clubes, avisos y logros</h3>
-        <ul>
-          <li><b>«Mis clubes»</b> en Perfil y filtro <b>«En mis clubes»</b> en partidos abiertos.</li>
-          <li>Aviso push <b>«Mis clubes»</b> cuando hay partidos nuevos en ellos (<b>máximo 3 al día</b>), que se apaga en Perfil → Avisos.</li>
-          <li>Logros <b>«Trotamundos»</b> (partidos confirmados en 5 clubes distintos) y <b>«De la casa»</b> (20 partidos en el mismo club).</li>
-        </ul>
-      </div>
-    </div>
-    <div class="fotos c3 tel3" style="padding:0 4mm;margin-top:2mm">
-      <figure><img src="capturas/clubes-club-ranking.jpg"><figcaption>Ranking del club, últimos 90 días</figcaption></figure>
-      <figure><img src="capturas/clubes-proponer-duplicado.jpg"><figcaption>Proponer un club: aviso de posible duplicado</figcaption></figure>
-      <figure><img src="capturas/clubes-selector-club.jpg"><figcaption>Selector de club al crear un partido</figcaption></figure>
-    </div>
-  </div>{{PIE}}
-</section>
-
-<!-- 7l. TUTORIALES -->
-<section class="pagina">{{CAB}}
-  <div class="cont">
-    <div class="seccion">Lo último</div>
-    <h2>Tutoriales y guía de uso <span class="nuevo">NUEVO</span></h2>
-    <p class="entradilla">Versión {{VERSION}}: la propia app te enseña a usarla, con un recorrido que señala los botones reales y te explica cada paso.</p>
-    <div class="cols">
-      <div>
-        <h3>Recorridos guiados <span class="nuevo">NUEVO</span></h3>
-        <ul>
-          <li>Un <b>foco sobre el elemento real</b> y una tarjeta con <b>Siguiente, Atrás y Saltar</b>, y el progreso («3 de 12»).</li>
-          <li>Si acabas de llegar, la app te ofrece <b>«¿Te enseñamos cómo funciona? (1 min)»</b>: una <b>Bienvenida de 12 pasos</b> por las cinco pestañas.</li>
-          <li>Si ya eras de la casa, el botón <b>«Ver cómo funciona»</b> de las novedades te enseña solo lo nuevo, y un aviso discreto en Inicio te lo recuerda.</li>
-          <li>Nunca aparece durante un directo, mientras escribes ni en las pantallas públicas.</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Guía de uso <span class="nuevo">NUEVO</span></h3>
-        <ul>
-          <li>Pantalla <b>Guía de uso</b> (en Perfil o con el <b>«?»</b> de Inicio) con <b>10 guías por apartado</b>: partidos, resultados, torneos, directo, amigos y peñas, clubes y más.</li>
-          <li><b>Tutoriales de cada versión</b>, con la marca <b>Visto</b> o <b>Saltado</b> y el botón <b>Repetir</b> cuando quieras.</li>
-        </ul>
-      </div>
-    </div>
-    <div class="fotos c3 tel3" style="padding:0 3mm;margin-top:2mm;grid-template-columns:repeat(5,1fr);gap:2.5mm">
-      <figure><img src="capturas/tutorial-oferta.jpg"><figcaption>Oferta para quien llega nuevo</figcaption></figure>
-      <figure><img src="capturas/tutorial-bienvenida.jpg"><figcaption>Un paso de la Bienvenida, con foco</figcaption></figure>
-      <figure><img src="capturas/tutorial-novedades.jpg"><figcaption>Novedades con «Ver cómo funciona»</figcaption></figure>
-      <figure><img src="capturas/tutorial-guia.jpg"><figcaption>Guía de uso, por apartado</figcaption></figure>
-      <figure><img src="capturas/tutorial-guia-paso.jpg"><figcaption>Un paso de la guía de Clubes</figcaption></figure>
-    </div>
-  </div>{{PIE}}
-</section>
-
-<!-- 8. COMPARATIVA -->
-<section class="pagina">{{CAB}}
-  <div class="cont">
-    <div class="seccion">Comparativa</div>
-    <h2>Por qué Palazo</h2>
-    <p class="entradilla">Hay muy buenas apps de pádel, cada una centrada en lo suyo. Palazo junta en una sola lo que normalmente necesitas tres o cuatro para hacer.</p>
+    <div class="kick"><svg class="ic"><use href="#i-star"/></svg>Por qué Palazo</div>
+    <h2>Lo que normalmente necesitas <em>tres o cuatro apps</em> para hacer</h2>
     <table>
-      <tr><th style="width:30mm">App</th><th style="width:70mm">Lo mejor</th><th>Palazo</th></tr>
-      <tr><td>Playtomic</td><td>Reserva de pistas y partidos abiertos con nivel, muy extendida.</td><td class="pz">Directo con vídeo, golpes, torneos y americanos; partidos abiertos con precio por persona.</td></tr>
-      <tr><td>WhatPadel / Padel Players App</td><td>Comunidad de jugadores y búsqueda de partidos.</td><td class="pz">Además marcador en directo, resumen con MVP y competiciones.</td></tr>
-      <tr><td>Padlr</td><td>Organizar partidos y grupos de jugadores.</td><td class="pz">Emparejamiento equilibrado con probabilidad de victoria y partidos amistosos o competitivos.</td></tr>
-      <tr><td>Padel Mates</td><td>Encontrar compañeros de juego cerca.</td><td class="pz">Nivel con fiabilidad, horarios y lado compatibles, rankings y ficha.</td></tr>
-      <tr><td>Padelino / PadelDraw</td><td>Cuadros y sorteo de torneos.</td><td class="pz">Cuadro simétrico con trofeo, abierto, consolación y grupos, más ligas, americano, mexicano y rey.</td></tr>
-      <tr><td>Pelota / Traicker</td><td>Marcador y estadísticas de partido.</td><td class="pz">Marcador con vídeo, grabación con marcador incrustado, enlace, QR y espectadores sin cuenta.</td></tr>
-      <tr><td>Zunderball</td><td>Comunidad: peñas con clasificación, conexiones, chat directo, ligas, retos y logros.</td><td class="pz">Además directo con vídeo, torneos de todo tipo y resultados confirmados por el rival.</td></tr>
-      <tr><td>MATCHi</td><td>Reservas en clubes y gestión de instalaciones.</td><td class="pz">Pensada para el jugador: comunidad, partido y competición, y catálogo de clubes.</td></tr>
+      <tr><th>App</th><th>Lo mejor que hace</th><th>Palazo, además</th></tr>
+      <tr><td>Playtomic</td><td>Reserva de pistas y partidos abiertos con nivel.</td><td class="pz">Directo con vídeo, golpes y torneos de todo tipo.</td></tr>
+      <tr><td>MATCHi</td><td>Reservas en clubes y gestión de instalaciones.</td><td class="pz">Pensada para el jugador: comunidad, partido y competición.</td></tr>
+      <tr><td>WhatPadel / Padel Mates / Padlr</td><td>Comunidad y búsqueda de partidos y compañeros.</td><td class="pz">Nivel con fiabilidad, marcador en directo y MVP.</td></tr>
+      <tr><td>Padelino / PadelDraw</td><td>Cuadros y sorteo de torneos.</td><td class="pz">Cuadro simétrico, abierto, consolación, ligas y americano.</td></tr>
+      <tr><td>Pelota / Traicker</td><td>Marcador y estadísticas de partido.</td><td class="pz">Marcador con vídeo, grabación, enlace y espectadores sin cuenta.</td></tr>
+      <tr><td>Zunderball</td><td>Peñas, chat directo, ligas, retos y logros.</td><td class="pz">Además directo con vídeo y resultados confirmados por el rival.</td></tr>
     </table>
-    <p style="font-size:7pt;color:#8a9097;margin-top:2mm">Comparativa orientativa, basada en las funciones principales de cada app. Cada una puede ofrecer más; marcas citadas solo a título informativo.</p>
-    <div class="dest comp"><b>Lo que solo tiene Palazo</b>
-      <ul style="margin-top:2mm">
-        <li><b>Directo con vídeo entre móviles</b> y marcador TV superpuesto, sin instalar nada para quien mira.</li>
-        <li><b>Enlaces previos por rol</b>: familia, equipo y anotador, con QR y sin cuenta ni app.</li>
-        <li><b>Anotador remoto sin cuenta</b>: otra persona anota y controla la emisión (puntos, grabar, jugadas) desde su móvil.</li>
-        <li><b>Grabación con marcador incrustado</b> y jugadas de 15 s, también para los espectadores.</li>
-        <li><b>Golpes jugada a jugada</b> (ganadores, errores y golpe estrella) y <b>resumen con MVP e imagen</b> para compartir.</li>
-        <li><b>Una app web que se adapta</b> a móvil, tableta y ordenador, con giro de pantalla sin perder el estado.</li>
-        <li><b>Cuadro simétrico y parejas equilibradas sin categorías</b>: en el formato Abierto, Palazo junta al de más nivel con el de menos y todos juegan todos contra todos antes del cuadro final.</li>
-        <li><b>Resultados confirmados por el rival</b>, con disputa y corrección: el nivel no se mueve con marcadores dudosos.</li>
-        <li><b>Avisos en el móvil</b> y <b>historia de Instagram</b> (1080×1920), y <b>chat</b> dentro del partido y del torneo.</li>
-        <li><b>Amigos, peñas, retos y logros</b> junto al directo y los torneos: QR, mensajes, ranking, cara a cara y medallas.</li>
-        <li><b>Guía paso a paso integrada</b>: recorridos con foco sobre los botones reales, de bienvenida y de cada novedad.</li>
-              </ul>
+    <p class="nota">Comparativa orientativa, basada en las funciones principales de cada app. Cada una puede ofrecer más; marcas citadas solo a título informativo.</p>
+    <h3>Lo que solo reúne Palazo</h3>
+    <div class="tarjetas t2" style="grid-template-columns:repeat(3,1fr)">
+      <div class="tar"><b>Enlaces por rol</b><p>Familia, equipo y anotador remoto, con QR y sin cuenta.</p></div>
+      <div class="tar"><b>Parejas equilibradas</b><p>Abierto sin categorías: el de más nivel con el de menos.</p></div>
+      <div class="tar"><b>Guía integrada</b><p>Recorridos sobre los botones reales de la app.</p></div>
     </div>
+    <h3>Lo que viene</h3>
+    <div class="viene">
+      <div><svg class="ic"><use href="#i-globe"/></svg><b>Inglés</b>La app y los avisos, además del español.</div>
+      <div><svg class="ic"><use href="#i-trophy"/></svg><b>Ligas en servidor</b>Inscripción y clasificación compartidas.</div>
+      <div><svg class="ic"><use href="#i-live"/></svg><b>Directos masivos</b>Para muchos espectadores.</div>
+      <div><svg class="ic"><use href="#i-store"/></svg><b>Tiendas</b>Google Play y App Store.</div>
+    </div>
+    <div class="banda" style="margin-top:auto"><b>En una frase:</b> el directo, el nivel fiable y los torneos de todo tipo, juntos en una app que no hay que descargar.</div>
   </div>{{PIE}}
 </section>
 
-<!-- 9. PRÓXIMAMENTE -->
+<!-- 9. PLANES Y PRECIOS -->
 <section class="pagina">{{CAB}}
   <div class="cont">
-    <div class="seccion">Próximamente</div>
-    <h2>Lo que viene</h2>
-    <p class="entradilla" style="margin-top:2mm">El servidor está activo desde el 7 de diciembre de 2026 (versión {{VERSION}}). Esto es lo que viene después.</p>
-    <div style="margin-top:2mm">
-        <h3>Hoja de ruta</h3>
-        <ul>
-                    <li><b>Ligas en servidor</b>, con inscripción y clasificación compartidas entre dispositivos.</li>
-                                        <li><b>Inglés</b>: la app y los avisos en inglés, además del español.</li>
-                    <li><b>Directos para muchos espectadores</b> con Cloudflare.</li>
-          <li><b>Tiendas</b>: Google Play y App Store.</li>
-        </ul>
-        <h3>Planes <span class="prop">PROPUESTA · precios por confirmar</span></h3>
-        <p style="font-size:8.2pt;color:#3a4047">Palazo es gratis por ahora. Esta es la idea de planes para más adelante.</p>
-    </div>
+    <div class="kick"><svg class="ic"><use href="#i-star"/></svg>Planes y precios</div>
+    <h2>Empieza gratis, <em>crece cuando quieras</em></h2>
+    <p class="lead">Precios de lanzamiento. Particulares con IVA incluido; clubes, sin IVA.</p>
     <div class="planes">
-      <div class="plan"><small>Plan gratuito</small><h4>Para probar</h4><div class="pr">0 €</div><div class="sub">Con topes de uso</div>
-        <ul><li>Partidos, nivel y estadísticas básicas</li><li>Topes en partidos y emisiones</li></ul></div>
-      <div class="plan"><small>Plan Pro</small><h4>Todo ilimitado</h4><div class="pr">4,99 €/mes</div><div class="sub">o 39,99 € al año</div>
-        <ul><li>Todo sin límites</li><li>Grabación y vídeo para más espectadores</li><li>Estadísticas avanzadas</li></ul></div>
-      <div class="plan neg"><small>Plan para clubes</small><h4>Todo el club</h4><div class="pr">A medida</div><div class="sub">según el tamaño del club</div>
-        <ul><li>Torneos y ligas del club</li><li>Condiciones a consultar</li></ul></div>
+      <div class="plan"><small>Para empezar</small><h4>Gratis</h4><div class="pr">0 €</div><div class="sub">Para siempre</div><ul>
+        <li>Encontrar y crear partidos</li><li>Nivel con confirmación</li><li>Chat, amigos y avisos</li><li>Historias de Instagram</li><li>Clubes y logros</li>
+        <li>La cuenta se puede usar en 2 dispositivos</li><li>Hasta 5 jugadas grabadas por partido</li><li>Hasta 2 torneos activos (máx. 16 parejas)</li><li>1 peña creada y 3 retos activos</li></ul></div>
+      <div class="plan pro"><div class="rec">Recomendado</div><small>Para jugadores</small><h4>Pro</h4><div class="pr">4,99 €<span>/mes</span></div><div class="sub">o 39,99 €/año · ahorra 33 % · 7 días de prueba gratis</div><ul>
+        <li>Todo lo del plan gratuito</li><li>Tu cuenta en hasta 5 dispositivos</li><li>Grabación sin límite</li><li>Torneos ilimitados (hasta 64 parejas)</li><li>Peñas y retos ilimitados</li><li>Estadísticas avanzadas e historial de nivel</li><li>Insignia Pro</li></ul></div>
+      <div class="plan"><small>Para clubes</small><h4>Club</h4><div class="pr">29 €<span>/mes + IVA</span></div><div class="sub">&nbsp;</div><ul>
+        <li>Página de club verificada</li><li>Torneos y ligas del club ilimitados</li><li>Ranking oficial del club</li><li>Avisos a sus seguidores</li><li>Panel para organizar</li></ul></div>
+      <div class="plan"><small>Para clubes</small><h4>Club Pro</h4><div class="pr">59 €<span>/mes + IVA</span></div><div class="sub">&nbsp;</div><ul>
+        <li>Todo lo del plan Club</li><li>Directos del club para muchos espectadores <span class="prox">Próximamente</span></li><li>Su marca en la app</li></ul></div>
     </div>
-    <div class="sepa"><div class="seccion" style="margin:0 0 2mm">Próximos pasos</div>
-      <div class="pasos">
-        <div class="paso"><i>1</i><div><b>Pruébala gratis</b><span>Entra en javi0513.github.io/Padel desde tu móvil u ordenador.</span></div></div>
-        <div class="paso"><i>2</i><div><b>Cuéntanos qué te falta</b><span>Tu opinión decide qué hacemos primero.</span></div></div>
-        <div class="paso"><i>3</i><div><b>Únete a la beta</b><span>Te avisamos de las novedades y del vídeo ampliado.</span></div></div>
-      </div></div>
-    <div class="banda"><div><small>CONTACTO</small><b>¿Dudas o quieres probar Palazo con tu grupo o club?</b></div><div><small>CORREO</small><b>javiai322026@gmail.com</b></div></div>
+    <h3>Cuánto cuesta frente a otras plataformas</h3>
+    <div class="precios">
+      <div><svg class="ic"><use href="#i-heart"/></svg><span>Playtomic Premium <b>9,99 €/mes</b> · media del sector <b>~9 €/mes</b> · <em>Palazo Pro 4,99 €</em></span></div>
+      <div><svg class="ic"><use href="#i-store"/></svg><span>Gestión de club <b>desde 59 €/mes</b> en otras plataformas · <em>Palazo Club 29 €</em></span></div>
+    </div>
+    <p class="nota">Precios de lanzamiento. Comparativa con precios públicos consultados en diciembre de 2026.</p>
+    <div class="cta" style="margin-top:6mm">
+      <img src="assets/icono-palazo.png" alt="">
+      <div><h5>Empieza hoy, <em>gratis</em></h5>
+        <p>Entra desde tu móvil u ordenador: <b>javi0513.github.io/Padel</b><br>¿Dudas o quieres probarla con tu grupo o club? <b>javiai322026@gmail.com</b><br>Palazo, by JaviAI · app creada y mantenida por JAVI AI</p></div>
+    </div>
   </div>{{PIE}}
 </section>
 </body></html>
