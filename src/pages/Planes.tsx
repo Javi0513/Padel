@@ -84,7 +84,7 @@ export function Planes() {
               <strong>{periodo === 'mensual' ? euros(PRECIOS.proMes) : euros(PRECIOS.proAnio)}</strong>
               <span>{periodo === 'mensual' ? '/mes' : '/año'}</span>
             </p>
-            <small className="plan-nota">{periodo === 'mensual' ? 'IVA incluido. Cancelas cuando quieras.' : `IVA incluido · ${equivalenteMensualAnual()} al mes · ahorras un ${ahorroAnualPct()} %`}</small>
+            <small className="plan-nota">{periodo === 'mensual' ? 'Cancelas cuando quieras.' : `${equivalenteMensualAnual()} al mes · ahorras un ${ahorroAnualPct()} %`}</small>
             <ul>
               <li>Todo lo del plan Gratis</li>
               <li>Cuenta en {LIMITES.pro.dispositivos} dispositivos a la vez</li>
@@ -100,7 +100,7 @@ export function Planes() {
 
           <section className="plan-card" aria-label="Plan Club">
             <h2>Club</h2>
-            <p className="plan-precio"><strong>{euros(PRECIOS.clubMes)}</strong><span>/mes + IVA</span></p>
+            <p className="plan-precio"><strong>{euros(PRECIOS.clubMes)}</strong><span>/mes</span></p>
             <ul>
               <li>Los torneos de tu club verificado, sin límite de torneos ni de parejas</li>
               <li>Se contrata por contacto</li>
@@ -110,7 +110,7 @@ export function Planes() {
 
           <section className="plan-card" aria-label="Plan Club Pro">
             <h2>Club Pro</h2>
-            <p className="plan-precio"><strong>{euros(PRECIOS.clubProMes)}</strong><span>/mes + IVA</span></p>
+            <p className="plan-precio"><strong>{euros(PRECIOS.clubProMes)}</strong><span>/mes</span></p>
             <ul>
               <li>Todo lo del plan Club</li>
               <li>Directo para muchos espectadores <span className="etiqueta amarilla">Próximamente</span></li>

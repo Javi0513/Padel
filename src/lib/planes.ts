@@ -49,7 +49,7 @@ export const MAX_ESPECTADORES = 8
 export const limitesDe = (plan: IdPlan): LimitesPlan => LIMITES[plan]
 export const parejasPorTorneo = (plan: IdPlan) => LIMITES[plan].jugadoresPorTorneo / 2
 
-/** Precios con IVA para particulares (€). Club y Club Pro son «+ IVA» y se contratan por contacto. */
+/** Precios (€). Club y Club Pro se contratan por contacto. */
 export const PRECIOS = { proMes: 4.99, proAnio: 39.99, clubMes: 29, clubProMes: 59 } as const
 export const PRUEBA_DIAS = 7
 export const COMPARATIVA = { playtomicPremium: 9.99, mediaSector: 9, consulta: 'diciembre de 2026' } as const

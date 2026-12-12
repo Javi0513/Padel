@@ -130,7 +130,7 @@ const lista: PasoTutorial[] = [
   // ---------- Planes (0.17) ----------
   { id: 'planes.cabecera', ruta: '/', objetivo: sel('cabecera-pro'), icono: 'estrella', titulo: 'El botón PRO', texto: 'Desde la cabecera de Inicio llegas a los planes en cualquier momento. Si ya eres Pro, aquí brilla.' },
   { id: 'planes.perfil', ruta: '/perfil', objetivo: sel('perfil-plan'), icono: 'perfil', titulo: 'Tu plan', texto: 'En Perfil ves si estás en Gratis o en Pro y hasta cuándo. Desde aquí abres la pantalla de planes.' },
-  { id: 'planes.tarjetas', ruta: '/planes', objetivo: sel('planes-tarjetas'), icono: 'lista', titulo: 'Gratis, Pro y Club', texto: 'Gratis incluye todo lo social y de juego con algunos límites; Pro los quita por 4,99 €/mes o 39,99 €/año, IVA incluido. Club y Club Pro son para clubes y se piden por contacto.' },
+  { id: 'planes.tarjetas', ruta: '/planes', objetivo: sel('planes-tarjetas'), icono: 'lista', titulo: 'Gratis, Pro y Club', texto: 'Gratis incluye todo lo social y de juego con algunos límites; Pro los quita por 4,99 €/mes o 39,99 €/año. Club y Club Pro son para clubes y se piden por contacto.' },
   { id: 'planes.periodo', ruta: '/planes', objetivo: sel('planes-periodo'), icono: 'ajustes', titulo: 'Mensual o anual', texto: 'Cambia entre pago mensual y anual: con el anual ahorras un 33 %.' },
   { id: 'planes.prueba', ruta: '/planes', objetivo: sel('planes-boton-pro'), icono: 'fin', titulo: '7 días gratis', texto: 'Pruébalo sin tarjeta. Al terminar vuelves a Gratis automáticamente, sin ningún cobro.' },
   { id: 'planes.tabla', ruta: '/planes', objetivo: sel('planes-tabla'), icono: 'lista', titulo: 'Qué incluye cada plan', texto: 'La tabla compara límites y funciones, y debajo ves cómo queda Palazo Pro frente a otras apps.' },

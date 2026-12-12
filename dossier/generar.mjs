@@ -59,7 +59,7 @@ const fecha = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', 
 const mes = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(hoy)
 const MES = mes.charAt(0).toUpperCase() + mes.slice(1).replace(' de ', ' ')
 
-const cab = `<div class="cab"><img src="assets/logo-javiai.webp" alt=""><span class="t1">DOSSIER DE PRODUCTO</span><span class="t2">Palazo &nbsp;|&nbsp; Presentación de la app</span></div>`
+const cab = `<div class="cab"><img src="assets/logo-javiai-cab.png" alt=""><span class="t1">DOSSIER DE PRODUCTO</span><span class="t2">Palazo &nbsp;|&nbsp; Presentación de la app</span></div>`
 let n = 1
 let html = readFileSync(join(AQUI, opt('plantilla') ?? 'plantilla.html'), 'utf8')
   .replaceAll('{{FECHA}}', fecha).replaceAll('{{VERSION}}', version).replaceAll('{{MES}}', MES)

@@ -26,7 +26,7 @@ body { font-family: "Liberation Sans", Arial, Helvetica, sans-serif; color: #141
 .portada h1 em { font-style: normal; color: var(--neon) }
 .portada .sub { position: absolute; left: 18mm; top: 142mm; width: 104mm; font-size: 11pt; line-height: 1.5; color: #d7dbe0 }
 .portada .sub b { color: #fff }
-.portada .tel { position: absolute; right: 16mm; top: 70mm; width: 62mm; height: 134mm; border-radius: 6mm; border: .9mm solid #2a332a; box-shadow: 0 0 14mm rgba(166,248,0,.28); overflow: hidden; background: #000 }
+.portada .tel { position: absolute; right: 16mm; top: 70mm; width: 62mm; height: 134mm; border-radius: 6mm; border: .9mm solid #2a332a; overflow: hidden; background: #000 }
 .portada .tel img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block }
 .portada .barra { position: absolute; left: 18mm; top: 186mm; width: 104mm; height: 1.4mm; background: var(--neon); border-radius: 1mm }
 .portada .cifras { position: absolute; left: 18mm; right: 18mm; top: 213mm; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm }
@@ -65,10 +65,10 @@ h2 em { font-style: normal; color: var(--verde) }
 /* Capturas */
 .tels { display: grid; gap: 4mm; align-items: start }
 .tels figure { text-align: center }
-.tels .m { width: 100%; border-radius: 3.4mm; border: .5mm solid #1c231c; overflow: hidden; background: #0a0f0a; box-shadow: 0 1mm 3mm rgba(0,0,0,.18) }
+.tels .m { width: 100%; border-radius: 3.4mm; border: .5mm solid #1c231c; overflow: hidden; background: #0a0f0a }
 .tels .m img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top }
 .tels figcaption { font-size: 7.2pt; color: #5a6168; margin-top: 1.6mm; font-weight: 700 }
-.ancha { border-radius: 3mm; overflow: hidden; border: .5mm solid #1c231c; background: #0a0f0a; box-shadow: 0 1mm 3mm rgba(0,0,0,.18) }
+.ancha { border-radius: 3mm; overflow: hidden; border: .5mm solid #1c231c; background: #0a0f0a }
 .ancha img { display: block; width: 100%; height: 100%; object-fit: cover }
 .cap-ancha { font-size: 7.2pt; color: #5a6168; font-weight: 700; margin-top: 1.4mm; text-align: center }
 
