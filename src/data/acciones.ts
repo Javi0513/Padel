@@ -21,6 +21,11 @@ import { idActual } from './authStore'
 import { modoRemoto } from '../lib/supabase'
 import { encolar, encolarPerfil, programarRefresco } from './sync'
 import { avisar } from './avisos'
+import { getClubes } from './clubes'
+import { mostrarLimite } from './limites'
+import { infoPlanDe, planActual } from './planEstado'
+import { planDe, puedeInscribir } from '../lib/planes'
+import { clubExentoDePlan } from '../lib/clubes'
 import {
   type AppState, type DetallePunto, type FormatoTorneo, type Hitos, type Lado, type Match, type OpenMatch, type ConfigSocial, type ConfigAbierto, type OpcionesTorneo, type Pareja, type Player, type SetScore, type TipoPapelera, type TipoPartido, type Tournament,
 } from './types'
@@ -363,7 +368,26 @@ function subirTorneo(id: string) {
   encolar({ t: 'torneo.empujar', id })
 }
 
+/**
+ * ¿Cabe `nuevos` jugadores más en el torneo según el plan de su organizador? (Gratis 32 jugadores / 16 parejas; Pro 128.)
+ * Sin organizador conocido (o, en la demo, de otra persona) no se limita. Si no cabe, avisa y devuelve false.
+ */
+function cabeEnTorneo(torneoId: string, nuevos: number): boolean {
+  const t = getState().torneos.find((x) => x.id === torneoId)
+  if (!t?.creador || t.estado !== 'inscripcion') return true
+  const yo = idActual()
+  if (t.creador !== yo && !modoRemoto) return true
+  const club = t.clubId ? getClubes().clubes.find((c) => c.id === t.clubId) : undefined
+  const plan = t.creador === yo ? planActual() : planDe(infoPlanDe(t.creador))
+  const jugadores = t.sueltos.length + t.parejas.length * 2
+  if (puedeInscribir(plan, jugadores, nuevos, clubExentoDePlan(club))) return true
+  if (t.creador === yo) mostrarLimite('parejas')
+  else avisar('Este torneo está completo: ha alcanzado el máximo de parejas del plan del organizador.')
+  return false
+}
+
 export function inscribirPareja(torneoId: string, companeroId: string) {
+  if (!cabeEnTorneo(torneoId, 2)) return
   const ME_ID = idActual()
   actualizarTorneo(torneoId, (t, s) => {
     const lv = (id: string) => s.players.find((p) => p.id === id)!.nivel
@@ -374,6 +398,7 @@ export function inscribirPareja(torneoId: string, companeroId: string) {
 }
 
 export function inscribirSuelto(torneoId: string) {
+  if (!cabeEnTorneo(torneoId, 1)) return
   const ME_ID = idActual()
   actualizarTorneo(torneoId, (t) => (t.sueltos.includes(ME_ID) ? t : { ...t, sueltos: [...t.sueltos, ME_ID] }))
   encolar({ t: 'torneo.inscribir', id: torneoId, jugador: ME_ID, companero: null })
@@ -381,6 +406,7 @@ export function inscribirSuelto(torneoId: string) {
 
 /** Inscribe a un jugador cualquiera como suelto (el organizador apunta a los demás). */
 export function inscribirJugador(torneoId: string, jugadorId: string) {
+  if (!cabeEnTorneo(torneoId, 1)) return
   actualizarTorneo(torneoId, (t) =>
     t.estado !== 'inscripcion' || t.sueltos.includes(jugadorId) || t.parejas.some((p) => p.jugadores.includes(jugadorId))
       ? t

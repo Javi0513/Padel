@@ -1,0 +1,162 @@
+import { useState } from 'react'
+import { Cabecera, Hoja } from '../components/Comunes'
+import { Interruptor } from '../components/ControlesEmision'
+import { Tarjeta } from '../components/Tarjeta'
+import { useToast } from '../components/Toast'
+import { CONTACTO } from '../brand'
+import { fijarAvisoPago, empezarPrueba, reiniciarPlanDemo, simularPro } from '../data/planEstado'
+import { simularLimiteDemo, useDispositivos } from '../data/dispositivos'
+import { usePlan } from '../hooks'
+import { modoRemoto } from '../lib/supabase'
+import {
+  COMPARATIVA, FILAS_COMPARATIVA, LIMITES, NOTA_CLUB, PRECIOS, PRUEBA_DIAS, ahorroAnualPct, diaCorto, equivalenteMensualAnual, euros, parejasPorTorneo,
+  type Periodo,
+} from '../lib/planes'
+
+const mailto = (plan: string) =>
+  `mailto:${CONTACTO}?subject=${encodeURIComponent(`Palazo ${plan}: solicitar información`)}&body=${encodeURIComponent(`Hola, me gustaría recibir información sobre el plan ${plan} de Palazo para mi club.\n\nNombre del club:\nCiudad:\nTeléfono de contacto:\n`)}`
+
+/** #/planes: tarjetas Gratis / Pro / Club / Club Pro, tabla comparativa y estado del plan del usuario. */
+export function Planes() {
+  const p = usePlan()
+  const disp = useDispositivos()
+  const toast = useToast()
+  const [periodo, setPeriodo] = useState<Periodo>('mensual')
+  const [ocupado, setOcupado] = useState(false)
+  const [hojaPago, setHojaPago] = useState(false)
+  const g = LIMITES.gratis
+
+  const prueba = async () => {
+    setOcupado(true)
+    const r = await empezarPrueba()
+    setOcupado(false)
+    toast(r.ok ? `¡Pro activado! Tienes ${PRUEBA_DIAS} días para probarlo.` : r.error)
+  }
+
+  const botonPro = p.pro ? (
+    <button className="btn block" disabled>{p.info.origen === 'prueba' ? 'Estás probando Pro' : 'Ya tienes Pro'}</button>
+  ) : p.puedePrueba ? (
+    <button className="btn block" disabled={ocupado || !p.disponible} onClick={() => void prueba()} data-tour="planes-boton-pro">Empezar {PRUEBA_DIAS} días gratis</button>
+  ) : (
+    <button className="btn block" onClick={() => setHojaPago(true)} data-tour="planes-boton-pro">Hazte Pro</button>
+  )
+
+  return (
+    <>
+      <Cabecera titulo="Planes" atras="/perfil" />
+      <div className="pagina planes">
+        <Tarjeta tour="planes-estado" className="plan-estado">
+          <div className="fila-sep"><strong>Tu plan: {p.texto}</strong>{p.pro && <span className="insignia-pro">PRO</span>}</div>
+          <small>
+            {p.pro && p.info.origen === 'prueba'
+              ? `Es la prueba gratuita: el ${diaCorto(p.info.proHasta!)} vuelves a Gratis automáticamente, sin ningún cobro.`
+              : p.pro ? 'Gracias por apoyar Palazo.' : 'Todo lo social y de juego es gratis; Pro quita los límites.'}
+            {disp.estado !== 'desconocido' && ` · Dispositivos: ${disp.lista.length} de ${p.limites.dispositivos}.`}
+          </small>
+          {!p.disponible && <small className="suave">Los planes de pago aún no están activos en el servidor: de momento todo el mundo está en Gratis.</small>}
+        </Tarjeta>
+
+        <div className="chips-periodo" role="group" aria-label="Periodo de pago" data-tour="planes-periodo">
+          <button className={`chip${periodo === 'mensual' ? ' activa' : ''}`} aria-pressed={periodo === 'mensual'} onClick={() => setPeriodo('mensual')}>Mensual</button>
+          <button className={`chip${periodo === 'anual' ? ' activa' : ''}`} aria-pressed={periodo === 'anual'} onClick={() => setPeriodo('anual')}>Anual · ahorra {ahorroAnualPct()} %</button>
+        </div>
+
+        <div className="planes-rejilla" data-tour="planes-tarjetas">
+          <section className="plan-card" aria-label="Plan Gratis">
+            <h2>Gratis</h2>
+            <p className="plan-precio"><strong>0 €</strong></p>
+            <ul>
+              <li>Partidos, nivel con confirmación, chat, amigos, avisos, historias, clubes y logros</li>
+              <li>Cuenta en {g.dispositivos} dispositivos a la vez</li>
+              <li>{g.torneosActivos} torneos activos y hasta {parejasPorTorneo('gratis')} parejas por torneo</li>
+              <li>{g.penasCreadas} peña creada (únete a todas las que quieras)</li>
+              <li>{g.retosActivos} retos activos enviados</li>
+              <li>Hasta {g.jugadasPorPartido} jugadas guardadas por partido</li>
+              <li>Estadísticas básicas</li>
+            </ul>
+            <button className="btn sec block" disabled>{p.pro ? 'Plan básico' : 'Tu plan actual'}</button>
+          </section>
+
+          <section className="plan-card destacada" aria-label="Plan Pro">
+            <span className="plan-cinta">Recomendado</span>
+            <h2>Pro</h2>
+            <p className="plan-precio">
+              <strong>{periodo === 'mensual' ? euros(PRECIOS.proMes) : euros(PRECIOS.proAnio)}</strong>
+              <span>{periodo === 'mensual' ? '/mes' : '/año'}</span>
+            </p>
+            <small className="plan-nota">{periodo === 'mensual' ? 'IVA incluido. Cancelas cuando quieras.' : `IVA incluido · ${equivalenteMensualAnual()} al mes · ahorras un ${ahorroAnualPct()} %`}</small>
+            <ul>
+              <li>Todo lo del plan Gratis</li>
+              <li>Cuenta en {LIMITES.pro.dispositivos} dispositivos a la vez</li>
+              <li>Torneos ilimitados y hasta {parejasPorTorneo('pro')} parejas</li>
+              <li>Peñas y retos ilimitados</li>
+              <li>Grabación de jugadas sin límite</li>
+              <li>Estadísticas avanzadas en tu Perfil</li>
+              <li>Insignia PRO junto a tu nombre</li>
+            </ul>
+            {botonPro}
+            <small className="plan-nota">La prueba de {PRUEBA_DIAS} días no pide tarjeta. Al terminar vuelves a Gratis automáticamente, sin cobro.</small>
+          </section>
+
+          <section className="plan-card" aria-label="Plan Club">
+            <h2>Club</h2>
+            <p className="plan-precio"><strong>{euros(PRECIOS.clubMes)}</strong><span>/mes + IVA</span></p>
+            <ul>
+              <li>Los torneos de tu club verificado, sin límite de torneos ni de parejas</li>
+              <li>Se contrata por contacto</li>
+            </ul>
+            <a className="btn sec block" href={mailto('Club')}>Solicitar información</a>
+          </section>
+
+          <section className="plan-card" aria-label="Plan Club Pro">
+            <h2>Club Pro</h2>
+            <p className="plan-precio"><strong>{euros(PRECIOS.clubProMes)}</strong><span>/mes + IVA</span></p>
+            <ul>
+              <li>Todo lo del plan Club</li>
+              <li>Directo para muchos espectadores <span className="etiqueta amarilla">Próximamente</span></li>
+              <li>Se contrata por contacto</li>
+            </ul>
+            <a className="btn sec block" href={mailto('Club Pro')}>Solicitar información</a>
+          </section>
+        </div>
+
+        <Tarjeta titulo="Qué incluye cada plan" tour="planes-tabla">
+          <div className="tabla-planes" role="table" aria-label="Comparativa de planes">
+            <div className="tp-fila tp-cab" role="row"><span role="columnheader">Función</span><span role="columnheader">Gratis</span><span role="columnheader">Pro</span></div>
+            {FILAS_COMPARATIVA.map((f) => (
+              <div className="tp-fila" role="row" key={f.etiqueta}><span role="cell">{f.etiqueta}</span><span role="cell">{f.gratis}</span><span role="cell">{f.pro}</span></div>
+            ))}
+          </div>
+          <small className="suave">{NOTA_CLUB}</small>
+        </Tarjeta>
+
+        <Tarjeta titulo="Comparado con otras apps">
+          <p className="plan-comparativa" data-tour="planes-comparativa">
+            Playtomic Premium {euros(COMPARATIVA.playtomicPremium)}/mes · media del sector ~{COMPARATIVA.mediaSector} €/mes · <strong>Palazo Pro {euros(PRECIOS.proMes)}</strong>
+          </p>
+          <small className="suave">Precios públicos consultados en {COMPARATIVA.consulta}.</small>
+        </Tarjeta>
+
+        {!modoRemoto && (
+          <Tarjeta titulo="Modo demostración" tour="planes-demo">
+            <small>Solo se ve en la versión de prueba (sin servidor): sirve para enseñar cómo se ve cada plan.</small>
+            <Interruptor titulo="Simular Pro" ayuda="Activa o quita Pro en este dispositivo." valor={p.pro} onChange={(v) => simularPro(v)} />
+            <div className="fila-botones">
+              <button className="btn sec peq" onClick={() => simularLimiteDemo(p.limites.dispositivos)}>Simular cuenta abierta en {p.limites.dispositivos} dispositivos</button>
+              <button className="btn sec peq" onClick={() => reiniciarPlanDemo()}>Reiniciar plan y prueba</button>
+            </div>
+          </Tarjeta>
+        )}
+      </div>
+
+      {hojaPago && (
+        <Hoja titulo="Hazte Pro" onCerrar={() => setHojaPago(false)}>
+          <p><strong>El pago con tarjeta llega muy pronto.</strong> Te avisaremos.</p>
+          <small>No guardamos ningún dato de pago. Si activas el aviso, solo recordamos en este dispositivo que quieres saberlo.</small>
+          <Interruptor titulo="Avísame cuando esté listo" valor={p.avisoPago} onChange={(v) => { fijarAvisoPago(v); toast(v ? 'Te avisaremos' : 'Aviso desactivado') }} />
+          <button className="btn block" onClick={() => setHojaPago(false)}>Entendido</button>
+        </Hoja>
+      )}
+    </>
+  )
+}

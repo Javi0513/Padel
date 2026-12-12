@@ -117,11 +117,17 @@ export async function refrescarClubes(): Promise<void> {
       ])
       if (c.error) throw c.error
       if (s.error) throw s.error
+      // Planes de club (0009): consulta aparte para no romper servidores sin esa migración
+      const planes = new Map<string, 'club' | 'club_pro'>()
+      try {
+        const pl = await sb.from('clubes').select('id, club_plan').not('club_plan', 'is', null)
+        if (!pl.error) for (const f of (pl.data ?? []) as { id: string; club_plan: 'club' | 'club_pro' }[]) planes.set(f.id, f.club_plan)
+      } catch { /* sin migración 0009 */ }
       if (usuario !== yo) return
       recordar(true)
       poner((e) => ({
         ...e, disponible: true, cargado: true,
-        clubes: ((c.data ?? []) as FilaClub[]).map(clubDesdeFila),
+        clubes: ((c.data ?? []) as FilaClub[]).map((f) => { const k = clubDesdeFila(f); const pl = planes.get(k.id); return pl ? { ...k, clubPlan: pl } : k }),
         seguidos: ((s.data ?? []) as { club_id: string }[]).map((x) => x.club_id),
       }))
     } catch (e) {

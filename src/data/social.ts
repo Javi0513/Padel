@@ -13,6 +13,8 @@ import { parOrdenado } from '../lib/conversaciones'
 import { normalizarCodigo } from '../lib/enlacesSociales'
 import { MAX_MIEMBROS_PENA, siguienteAdmin, validarPena, type DatosPena, type InvitacionPena, type Pena } from '../lib/penas'
 import { avisar } from './avisos'
+import { mostrarLimite } from './limites'
+import { limiteDeError } from '../lib/planes'
 import { asegurarPartidosRetosDemo, sembrarRetosDemo } from './retosDemo'
 import type { Reto } from '../lib/retos'
 import { restablecerChatDemo } from './chat'
@@ -322,6 +324,8 @@ export async function rpc<T = unknown>(nombre: string, args: Record<string, unkn
     return ok(data as T)
   } catch (e) {
     if (esErrorNoDisponible(e)) marcarDisponible(false)
+    const lim = limiteDeError(e)
+    if (lim) mostrarLimite(lim)
     return fallo(traducirErrorSocial(e))
   }
 }

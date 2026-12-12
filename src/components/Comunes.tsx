@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icono } from './Icono'
+import { InsigniaPro } from './InsigniaPro'
 import { Avatar } from './Avatar'
 import { NivelBadge } from './NivelBadge'
 import { TituloSeccion } from './TituloSeccion'
@@ -56,7 +57,7 @@ export function FilaJugador({ player, sub, extra, derecha, onClick }: { player: 
     <>
       <Avatar avatar={player.avatar} />
       <span className="fila-texto">
-        <strong>{player.nombre}</strong>
+        <strong>{player.nombre}<InsigniaPro id={player.id} /></strong>
         <small>{sub}</small>
         {extra && <small className="sub-multi">{extra}</small>}
       </span>

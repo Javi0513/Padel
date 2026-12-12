@@ -11,7 +11,8 @@ import {
 } from './directoMensajes'
 import { concederRol, type HashesRol } from './partidoProgramado'
 
-export const MAX_ESPECTADORES = 8
+import { MAX_ESPECTADORES } from './planes'
+export { MAX_ESPECTADORES }
 export const REINTENTOS_MAX = 6
 export const REINTENTO_MS = 5000
 

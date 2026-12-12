@@ -4,6 +4,7 @@ import { generarSalt, hashPassword, normalizarEmail, verificarPassword } from '.
 import { modoRemoto, supabase, urlBase } from '../lib/supabase'
 import { traducirErrorAuth } from '../lib/errores'
 import { borrarCuentaRemoto, redondear2 } from './remoto'
+import { liberarEsteDispositivo, olvidarDispositivo } from './dispositivos'
 import { getState, setState } from './store'
 import type { Mano, Player, Posicion } from './types'
 import { DEMO_ID } from './types'
@@ -241,9 +242,18 @@ export async function cambiarPassword(nueva: string): Promise<{ ok: true } | { o
 export function cerrarSesion() {
   if (modoRemoto) {
     marcarRemoto({ recuperando: false })
-    void supabase!.auth.signOut()
+    // Primero se libera la plaza de este dispositivo (necesita la sesión) y después se cierra
+    void liberarEsteDispositivo().finally(() => { void supabase!.auth.signOut() })
     return
   }
+  void liberarEsteDispositivo()
+  setAuth({ ...auth, sesion: null })
+}
+
+/** Cierre de sesión forzado desde otro dispositivo (ya revocado): no hace falta liberar nada. */
+export function cerrarSesionRevocada() {
+  olvidarDispositivo()
+  if (modoRemoto) { marcarRemoto({ recuperando: false }); void supabase!.auth.signOut(); return }
   setAuth({ ...auth, sesion: null })
 }
 

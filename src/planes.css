@@ -1,0 +1,43 @@
+/* Planes, avisos de límite, insignia PRO y bloqueo de dispositivos */
+.insignia-pro { display: inline-block; background: var(--neon); color: var(--on-neon); font-family: var(--font-display); font-style: italic; font-weight: 800; letter-spacing: 0.06em; font-size: 11px; line-height: 1; padding: 3px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; box-shadow: 0 0 8px var(--neon-glow); }
+.cm-pro { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; text-decoration: none; }
+.cm-pro .insignia-pro { margin: 0; font-size: 12px; padding: 4px 9px; }
+.cm-pro.pro .insignia-pro { box-shadow: 0 0 14px var(--neon-glow); }
+
+.aviso-limite { background: var(--accent-soft); border: 1px solid var(--border-strong); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.aviso-limite p { margin: 0; color: var(--text-2); font-size: 14px; }
+.aviso-limite .btn { align-self: flex-start; text-decoration: none; }
+
+.planes .chips-periodo { display: flex; gap: 8px; flex-wrap: wrap; }
+.planes-rejilla { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 760px) { .planes-rejilla { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1100px) { .planes-rejilla { grid-template-columns: repeat(4, 1fr); } }
+.plan-card { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.plan-card.destacada { border-color: var(--neon); box-shadow: 0 0 0 1px var(--neon), 0 0 22px var(--neon-glow); }
+.plan-card h2 { margin: 0; font-family: var(--font-display); font-style: italic; font-size: 26px; }
+.plan-card ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; flex: 1; }
+.plan-card .btn { text-align: center; text-decoration: none; }
+.plan-cinta { position: absolute; top: -11px; right: 14px; background: var(--neon); color: var(--on-neon); font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; }
+.plan-precio { margin: 0; display: flex; align-items: baseline; gap: 6px; }
+.plan-precio strong { font-family: var(--font-display); font-size: 34px; }
+.plan-precio span { color: var(--text-2); font-size: 14px; }
+.plan-nota { color: var(--text-2); font-size: 12.5px; }
+.plan-comparativa { margin: 0; font-size: 14.5px; }
+.tabla-planes { display: flex; flex-direction: column; font-size: 13.5px; }
+.tp-fila { display: grid; grid-template-columns: minmax(0, 1fr) 76px 76px; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); align-items: center; }
+.tp-fila span:nth-child(n+2) { text-align: center; font-weight: 700; }
+.tp-cab { font-weight: 800; color: var(--accent-text); }
+
+.bloqueo-dispositivos { position: fixed; inset: 0; z-index: 200; background: var(--bg); overflow-y: auto; display: flex; justify-content: center; padding: 24px 16px; }
+.bloqueo-dispositivos > div { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 14px; }
+.bloqueo-dispositivos h1 { margin: 0; font-family: var(--font-display); font-style: italic; font-size: 28px; line-height: 1.1; }
+.lista-dispositivos { display: flex; flex-direction: column; gap: 8px; }
+.fila-dispositivo { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; }
+.fila-dispositivo > span { display: flex; flex-direction: column; min-width: 0; }
+
+.fila-pct { display: grid; grid-template-columns: minmax(0, 1fr) 90px auto; gap: 8px; align-items: center; font-size: 13.5px; padding: 4px 0; }
+.fp-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-barra { height: 8px; border-radius: 999px; background: var(--accent-soft); overflow: hidden; }
+.fp-barra i { display: block; height: 100%; background: var(--neon); border-radius: 999px; }
+.pagina.planes > * { grid-column: 1 / -1; }
+.pagina.planes { max-width: 1100px; }

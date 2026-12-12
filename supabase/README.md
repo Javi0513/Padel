@@ -136,6 +136,58 @@ Qué valida el servidor: lectura de clubes para cualquier usuario con sesión; e
 
 Mapa y búsqueda de direcciones (sin configurar nada): el mapa son teselas de OpenStreetMap con Leaflet (se cargan solo en las pantallas con mapa) y las direcciones se buscan con Nominatim solo al pulsar «Buscar» (máx. 1 petición por segundo; solo se envía el texto de la dirección). Si usas la app con mucho tráfico, cambia a un proveedor de teselas propio: la política de OpenStreetMap no admite uso intensivo.
 
+## Planes (0009)
+
+Planes Gratis y Pro con límites aplicados en el servidor. Solo hay que ejecutar un SQL, **después** de 0001-0008:
+
+1. **SQL**: SQL Editor → *New query* → pega `supabase/migrations/0009_planes.sql` → **Run**. Es idempotente y solo añade cosas: las columnas `plan` (`gratis`/`pro`), `pro_hasta`, `plan_origen` (`prueba`/`pago`/`regalo`) y `prueba_usada_en` en `profiles`; `clubes.club_plan` (`null`/`club`/`club_pro`); la tabla `dispositivos`; las funciones `es_pro(uid)`, `plan_limite(clave, uid)`, `plan_club_exento(club)`, `empezar_prueba()`, `registrar_dispositivo(id, nombre)` y `revocar_dispositivo(id)`; y los triggers `BEFORE INSERT` que aplican los límites. No redefine ninguna función anterior, así que volver a ejecutar 0001-0008 no los quita.
+2. **Comprobar**: Table Editor → `profiles` tiene las columnas nuevas. En la app, Perfil → *Mi plan* → **Ver planes** → *Empezar 7 días gratis*. Si 0009 no está aplicada, la app trata a todos como Gratis y aplica los límites en el dispositivo.
+
+**El cliente no puede escribir el plan** (ni `plan`, `pro_hasta`, `plan_origen`, `prueba_usada_en` ni `club_plan`): no están en ningún `grant update`. Solo cambian `empezar_prueba()`, el SQL Editor o, más adelante, un webhook con `service_role`.
+
+**Dar Pro a mano a un usuario** (por ejemplo, al dueño de la app; sustituye el correo y la fecha):
+
+```sql
+update public.profiles set plan = 'pro', plan_origen = 'regalo', pro_hasta = '2099-12-31'
+where id = (select id from auth.users where email = 'tu@correo.com');
+```
+
+Para quitarlo: `update public.profiles set plan = 'gratis', plan_origen = null, pro_hasta = null where id = ...;`. Al caducar `pro_hasta` el usuario vuelve a Gratis solo (`es_pro` comprueba la fecha); no hace falta ningún trabajo programado.
+
+**Ver quién es Pro**:
+
+```sql
+select p.nombre, u.email, p.plan_origen, p.pro_hasta, p.prueba_usada_en
+from public.profiles p join auth.users u on u.id = p.id
+where public.es_pro(p.id) order by p.pro_hasta;
+```
+
+**Club con plan Club / Club Pro** (se contratan por contacto, no desde la app). Un club **verificado** con `club_plan` no tiene límite de torneos activos ni de jugadores por torneo para los torneos vinculados a él:
+
+```sql
+update public.clubes set verificado = true, club_plan = 'club' where id = '<id del club>';   -- o 'club_pro'; null para quitarlo
+```
+
+Ojo: la exención se basa en el vínculo `club_id` del torneo (como en 0008, lo fija el organizador); no hay una lista de organizadores autorizados por club.
+
+**Límites del plan Gratis** (la tabla única del servidor es `plan_limite()`; la del cliente, `src/lib/planes.ts`; Pro entre paréntesis):
+
+| Límite | Gratis | Pro | Error del servidor |
+|---|---|---|---|
+| Torneos activos organizados (inscripción o en curso, fuera de la papelera; restaurar de la papelera también cuenta) | 2 | ilimitados | `plan_limite_torneos` (PL001) |
+| Jugadores por torneo (una pareja cuenta 2) | 32 (16 parejas) | 128 (64 parejas) | `plan_limite_parejas` (PL002) |
+| Peñas creadas | 1 | ilimitadas | `plan_limite_penas` (PL003) |
+| Retos activos enviados (propuesto, contrapropuesta, abierto o confirmado) | 3 | ilimitados (siguen los 20 pendientes de 0007) | `plan_limite_retos` (PL004) |
+| Dispositivos con la cuenta abierta a la vez | 2 | 5 | `registrar_dispositivo` devuelve `estado: 'limite'` |
+
+La app traduce esos códigos a un mensaje con el botón «Ver planes». Se comprueba al insertar: bajar de Pro a Gratis nunca borra nada, solo impide crear más por encima del límite. `empezar_prueba()` devuelve la fecha de fin (7 días), solo se puede usar una vez por usuario (`prueba_ya_usada`, PL010) y no se gasta si ya eres Pro (`ya_es_pro`, PL011).
+
+**Dispositivos por cuenta**: cada dispositivo genera un id aleatorio (guardado en el navegador) y llama a `registrar_dispositivo(id, nombre)` al iniciar sesión, al abrir la app, al volver a primer plano y cada pocos minutos. Si es nuevo y ya hay el máximo de dispositivos **activos** (no revocados y vistos en los últimos 30 días), la función **no lo registra** y devuelve `{estado:'limite', limite, dispositivos:[…]}`: la app muestra la pantalla «Tu cuenta Gratis ya está abierta en 2 dispositivos» con la lista y «Cerrar sesión en ese dispositivo» (`revocar_dispositivo(id)`). Un dispositivo revocado recibe `estado:'revocado'` en su siguiente comprobación y cierra sesión. Cada usuario solo ve (RLS) y revoca los suyos; no hay escritura directa en la tabla. Al cerrar sesión normalmente la app revoca su propio dispositivo para liberar plaza. Las pantallas sin cuenta (anotador, espectador, enlace de equipo) no cuentan como dispositivo. Al bajar de Pro a Gratis no se expulsa a nadie: solo se impiden altas nuevas por encima del límite. Ver los dispositivos de alguien: `select * from public.dispositivos where usuario = '<id>' order by ultima_vez desc;` (y para liberar plazas a mano: `update public.dispositivos set revocado = true where usuario = '<id>';`).
+
+**Qué NO se puede garantizar en el servidor**: las jugadas guardadas (5 por partido en Gratis) se cuentan en el dispositivo, y el directo es WebRTC entre móviles (no pasa por Supabase): el límite de espectadores (8) es técnico y el mismo para todos los planes mientras sea P2P (se ampliará por plan al pasar a Cloudflare). El límite de dispositivos solo vale mientras la sesión sea legítima: un token de sesión copiado seguiría siendo válido hasta que caduque, aunque ese dispositivo no esté registrado (la comprobación la hace la app, no la API). Un cliente modificado puede saltarse todo lo que se aplica solo en el móvil.
+
+**Cobro real (más adelante)**: se conectará Stripe. El flujo previsto: Stripe Checkout/Portal desde una Edge Function y un **webhook** (`checkout.session.completed`, `invoice.paid`, `customer.subscription.deleted`) que, con la `service_role`, actualiza `plan = 'pro'`, `plan_origen = 'pago'` y `pro_hasta` (fin del periodo pagado) del usuario. Como `es_pro` solo mira `pro_hasta`, renovar es alargar esa fecha y cancelar es dejar que caduque. La app no guarda datos de pago.
+
 ## Plantillas de correo
 
 Las plantillas en español de Supabase Auth (confirmar registro, restablecer contraseña, enlace mágico, cambio de correo y reautenticación) están en `supabase/correos/`; ver su `README.md` para el asunto de cada una y dónde pegarlas.

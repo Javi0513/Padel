@@ -127,6 +127,17 @@ const lista: PasoTutorial[] = [
   { id: 'ig.compartir', posicion: 'centro', icono: 'enviar', titulo: 'Compartir o descargar', texto: 'Pulsa «Compartir» y elige Instagram → Historia. Si tu móvil no lo permite, usa «Descargar» y súbela desde la galería.' },
   { id: 'ig.partido', posicion: 'centro', icono: 'espadas', titulo: 'Partidos y torneos', texto: 'También puedes compartir cualquier partido terminado desde su resumen, y los torneos ganados, con «Compartir historia».' },
 
+  // ---------- Planes (0.17) ----------
+  { id: 'planes.cabecera', ruta: '/', objetivo: sel('cabecera-pro'), icono: 'estrella', titulo: 'El botón PRO', texto: 'Desde la cabecera de Inicio llegas a los planes en cualquier momento. Si ya eres Pro, aquí brilla.' },
+  { id: 'planes.perfil', ruta: '/perfil', objetivo: sel('perfil-plan'), icono: 'perfil', titulo: 'Tu plan', texto: 'En Perfil ves si estás en Gratis o en Pro y hasta cuándo. Desde aquí abres la pantalla de planes.' },
+  { id: 'planes.tarjetas', ruta: '/planes', objetivo: sel('planes-tarjetas'), icono: 'lista', titulo: 'Gratis, Pro y Club', texto: 'Gratis incluye todo lo social y de juego con algunos límites; Pro los quita por 4,99 €/mes o 39,99 €/año, IVA incluido. Club y Club Pro son para clubes y se piden por contacto.' },
+  { id: 'planes.periodo', ruta: '/planes', objetivo: sel('planes-periodo'), icono: 'ajustes', titulo: 'Mensual o anual', texto: 'Cambia entre pago mensual y anual: con el anual ahorras un 33 %.' },
+  { id: 'planes.prueba', ruta: '/planes', objetivo: sel('planes-boton-pro'), icono: 'fin', titulo: '7 días gratis', texto: 'Pruébalo sin tarjeta. Al terminar vuelves a Gratis automáticamente, sin ningún cobro.' },
+  { id: 'planes.tabla', ruta: '/planes', objetivo: sel('planes-tabla'), icono: 'lista', titulo: 'Qué incluye cada plan', texto: 'La tabla compara límites y funciones, y debajo ves cómo queda Palazo Pro frente a otras apps.' },
+  { id: 'planes.dispositivos', ruta: '/perfil', objetivo: sel('perfil-dispositivos'), opcional: true, icono: 'perfil', titulo: 'Tus dispositivos', texto: 'Con Gratis puedes tener la cuenta abierta en 2 dispositivos a la vez; con Pro, en 5. Aquí cierras la sesión en los demás.' },
+  { id: 'planes.stats', ruta: '/perfil', objetivo: sel('perfil-stats-pro'), opcional: true, icono: 'medalla', titulo: 'Estadísticas Pro', texto: 'Con Pro, tu perfil añade la evolución del nivel, el % de victorias por compañero y por club, y tus rachas.' },
+  { id: 'planes.limites', ruta: '/planes', posicion: 'centro', icono: 'ajustes', titulo: 'Avisos de límite', texto: 'Si llegas a un límite (torneos, peñas, retos o jugadas guardadas) te lo explicamos y te llevamos a «Ver planes».' },
+
   // ---------- Nueva guía (0.16) ----------
   { id: 'guia.novedad', ruta: '/', posicion: 'centro', icono: 'lista', titulo: 'Nueva guía de uso', texto: 'Ahora cada apartado tiene su tutorial paso a paso, y cada novedad que llegue traerá el suyo.' },
   { id: 'guia.ayuda', ruta: '/', objetivo: sel('inicio-ayuda'), icono: 'lista', titulo: 'El botón «?»', texto: 'Desde Inicio, este botón abre la Guía de uso en cualquier momento.' },
@@ -163,6 +174,7 @@ export const GUIAS: Tutorial[] = [
   guia('guia-amigos', 'Amigos, mensajes y peñas', 'Añade amigos, escribe mensajes y crea tu peña.', ['amigos.qr', 'amigos.tabs', 'amigos.mensajes', 'amigos.invitar', 'penas.crear', 'penas.codigo'], (c) => c.social),
   guia('guia-retos', 'Retos y logros', 'Reta a tus amigos y colecciona medallas.', ['retos.retar', 'retos.lista', 'retos.flujo', 'logros.rejilla', 'logros.filtros'], (c) => c.social),
   guia('guia-clubes', 'Clubes', 'Catálogo con mapa, favoritos y cómo proponer el tuyo.', ['clubes.buscar', 'clubes.filtros', 'clubes.vista', 'clubes.seguir', 'clubes.proponer', 'clubes.perfil'], (c) => c.clubes),
+  guia('guia-planes', 'Planes Gratis y Pro', 'Qué incluye cada plan, la prueba de 7 días y los límites.', ['planes.cabecera', 'planes.perfil', 'planes.tarjetas', 'planes.prueba', 'planes.tabla', 'planes.dispositivos', 'planes.limites']),
   guia('guia-chat', 'Chat del partido', 'Habla con los jugadores de tu partido o torneo.', ['chat.abiertos', 'chat.rapidas', 'chat.contador', 'perfil.avisos']),
   guia('guia-avisos', 'Avisos en el móvil', 'Actívalos (también en iPhone) y elige cuáles recibir.', ['perfil.avisos', 'avisos.tipos', 'avisos.activar', 'avisos.iphone1', 'avisos.iphone2', 'avisos.iphone3', 'avisos.invitacion']),
   guia('guia-instagram', 'Compartir en Instagram', 'Convierte un partido, torneo o medalla en una historia.', ['ig.logros', 'ig.imagen', 'ig.compartir', 'ig.partido']),
@@ -170,6 +182,7 @@ export const GUIAS: Tutorial[] = [
 
 /** Tutoriales de novedades, de la más nueva a la más antigua. */
 export const VERSIONES: Tutorial[] = [
+  version('0.17.0', 'Planes Gratis y Pro', 'Precios claros, prueba de 7 días, límites y estadísticas Pro.', ['planes.cabecera', 'planes.tarjetas', 'planes.prueba', 'planes.dispositivos', 'planes.stats', 'planes.limites']),
   version('0.16.0', 'Nueva guía de uso', 'Tutoriales de cada apartado y de cada novedad.', ['guia.novedad', 'guia.ayuda', 'perfil.guia', 'guia.pagina']),
   version('0.15.0', 'Clubes', 'Catálogo con mapa, favoritos y proponer clubes.', ['clubes.buscar', 'clubes.filtros', 'clubes.vista', 'clubes.seguir', 'clubes.proponer', 'clubes.perfil'], (c) => c.clubes),
   version('0.14.0', 'Retos y logros', 'Retos entre parejas, revanchas y medallas.', ['retos.retar', 'retos.lista', 'retos.flujo', 'logros.rejilla', 'logros.filtros'], (c) => c.social),

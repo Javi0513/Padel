@@ -1,3 +1,4 @@
+import { mensajeLimite } from './planes'
 /**
  * Amigos: lógica pura (se prueba en amistad.test.ts). Sin red ni React.
  * La relación entre dos jugadores se deduce de las listas que ve el cliente (amigos, solicitudes, bloqueos).
@@ -96,6 +97,8 @@ export function traducirErrorSocial(e: unknown): string {
   const msg = o.message ?? ''
   const code = String(o.code ?? '')
   const tabla: [RegExp, string][] = [
+    [/plan_limite_penas/, mensajeLimite('penas').texto],
+    [/plan_limite_retos/, mensajeLimite('retos').texto],
     [/no_permitido/, 'No se puede hacer esto con este jugador.'],
     [/demasiadas_solicitudes/, 'Tienes demasiadas solicitudes pendientes.'],
     [/jugador_invalido/, 'Ese jugador no existe.'],

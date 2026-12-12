@@ -13,6 +13,17 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    version: '0.17.0',
+    fecha: '2026-12-12',
+    titulo: 'Planes Gratis y Pro',
+    puntos: [
+      'Ya hay planes: Gratis (todo lo social y de juego) y Pro por 4,99 €/mes o 39,99 €/año, con 7 días de prueba sin tarjeta.',
+      'Gratis permite 2 torneos activos, 1 peña, 3 retos a la vez y 5 jugadas guardadas por partido; Pro lo quita todo y añade estadísticas avanzadas en tu Perfil.',
+      'Tu cuenta Gratis se puede abrir en 2 dispositivos a la vez (5 con Pro). En Perfil → Mis dispositivos ves dónde y cierras sesión en los demás.',
+      'Toca el «PRO» de la cabecera para ver los planes y compararlos. Sin letra pequeña: al acabar la prueba vuelves a Gratis, sin cobro.',
+    ],
+  },
+  {
     version: '0.16.0',
     fecha: '2026-12-11',
     titulo: 'Tutoriales y guía de uso',

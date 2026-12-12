@@ -1,4 +1,5 @@
 import { Tarjeta } from './Tarjeta'
+import { AvisoLimite } from './AvisoLimite'
 import { CLIP_MS, formatoTiempo, tamanoLegible } from '../lib/grabacion'
 import type { Grabacion } from '../lib/useGrabacion'
 
@@ -39,9 +40,11 @@ export function ControlesGrabacion({ g, titulo = 'Grabar el partido', disponible
         <span><strong>Jugadas de 15 s</strong><br /><small>Mantiene en memoria los últimos segundos para guardar una jugada</small></span>
         <input type="checkbox" role="switch" aria-label="Jugadas de 15 s" checked={g.clipsActivos} disabled={!disponible} onChange={(e) => g.activarClips(e.target.checked)} style={{ width: 22, minHeight: 22 }} />
       </label>
-      {g.clipsActivos && (
+      {g.clipsActivos && g.limiteAlcanzado && <AvisoLimite tipo="jugadas" />}
+      {g.clipsActivos && !g.limiteAlcanzado && (
         <>
           <button className="btn acento" disabled={g.ocupado || g.clipDisponibleMs < 1500} onClick={() => void g.guardarJugada()}>Guardar jugada</button>
+          {g.limiteJugadas !== null && <small>Jugadas guardadas en este partido: {g.jugadasGuardadas} de {g.limiteJugadas} (plan Gratis).</small>}
           <small>{g.clipDisponibleMs >= CLIP_MS ? 'Guarda los últimos 15 s (el archivo puede durar hasta 30 s).' : `Preparando el buffer: ${Math.floor(segundosClip / 1000)} de 15 s.`}</small>
         </>
       )}

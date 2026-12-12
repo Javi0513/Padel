@@ -92,6 +92,7 @@ export function EmitirPartido() {
     origen: em.stream,
     video: videoRef,
     marcador: estadoMarcador ? datosMarcador(estadoMarcador, nA, nB) : null,
+    clavePartido: m?.id ? `partido:${m.id}` : undefined,
   })
   useEffect(() => { if (em.fase === 'emitiendo') marcarHito('emitido') }, [em.fase])
   useEffect(() => { if (g.aviso) toast(g.aviso) }, [g.aviso, toast])

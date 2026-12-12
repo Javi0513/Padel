@@ -9,6 +9,8 @@ import { esErrorDeRed, etiquetaError } from '../lib/errores'
 import { modoRemoto, supabase } from '../lib/supabase'
 import { dispararEnvio } from '../lib/push'
 import { avisar } from './avisos'
+import { mostrarLimite } from './limites'
+import { limiteDeError } from '../lib/planes'
 import { detenerChat, iniciarChat } from './chat'
 import { aplicarSesionRemota, marcarRemoto } from './authStore'
 import {
@@ -159,7 +161,9 @@ async function vaciar(): Promise<void> {
             return
           }
           descartado = true
-          avisar(etiquetaError(e))
+          const lim = limiteDeError(e)
+          if (lim) mostrarLimite(lim)
+          else avisar(etiquetaError(e))
         }
         outbox.shift()
         guardarOutbox()

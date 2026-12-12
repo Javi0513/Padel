@@ -5,7 +5,9 @@ import { Escudo, HojaEscanear } from '../components/Social'
 import { useToast } from '../components/Toast'
 import { crearPena } from '../data/social'
 import { useSocial } from '../data/socialEstado'
-import { useYo } from '../hooks'
+import { usePlan, useYo } from '../hooks'
+import { mostrarLimite } from '../data/limites'
+import { puedeCrearPena } from '../lib/planes'
 import { parsearEnlace, rutaDeEnlace } from '../lib/enlacesSociales'
 import { COLORES_PENA, EMOJIS_PENA, MAX_PENAS_POR_JUGADOR, esAdminPena, penasDe, validarPena, type DatosPena } from '../lib/penas'
 
@@ -19,6 +21,8 @@ export function Penas() {
   const [escanear, setEscanear] = useState(false)
   const [codigo, setCodigo] = useState('')
   const mias = penasDe(social.penas, yo.id)
+  const plan = usePlan()
+  const creadas = social.penas.filter((p) => p.creador === yo.id).length
   if (social.disponible === false) return <Navigate to="/perfil" replace />
 
   const unirse = () => {
@@ -32,7 +36,7 @@ export function Penas() {
       <Cabecera titulo="Mis peñas" atras="/perfil" />
       <div className="pagina">
         <div className="fila-botones">
-          <button className="btn" disabled={mias.length >= MAX_PENAS_POR_JUGADOR} onClick={() => setCrear(true)} data-tour="penas-crear">+ Crear peña</button>
+          <button className="btn" disabled={mias.length >= MAX_PENAS_POR_JUGADOR} onClick={() => (puedeCrearPena(plan.plan, creadas) ? setCrear(true) : mostrarLimite('penas'))} data-tour="penas-crear">+ Crear peña</button>
           <button className="btn sec" onClick={() => setEscanear(true)}>Escanear QR</button>
         </div>
         {mias.length === 0 && <EstadoVacio titulo="Aún no estás en ninguna peña" texto="Crea una con tus amigos habituales o únete con un código." />}
