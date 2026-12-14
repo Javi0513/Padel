@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase'
 import type { OrigenPlan } from '../lib/planes'
 import type {
   Match, EstadoConfirmacion, OpenMatch, Pareja, PartidoTorneo, Player, Posicion, Mano, RondaSocial, SetScore, Tournament, TipoPartido,
-  ConfigSocial, ConfigAbierto, OpcionesTorneo, FormatoTorneo, EstadoTorneo, Lado, Avatar,
+  ConfigSocial, ConfigAbierto, OpcionesTorneo, FormatoTorneo, EstadoTorneo, Lado, Avatar, CategoriaTorneo, HorarioTorneo,
 } from './types'
 import { ELIMINADO_ID, JUGADOR_ELIMINADO } from './types'
 
@@ -115,6 +115,8 @@ export interface InscripcionFila {
   jugador_id: string
   companero_id: string | null
   creado?: string
+  /** Categoría (0010_categorias.sql); '' o ausente = torneo sin categorías */
+  categoria?: string | null
 }
 
 export interface RondaFila {
@@ -130,8 +132,35 @@ interface TorneoConfig {
   /** Opciones comunes de parejas fijas y ajustes de los formatos con grupos */
   opciones?: OpcionesTorneo
   configAbierto?: ConfigAbierto
+  /** Categorías (v0.18): lo que no son partidos de cada una; sus parejas y cuadros van en `cuadro.categorias` */
+  categorias?: ConfigCategoria[]
+  horario?: HorarioTorneo
+}
+export interface ConfigCategoria {
+  id: string
+  nombre: string
+  plazas?: number
+  formato: FormatoTorneo
+  estado: EstadoTorneo
+  configSocial?: ConfigSocial
+  semillaSocial?: number
+  participantesSociales?: string[]
+  opciones?: OpcionesTorneo
+  configAbierto?: ConfigAbierto
+}
+interface CuadroCategoria {
+  parejas?: Pareja[]
+  sueltos?: string[]
+  partidos?: PartidoTorneo[]
+  rondasSociales?: RondaSocial[]
+  grupos?: string[][]
+  cuadroFinal?: PartidoTorneo[]
+  semillasFinal?: Record<string, number>
+  consolacion?: PartidoTorneo[]
 }
 interface TorneoCuadro {
+  /** Con categorías, los datos de cada una por id */
+  categorias?: Record<string, CuadroCategoria>
   parejas?: Pareja[]
   sueltos?: string[]
   partidos?: PartidoTorneo[]
@@ -300,19 +329,18 @@ export function partidoARpc(m: Match): Record<string, unknown> {
 
 /* ---------- Torneos ---------- */
 
-export function torneoDesdeFilas(
-  f: TorneoFila,
+/** Parejas y sueltos de un torneo (o de una categoría): en inscripción salen de las inscripciones; después, del cuadro guardado. */
+function participantesDesdeFilas(
+  torneoId: string,
+  estado: EstadoTorneo,
+  cuadro: { parejas?: Pareja[]; sueltos?: string[] },
   inscripciones: InscripcionFila[],
-  rondas: RondaFila[],
   nivelDe: (id: string) => number,
-): Tournament {
-  const config = f.config ?? {}
-  const cuadro = f.cuadro ?? {}
-  const estado = f.estado as EstadoTorneo
+): { parejas: Pareja[]; sueltos: string[] } {
   let parejas: Pareja[]
   let sueltos: string[]
   if (estado === 'inscripcion') {
-    const mias = inscripciones.filter((i) => i.torneo_id === f.id)
+    const mias = inscripciones.filter((i) => i.torneo_id === torneoId)
     parejas = mias
       .filter((i) => i.companero_id)
       .map((i) => ({
@@ -328,21 +356,28 @@ export function torneoDesdeFilas(
   }
   // Formatos con grupos: las parejas que el organizador formó antes de empezar viven en el cuadro (no en las inscripciones)
   if (estado === 'inscripcion' && cuadro.parejas?.length) {
-    const inscritos = new Set(inscripciones.filter((i) => i.torneo_id === f.id).map((i) => i.jugador_id))
+    const inscritos = new Set(inscripciones.filter((i) => i.torneo_id === torneoId).map((i) => i.jugador_id))
     const propias = new Set(parejas.map((p) => p.id))
     const formadas = cuadro.parejas.filter((p) => p.auto && !propias.has(p.id) && p.jugadores.every((j) => inscritos.has(j)))
     const usados = new Set(formadas.flatMap((p) => p.jugadores))
     parejas = [...parejas, ...formadas]
     sueltos = sueltos.filter((id) => !usados.has(id))
   }
-  const rondasSociales = rondas
-    .filter((r) => r.torneo_id === f.id)
-    .sort((a, b) => a.numero - b.numero)
-    .map((r) => ({ numero: r.numero, partidos: r.datos?.partidos ?? [], descansan: r.datos?.descansan ?? [] }))
-  return {
+  return { parejas, sueltos }
+}
+
+export function torneoDesdeFilas(
+  f: TorneoFila,
+  inscripciones: InscripcionFila[],
+  rondas: RondaFila[],
+  nivelDe: (id: string) => number,
+): Tournament {
+  const config = f.config ?? {}
+  const cuadro = f.cuadro ?? {}
+  const estado = f.estado as EstadoTorneo
+  const comunes = {
     id: f.id,
     nombre: f.nombre,
-    formato: f.formato as FormatoTorneo,
     fecha: f.fecha,
     club: f.club,
     ...(f.club_id ? { clubId: f.club_id } : {}),
@@ -350,6 +385,51 @@ export function torneoDesdeFilas(
     nivelMax: Number(f.nivel_max),
     estado,
     creador: f.creador,
+  }
+  // Torneo con categorías (v0.18): cada una guarda su formato, estado y datos
+  if (config.categorias?.length) {
+    const categorias: CategoriaTorneo[] = config.categorias.map((c) => {
+      const cc = cuadro.categorias?.[c.id] ?? {}
+      const mias = inscripciones.filter((i) => (i.categoria ?? '') === c.id)
+      const { parejas, sueltos } = participantesDesdeFilas(f.id, c.estado, cc, mias, nivelDe)
+      return {
+        id: c.id,
+        nombre: c.nombre,
+        ...(c.plazas !== undefined ? { plazas: c.plazas } : {}),
+        formato: c.formato,
+        estado: c.estado,
+        parejas,
+        sueltos,
+        partidos: cc.partidos ?? [],
+        ...(c.configSocial ? { configSocial: c.configSocial, rondasSociales: cc.rondasSociales ?? [] } : {}),
+        ...(c.participantesSociales ? { participantesSociales: c.participantesSociales } : {}),
+        ...(c.semillaSocial !== undefined ? { semillaSocial: c.semillaSocial } : {}),
+        ...(c.opciones ? { opciones: c.opciones } : {}),
+        ...(c.configAbierto ? { configAbierto: c.configAbierto } : {}),
+        ...(cc.grupos ? { grupos: cc.grupos } : {}),
+        ...(cc.cuadroFinal ? { cuadroFinal: cc.cuadroFinal } : {}),
+        ...(cc.semillasFinal ? { semillasFinal: cc.semillasFinal } : {}),
+        ...(cc.consolacion ? { consolacion: cc.consolacion } : {}),
+      }
+    })
+    return {
+      ...comunes,
+      formato: f.formato as FormatoTorneo,
+      parejas: [],
+      sueltos: [],
+      partidos: [],
+      categorias,
+      ...(config.horario ? { horario: config.horario } : {}),
+    }
+  }
+  const { parejas, sueltos } = participantesDesdeFilas(f.id, estado, cuadro, inscripciones.filter((i) => i.torneo_id === f.id), nivelDe)
+  const rondasSociales = rondas
+    .filter((r) => r.torneo_id === f.id)
+    .sort((a, b) => a.numero - b.numero)
+    .map((r) => ({ numero: r.numero, partidos: r.datos?.partidos ?? [], descansan: r.datos?.descansan ?? [] }))
+  return {
+    ...comunes,
+    formato: f.formato as FormatoTorneo,
     parejas,
     sueltos,
     partidos: cuadro.partidos ?? [],
@@ -367,6 +447,23 @@ export function torneoDesdeFilas(
 }
 
 export function torneoAConfig(t: Tournament): TorneoConfig {
+  if (t.categorias?.length) {
+    return {
+      categorias: t.categorias.map((c) => ({
+        id: c.id,
+        nombre: c.nombre,
+        ...(c.plazas !== undefined ? { plazas: c.plazas } : {}),
+        formato: c.formato,
+        estado: c.estado,
+        ...(c.configSocial ? { configSocial: c.configSocial } : {}),
+        ...(c.semillaSocial !== undefined ? { semillaSocial: c.semillaSocial } : {}),
+        ...(c.participantesSociales ? { participantesSociales: c.participantesSociales } : {}),
+        ...(c.opciones ? { opciones: c.opciones } : {}),
+        ...(c.configAbierto ? { configAbierto: c.configAbierto } : {}),
+      })),
+      ...(t.horario ? { horario: t.horario } : {}),
+    }
+  }
   return {
     ...(t.configSocial ? { configSocial: t.configSocial } : {}),
     ...(t.semillaSocial !== undefined ? { semillaSocial: t.semillaSocial } : {}),
@@ -377,6 +474,23 @@ export function torneoAConfig(t: Tournament): TorneoConfig {
 }
 
 export function torneoACuadro(t: Tournament): TorneoCuadro {
+  if (t.categorias?.length) {
+    return {
+      parejas: [],
+      sueltos: [],
+      partidos: [],
+      categorias: Object.fromEntries(t.categorias.map((c) => [c.id, {
+        parejas: c.parejas,
+        sueltos: c.sueltos,
+        partidos: c.partidos,
+        ...(c.rondasSociales ? { rondasSociales: c.rondasSociales } : {}),
+        ...(c.grupos ? { grupos: c.grupos } : {}),
+        ...(c.cuadroFinal ? { cuadroFinal: c.cuadroFinal } : {}),
+        ...(c.semillasFinal ? { semillasFinal: c.semillasFinal } : {}),
+        ...(c.consolacion ? { consolacion: c.consolacion } : {}),
+      } satisfies CuadroCategoria])),
+    }
+  }
   return {
     parejas: t.parejas,
     sueltos: t.sueltos,
@@ -418,18 +532,21 @@ export function sanearReferencias(abiertos: OpenMatch[], torneos: Tournament[], 
   return {
     abiertos: abiertos.map((o) => ({ ...o, jugadores: fixList(o.jugadores), solicitudes: fixList(o.solicitudes ?? []).filter((x) => x !== ELIMINADO_ID) })),
     torneos: torneos.map((t) => {
-      const rey = t.formato === 'rey' // en rey los participantes son ids de pareja
-      return {
-        ...t,
-        parejas: t.parejas.map((p) => ({ ...p, jugadores: p.jugadores.map(fix) as [string, string] })),
-        sueltos: t.sueltos.map(fix),
-        participantesSociales: t.participantesSociales && !rey ? t.participantesSociales.map(fix) : t.participantesSociales,
-        rondasSociales: t.rondasSociales?.map((r) => rey ? r : {
-          ...r,
-          descansan: r.descansan.map(fix),
-          partidos: r.partidos.map((m) => ({ ...m, a: m.a.map(fix), b: m.b.map(fix) })),
-        }),
+      const sanear = <T extends { formato: FormatoTorneo; parejas: Pareja[]; sueltos: string[]; participantesSociales?: string[]; rondasSociales?: RondaSocial[] }>(x: T): T => {
+        const rey = x.formato === 'rey' // en rey los participantes son ids de pareja
+        return {
+          ...x,
+          parejas: x.parejas.map((p) => ({ ...p, jugadores: p.jugadores.map(fix) as [string, string] })),
+          sueltos: x.sueltos.map(fix),
+          participantesSociales: x.participantesSociales && !rey ? x.participantesSociales.map(fix) : x.participantesSociales,
+          rondasSociales: x.rondasSociales?.map((r) => rey ? r : {
+            ...r,
+            descansan: r.descansan.map(fix),
+            partidos: r.partidos.map((m) => ({ ...m, a: m.a.map(fix), b: m.b.map(fix) })),
+          }),
+        }
       }
+      return { ...sanear(t), ...(t.categorias ? { categorias: t.categorias.map(sanear) } : {}) }
     }),
   }
 }
@@ -564,17 +681,34 @@ export async function crearTorneoRemoto(t: Tournament) {
   ok(await cliente().from('tournaments').upsert(torneoAFilaInsert(t), { onConflict: 'id', ignoreDuplicates: true }))
 }
 
-export async function inscribirRemoto(torneoId: string, jugadorId: string, companeroId: string | null) {
-  ok(await cliente().from('tournament_entries').upsert(
-    { torneo_id: torneoId, jugador_id: jugadorId, companero_id: companeroId },
-    { onConflict: 'torneo_id,jugador_id', ignoreDuplicates: true },
-  ))
+/** Un jugador ya inscrito (clave duplicada) no es un error: la inscripción es idempotente. */
+const esDuplicado = (e: unknown) => typeof e === 'object' && e !== null && (e as { code?: unknown }).code === '23505'
+
+/** Inscribe en el torneo (y en una categoría si la hay: requiere 0010_categorias.sql; sin categorías funciona con o sin ella). */
+export async function inscribirRemoto(torneoId: string, jugadorId: string, companeroId: string | null, categoria = '') {
+  const r = await cliente().from('tournament_entries').insert(
+    { torneo_id: torneoId, jugador_id: jugadorId, companero_id: companeroId, ...(categoria ? { categoria } : {}) },
+  )
+  if (r.error && !esDuplicado(r.error)) throw r.error
 }
 
-export async function quitarInscritoRemoto(torneoId: string, jugadorId: string) {
+export async function quitarInscritoRemoto(torneoId: string, jugadorId: string, categoria = '') {
   const sb = cliente()
-  ok(await sb.from('tournament_entries').delete().eq('torneo_id', torneoId).eq('jugador_id', jugadorId))
-  ok(await sb.from('tournament_entries').delete().eq('torneo_id', torneoId).eq('companero_id', jugadorId))
+  const filtro = <T extends { eq: (c: string, v: string) => T }>(q: T) => (categoria ? q.eq('categoria', categoria) : q)
+  ok(await filtro(sb.from('tournament_entries').delete().eq('torneo_id', torneoId).eq('jugador_id', jugadorId)))
+  ok(await filtro(sb.from('tournament_entries').delete().eq('torneo_id', torneoId).eq('companero_id', jugadorId)))
+}
+
+/** Mueve inscripciones de categoría (organizador, antes de empezar): borra las filas de la categoría origen y las repone en la destino. */
+export async function moverInscritoRemoto(torneoId: string, jugadores: string[], desde: string, hasta: string) {
+  const sb = cliente()
+  const lista = jugadores.join(',')
+  const filas = ok<InscripcionFila[]>(await sb.from('tournament_entries').select('*').eq('torneo_id', torneoId).eq('categoria', desde)
+    .or(`jugador_id.in.(${lista}),companero_id.in.(${lista})`))
+  for (const f of filas) {
+    ok(await sb.from('tournament_entries').delete().eq('torneo_id', torneoId).eq('jugador_id', f.jugador_id).eq('categoria', desde))
+    await inscribirRemoto(torneoId, f.jugador_id, f.companero_id, hasta)
+  }
 }
 
 /** Sube el estado actual de un torneo (organizador): estado, cuadro, ajustes y rondas sociales. */

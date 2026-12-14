@@ -136,6 +136,14 @@ Qué valida el servidor: lectura de clubes para cualquier usuario con sesión; e
 
 Mapa y búsqueda de direcciones (sin configurar nada): el mapa son teselas de OpenStreetMap con Leaflet (se cargan solo en las pantallas con mapa) y las direcciones se buscan con Nominatim solo al pulsar «Buscar» (máx. 1 petición por segundo; solo se envía el texto de la dirección). Si usas la app con mucho tráfico, cambia a un proveedor de teselas propio: la política de OpenStreetMap no admite uso intensivo.
 
+## Categorías en un mismo torneo (0010)
+
+Solo hace falta para torneos con **varias categorías** (Masculino 3ª, Femenino 3ª, Mixto A…). Los torneos de una sola categoría funcionan igual con o sin ella.
+
+1. **SQL**: SQL Editor → *New query* → pega `supabase/migrations/0010_categorias.sql` → **Run** (después de 0009). Es idempotente: añade `tournament_entries.categoria` (la clave primaria pasa a `torneo_id, jugador_id, categoria` para que un jugador pueda estar en varias categorías), recalcula el límite de jugadores del plan sobre los jugadores **distintos de todo el torneo** (PL002; los clubes verificados con plan siguen exentos), aplica las plazas por categoría (`categoria_completa`, PL005) y amplía los límites de tamaño de `config` (40 kB) y `cuadro` (500 kB).
+2. Las categorías, su formato y sus cuadros se guardan en el JSON de `tournaments.config` / `tournaments.cuadro` (`categorias`); los torneos antiguos se siguen leyendo igual.
+3. Si vuelves a ejecutar 0001-0009, ejecuta de nuevo 0010 (0001 reinicia los privilegios y 0009 redefine el trigger de inscripciones).
+
 ## Planes (0009)
 
 Planes Gratis y Pro con límites aplicados en el servidor. Solo hay que ejecutar un SQL, **después** de 0001-0008:

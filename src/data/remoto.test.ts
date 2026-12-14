@@ -206,3 +206,45 @@ describe('cuentas borradas', () => {
     expect(r.sinClasificar).toEqual([])
   })
 })
+
+describe('torneos con categorías', () => {
+  const t: Tournament = {
+    id: 'k', nombre: 'Open', formato: 'eliminatoria', fecha: '2030-01-01T10:00:00Z', club: 'C', nivelMin: 1, nivelMax: 7, estado: 'en_curso', creador: 'u1',
+    parejas: [], sueltos: [], partidos: [], horario: { pistas: 2, duracionMin: 60 },
+    categorias: [
+      { id: 'c1', nombre: 'Masculino 3ª', plazas: 8, formato: 'eliminatoria', estado: 'en_curso', parejas: [{ id: 'p1', jugadores: ['a', 'b'], nivel: 3 }], sueltos: [], partidos: [{ id: 'k#c1-0-0', ronda: 0, posicion: 0, a: 'p1', b: null, sets: [], ganador: 'A', bye: true }], opciones: { tercerPuesto: true } },
+      { id: 'c2', nombre: 'Mixto A', formato: 'americano', estado: 'en_curso', parejas: [], sueltos: [], partidos: [], configSocial: { pistas: 1, puntos: 21, rondas: 2 }, participantesSociales: ['a', 'b', 'c', 'd'], semillaSocial: 3,
+        rondasSociales: [{ numero: 1, partidos: [{ pista: 1, a: ['a', 'b'], b: ['c', 'd'], pa: 21, pb: 10 }], descansan: [] }] },
+    ],
+  }
+  const fila = (): TorneoFila => ({ id: 'k', creador: 'u1', nombre: 'Open', formato: 'eliminatoria', fecha: t.fecha, club: 'C', nivel_min: 1, nivel_max: 7, estado: 'en_curso', config: torneoAConfig(t), cuadro: torneoACuadro(t) })
+  it('ida y vuelta por config/cuadro sin perder categorías, partidos ni rondas sociales', () => {
+    const v = torneoDesdeFilas(JSON.parse(JSON.stringify(fila())), [], [], () => 3)
+    expect(v.categorias).toEqual(t.categorias)
+    expect(v.horario).toEqual(t.horario)
+    expect(v.parejas).toEqual([])
+  })
+  it('los datos de los torneos sin categorías no cambian (config/cuadro sin claves nuevas)', () => {
+    const viejo: Tournament = { id: 'v', nombre: 'V', formato: 'liguilla', fecha: 'f', club: '', nivelMin: 1, nivelMax: 7, estado: 'en_curso', parejas: [], sueltos: [], partidos: [] }
+    expect(torneoAConfig(viejo)).toEqual({})
+    expect(torneoACuadro(viejo)).toEqual({ parejas: [], sueltos: [], partidos: [] })
+  })
+  it('en inscripción cada categoría toma sus inscripciones por la columna categoria', () => {
+    const f = { ...fila(), estado: 'inscripcion', config: torneoAConfig({ ...t, categorias: t.categorias!.map((c) => ({ ...c, estado: 'inscripcion' as const })) }) }
+    const insc = [
+      { torneo_id: 'k', jugador_id: 'a', companero_id: 'b', categoria: 'c1' },
+      { torneo_id: 'k', jugador_id: 'a', companero_id: 'd', categoria: 'c2' }, // el mismo jugador en otra categoría
+      { torneo_id: 'k', jugador_id: 'z', companero_id: null, categoria: 'c2' },
+    ]
+    const v = torneoDesdeFilas(f, insc, [], () => 4)
+    expect(v.categorias![0].parejas.map((p) => p.id)).toEqual(['t-a-b'])
+    expect(v.categorias![1].parejas.map((p) => p.id)).toEqual(['t-a-d'])
+    expect(v.categorias![1].sueltos).toEqual(['z'])
+    expect(v.estado).toBe('inscripcion')
+  })
+  it('sanearReferencias llega a cada categoría', () => {
+    const r = sanearReferencias([], [t], new Set(['a', 'b', 'c']))
+    expect(r.torneos[0].categorias![1].participantesSociales).toEqual(['a', 'b', 'c', ELIMINADO_ID])
+    expect(r.torneos[0].categorias![1].rondasSociales![0].partidos[0].b).toEqual(['c', ELIMINADO_ID])
+  })
+})

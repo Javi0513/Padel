@@ -95,4 +95,40 @@ describe('migración del store', () => {
     expect(s.torneos.every((t) => t.clubId)).toBe(true)
     expect(migrarEstado(JSON.parse(JSON.stringify(s)), AHORA)).toEqual(s)
   })
+  it('v9 -> v10: los torneos antiguos no cambian (una categoría implícita) y se sube la versión', () => {
+    const s = generarSeed(AHORA)
+    const v9 = JSON.parse(JSON.stringify({ ...s, version: 9 }))
+    const m = migrarEstado(v9, AHORA)!
+    expect(m.version).toBe(10)
+    expect(VERSION_ESQUEMA).toBe(10)
+    expect(m.torneos).toEqual(s.torneos)
+    expect(m.torneos.every((t) => t.categorias === undefined && t.horario === undefined)).toBe(true)
+  })
+  it('v10: normaliza las categorías (formato desconocido, listas ausentes, ids repetidos) y el estado agregado', () => {
+    const s = generarSeed(AHORA)
+    const base = { id: 'k', nombre: 'Open', formato: 'eliminatoria', fecha: '', club: '', nivelMin: 1, nivelMax: 7, estado: 'inscripcion', parejas: [], sueltos: [], partidos: [] }
+    const raro = {
+      ...base,
+      categorias: [
+        { id: 'c1', nombre: 'Masculino 3ª', formato: 'grupos', estado: 'finalizado' },
+        { id: 'c2', nombre: 'Mixto A', formato: 'americano', estado: 'en_curso', sueltos: ['me'] },
+        { id: 'c2', nombre: 'repetida', formato: 'liguilla', estado: 'inscripcion' },
+        { nombre: 'sin id', formato: 'liguilla' },
+        { id: 'c3', nombre: 'Rara', formato: 'inventado', estado: 'raro' },
+      ],
+    }
+    const m = migrarEstado({ ...s, torneos: [raro, { ...base, id: 'vacio', categorias: [] }] }, AHORA)!
+    const t = m.torneos.find((x) => x.id === 'k')!
+    expect(t.categorias!.map((c) => c.id)).toEqual(['c1', 'c2', 'c3'])
+    expect(t.categorias![0].configAbierto).toBeTruthy()
+    expect(t.categorias![0].parejas).toEqual([])
+    expect(t.categorias![1].configSocial?.pistas).toBeGreaterThan(0)
+    expect(t.categorias![1].rondasSociales).toEqual([])
+    expect(t.categorias![2]).toMatchObject({ formato: 'liguilla', estado: 'inscripcion' })
+    expect(t.formato).toBe('grupos')
+    expect(t.estado).toBe('en_curso')
+    expect(m.torneos.find((x) => x.id === 'vacio')!.categorias).toBeUndefined()
+    // idempotente
+    expect(migrarEstado(JSON.parse(JSON.stringify(m)), AHORA)).toEqual(m)
+  })
 })

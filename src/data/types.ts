@@ -244,6 +244,37 @@ export interface Tournament {
   cuadroFinal?: PartidoTorneo[]
   /** Formatos con grupos: siembra del cuadro final (id de pareja -> semilla, 1 = mejor) */
   semillasFinal?: Record<string, number>
+  /**
+   * v10: categorías del torneo (Masculino 3ª, Femenino 3ª, Mixto A…). Ausente = una única categoría implícita cuyos datos son los
+   * campos de arriba (torneos de antes de v0.18). Con categorías, `parejas`/`sueltos`/`partidos` del torneo quedan vacíos, `formato`
+   * es el de la primera categoría y `estado` es el agregado (ver lib/categorias.ts).
+   */
+  categorias?: CategoriaTorneo[]
+  /** Con categorías: pistas y horario compartidos por todas (las opciones de horario de cada categoría se ignoran) */
+  horario?: HorarioTorneo
+}
+
+/** Una categoría de un torneo: todo lo que depende del formato (parejas, cuadro, clasificación, campeón). */
+export interface CategoriaTorneo {
+  id: string
+  nombre: string
+  /** Plazas máximas (parejas; jugadores en americano/mexicano). Sin valor = ilimitadas */
+  plazas?: number
+  formato: FormatoTorneo
+  estado: EstadoTorneo
+  parejas: Pareja[]
+  sueltos: string[]
+  partidos: PartidoTorneo[]
+  configSocial?: ConfigSocial
+  rondasSociales?: RondaSocial[]
+  participantesSociales?: string[]
+  semillaSocial?: number
+  opciones?: OpcionesTorneo
+  configAbierto?: ConfigAbierto
+  consolacion?: PartidoTorneo[]
+  grupos?: string[][]
+  cuadroFinal?: PartidoTorneo[]
+  semillasFinal?: Record<string, number>
 }
 
 export interface Equipo {
@@ -295,7 +326,7 @@ export interface EstadoOnboarding {
   celebrado?: boolean
 }
 
-export const VERSION_ESQUEMA = 9
+export const VERSION_ESQUEMA = 10
 
 export interface AppState {
   /** Versión del esquema guardado (ver migrarEstado) */

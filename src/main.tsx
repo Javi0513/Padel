@@ -16,6 +16,7 @@ import '@fontsource/barlow-condensed/latin-700-italic.css'
 import '@fontsource/barlow-condensed/latin-800-italic.css'
 import './styles.css'
 import './planes.css'
+import './categorias.css'
 
 iniciarSplash(iniciarNovedades) // animación de inicio (arranque en frío, una vez por sesión) y, justo después, novedades si hay
 iniciarSync() // no hace nada si la app se compiló sin variables de Supabase

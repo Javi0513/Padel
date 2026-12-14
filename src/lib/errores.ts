@@ -40,6 +40,9 @@ const POR_CODIGO: Record<string, string> = {
   plan_limite_parejas: mensajeLimite('parejas').texto,
   plan_limite_penas: mensajeLimite('penas').texto,
   plan_limite_retos: mensajeLimite('retos').texto,
+  "'categoria' column": 'Las categorías aún no están activas en el servidor: hay que aplicar la migración 0010.',
+  categoria_completa: 'Esa categoría ya no tiene plazas libres.',
+  categoria_inexistente: 'Esa categoría ya no existe en el torneo.',
 }
 
 /** Mensaje para mostrar al usuario ante un error de datos. */

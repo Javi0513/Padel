@@ -1,4 +1,5 @@
 import type { AppState } from '../data/types'
+import { juegaEnTorneo } from './categorias'
 
 export type IdPaso = 'perfil' | 'ubicacion' | 'abierto' | 'partido' | 'marcador' | 'torneo'
 
@@ -24,7 +25,7 @@ export function primerosPasos(s: Pick<AppState, 'players' | 'matches' | 'abierto
     { id: 'marcador', titulo: 'Prueba el marcador en directo', ruta: '/directo/emitir', hecho: !!hitos.marcador },
     {
       id: 'torneo', titulo: 'Inscríbete en un torneo', ruta: '/torneos',
-      hecho: s.torneos.some((t) => t.sueltos.includes(yoId) || t.parejas.some((p) => p.jugadores.includes(yoId))),
+      hecho: s.torneos.some((t) => juegaEnTorneo(t, yoId)),
     },
   ]
 }

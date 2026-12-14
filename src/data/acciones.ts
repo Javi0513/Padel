@@ -27,7 +27,10 @@ import { infoPlanDe, planActual } from './planEstado'
 import { planDe, puedeInscribir } from '../lib/planes'
 import { clubExentoDePlan } from '../lib/clubes'
 import {
-  type AppState, type DetallePunto, type FormatoTorneo, type Hitos, type Lado, type Match, type OpenMatch, type ConfigSocial, type ConfigAbierto, type OpcionesTorneo, type Pareja, type Player, type SetScore, type TipoPapelera, type TipoPartido, type Tournament,
+  aplicarVista, cabeEnCategoria, categoriasDe, errorIniciarCategoria, estadoAgregado, jugadoresDeTorneo, moverInscrito, separarId, vistaCategoria, eliminarCategoriaVacia,
+} from '../lib/categorias'
+import {
+  type AppState, type DetallePunto, type FormatoTorneo, type Hitos, type Lado, type Match, type OpenMatch, type ConfigSocial, type ConfigAbierto, type OpcionesTorneo, type CategoriaTorneo, type HorarioTorneo, type Pareja, type Player, type SetScore, type TipoPapelera, type TipoPartido, type Tournament,
 } from './types'
 
 /** Id nuevo. Con servidor son UUID (columnas uuid de la base de datos). */
@@ -346,19 +349,42 @@ export function avanzarSimulados() {
 
 /* ---------- Torneos ---------- */
 
-export function crearTorneo(datos: { nombre: string; formato: FormatoTorneo; fecha: string; club: string; nivelMin: number; nivelMax: number; configSocial?: ConfigSocial; configAbierto?: ConfigAbierto; opciones?: OpcionesTorneo }) {
-  const t: Tournament = { ...datos, ...(esFormatoGrupos(datos.formato) ? { configAbierto: configAbiertoValida(datos.configAbierto) } : {}), id: uid('t'), creador: idActual(), estado: 'inscripcion', parejas: [], sueltos: [], partidos: [] }
+export function crearTorneo(datos: { nombre: string; formato: FormatoTorneo; fecha: string; club: string; nivelMin: number; nivelMax: number; configSocial?: ConfigSocial; configAbierto?: ConfigAbierto; opciones?: OpcionesTorneo; clubId?: string; categorias?: CategoriaTorneo[]; horario?: HorarioTorneo }) {
+  const t: Tournament = { ...datos, ...(esFormatoGrupos(datos.formato) && !datos.categorias?.length ? { configAbierto: configAbiertoValida(datos.configAbierto) } : {}), id: uid('t'), creador: idActual(), estado: 'inscripcion', parejas: [], sueltos: [], partidos: [] }
+  if (t.categorias?.length) t.categorias = t.categorias.map((c) => (esFormatoGrupos(c.formato) ? { ...c, configAbierto: configAbiertoValida(c.configAbierto) } : c))
   setState((s) => ({ ...s, torneos: [t, ...s.torneos] }))
   encolar({ t: 'torneo.crear', torneo: t })
   return t
 }
 
-const actualizarTorneo = (id: string, fn: (t: Tournament, s: AppState) => Tournament) =>
-  setState((s) => ({ ...s, torneos: s.torneos.map((t) => (t.id === id ? fn(t, s) : t)) }))
+/**
+ * Modifica un torneo. `id` puede ser el id del torneo o el compuesto `<torneo>#<categoría>` (ver lib/categorias): con él `fn` recibe
+ * la categoría proyectada como un torneo y lo que devuelve se escribe de vuelta en esa categoría.
+ */
+const actualizarTorneo = (id: string, fn: (t: Tournament, s: AppState) => Tournament) => {
+  const { torneoId, catId } = separarId(id)
+  setState((s) => ({
+    ...s,
+    torneos: s.torneos.map((t) => {
+      if (t.id !== torneoId) return t
+      if (!t.categorias?.length) return fn(t, s)
+      if (!t.categorias.some((c) => c.id === catId)) return t
+      return aplicarVista(t, catId, fn(vistaCategoria(t, catId), s))
+    }),
+  }))
+}
+
+/** El torneo (o la categoría, con id compuesto) como un `Tournament`. */
+const torneoVista = (id: string): Tournament | undefined => {
+  const { torneoId, catId } = separarId(id)
+  const t = getState().torneos.find((x) => x.id === torneoId)
+  return t ? vistaCategoria(t, catId) : undefined
+}
 
 /** Sube el estado del torneo al servidor. Solo el organizador puede modificarlo; si no, se avisa y se deshace. */
-function subirTorneo(id: string) {
+function subirTorneo(idCompuesto: string) {
   if (!modoRemoto) return
+  const id = separarId(idCompuesto).torneoId
   const t = getState().torneos.find((x) => x.id === id)
   if (t && t.creador !== idActual()) {
     avisar('Solo el organizador puede modificar el torneo.')
@@ -372,14 +398,25 @@ function subirTorneo(id: string) {
  * ¿Cabe `nuevos` jugadores más en el torneo según el plan de su organizador? (Gratis 32 jugadores / 16 parejas; Pro 128.)
  * Sin organizador conocido (o, en la demo, de otra persona) no se limita. Si no cabe, avisa y devuelve false.
  */
-function cabeEnTorneo(torneoId: string, nuevos: number): boolean {
+function cabeEnTorneo(idCompuesto: string, nuevosIds: string[]): boolean {
+  const { torneoId, catId } = separarId(idCompuesto)
   const t = getState().torneos.find((x) => x.id === torneoId)
-  if (!t?.creador || t.estado !== 'inscripcion') return true
+  if (!t) return true
+  // Plazas de la categoría (si las tiene): se comprueban siempre, sea quien sea el organizador
+  const cat = categoriasDe(t).find((c) => c.id === catId)
+  if (t.estado === 'inscripcion' && cat && !cabeEnCategoria(cat, nuevosIds.length)) {
+    avisar(`«${cat.nombre}» está completa: no quedan plazas.`)
+    return false
+  }
+  if (!t.creador || t.estado !== 'inscripcion') return true
   const yo = idActual()
   if (t.creador !== yo && !modoRemoto) return true
   const club = t.clubId ? getClubes().clubes.find((c) => c.id === t.clubId) : undefined
   const plan = t.creador === yo ? planActual() : planDe(infoPlanDe(t.creador))
-  const jugadores = t.sueltos.length + t.parejas.length * 2
+  // El límite del plan cuenta los jugadores distintos de TODO el torneo (todas sus categorías), no por categoría
+  const actuales = new Set(jugadoresDeTorneo(t))
+  const jugadores = actuales.size
+  const nuevos = nuevosIds.filter((j) => !actuales.has(j)).length
   if (puedeInscribir(plan, jugadores, nuevos, clubExentoDePlan(club))) return true
   if (t.creador === yo) mostrarLimite('parejas')
   else avisar('Este torneo está completo: ha alcanzado el máximo de parejas del plan del organizador.')
@@ -387,31 +424,31 @@ function cabeEnTorneo(torneoId: string, nuevos: number): boolean {
 }
 
 export function inscribirPareja(torneoId: string, companeroId: string) {
-  if (!cabeEnTorneo(torneoId, 2)) return
   const ME_ID = idActual()
+  if (!cabeEnTorneo(torneoId, [ME_ID, companeroId])) return
   actualizarTorneo(torneoId, (t, s) => {
     const lv = (id: string) => s.players.find((p) => p.id === id)!.nivel
     const p: Pareja = { id: `t-${ME_ID}-${companeroId}`, jugadores: [ME_ID, companeroId], nivel: nivelPareja(lv(ME_ID), lv(companeroId)) }
     return { ...t, parejas: [...t.parejas, p], sueltos: t.sueltos.filter((x) => x !== companeroId && x !== ME_ID) }
   })
-  encolar({ t: 'torneo.inscribir', id: torneoId, jugador: ME_ID, companero: companeroId })
+  encolar({ t: 'torneo.inscribir', id: separarId(torneoId).torneoId, categoria: separarId(torneoId).catId, jugador: ME_ID, companero: companeroId })
 }
 
 export function inscribirSuelto(torneoId: string) {
-  if (!cabeEnTorneo(torneoId, 1)) return
   const ME_ID = idActual()
+  if (!cabeEnTorneo(torneoId, [ME_ID])) return
   actualizarTorneo(torneoId, (t) => (t.sueltos.includes(ME_ID) ? t : { ...t, sueltos: [...t.sueltos, ME_ID] }))
-  encolar({ t: 'torneo.inscribir', id: torneoId, jugador: ME_ID, companero: null })
+  encolar({ t: 'torneo.inscribir', id: separarId(torneoId).torneoId, categoria: separarId(torneoId).catId, jugador: ME_ID, companero: null })
 }
 
 /** Inscribe a un jugador cualquiera como suelto (el organizador apunta a los demás). */
 export function inscribirJugador(torneoId: string, jugadorId: string) {
-  if (!cabeEnTorneo(torneoId, 1)) return
+  if (!cabeEnTorneo(torneoId, [jugadorId])) return
   actualizarTorneo(torneoId, (t) =>
     t.estado !== 'inscripcion' || t.sueltos.includes(jugadorId) || t.parejas.some((p) => p.jugadores.includes(jugadorId))
       ? t
       : { ...t, sueltos: [...t.sueltos, jugadorId] })
-  encolar({ t: 'torneo.inscribir', id: torneoId, jugador: jugadorId, companero: null })
+  encolar({ t: 'torneo.inscribir', id: separarId(torneoId).torneoId, categoria: separarId(torneoId).catId, jugador: jugadorId, companero: null })
 }
 
 export function quitarInscrito(torneoId: string, jugadorId: string) {
@@ -420,7 +457,7 @@ export function quitarInscrito(torneoId: string, jugadorId: string) {
     sueltos: t.sueltos.filter((x) => x !== jugadorId),
     parejas: t.parejas.filter((p) => !p.jugadores.includes(jugadorId)),
   }))
-  encolar({ t: 'torneo.quitar', id: torneoId, jugador: jugadorId })
+  encolar({ t: 'torneo.quitar', id: separarId(torneoId).torneoId, categoria: separarId(torneoId).catId, jugador: jugadorId })
 }
 
 export function cancelarInscripcion(torneoId: string) {
@@ -430,27 +467,72 @@ export function cancelarInscripcion(torneoId: string) {
     sueltos: t.sueltos.filter((x) => x !== ME_ID),
     parejas: t.parejas.filter((p) => !p.jugadores.includes(ME_ID)),
   }))
-  encolar({ t: 'torneo.quitar', id: torneoId, jugador: ME_ID })
+  encolar({ t: 'torneo.quitar', id: separarId(torneoId).torneoId, categoria: separarId(torneoId).catId, jugador: ME_ID })
 }
 
-/** Empareja a los sueltos y genera el cuadro/calendario. `grupos`: número de grupos elegido (formatos con grupos). */
-export function iniciarTorneo(torneoId: string, grupos?: number) {
-  actualizarTorneo(torneoId, (t, s) => {
-    if (t.estado !== 'inscripcion') return t
-    if (t.formato === 'americano' || t.formato === 'mexicano') return iniciarSocial(t, s, [...t.sueltos, ...t.parejas.flatMap((p) => p.jugadores)])
-    if (esFormatoGrupos(t.formato)) return iniciarAbierto(t, (id) => s.players.find((p) => p.id === id)?.nivel ?? 3, grupos) ?? t
-    const jugadores = t.sueltos.map((id) => s.players.find((p) => p.id === id)!).filter(Boolean)
-    const { parejas: nuevas, sobrante } = generarParejas(jugadores)
-    const parejas: Pareja[] = [
-      ...t.parejas.map(({ auto: _a, ...p }) => p),
-      ...nuevas.map(([a, b]) => ({ id: `t-${a.id}-${b.id}`, jugadores: [a.id, b.id] as [string, string], nivel: nivelPareja(a.nivel, b.nivel) })),
-    ]
-    if (parejas.length < 2) return t
-    if (t.formato === 'rey') return iniciarSocial({ ...t, parejas, sueltos: sobrante ? [sobrante.id] : [] }, s, parejas.map((p) => p.id))
-    const tercer = !!t.opciones?.tercerPuesto
-    const partidos = t.formato === 'liguilla' ? generarPartidosLiguilla(parejas, t.id) : generarEliminatoria(parejas, t.id, tercer)
-    return { ...t, parejas, sueltos: sobrante ? [sobrante.id] : [], partidos, estado: 'en_curso' }
-  })
+/** Empareja a los sueltos y genera el cuadro/calendario de un torneo (o de una categoría). `grupos`: número de grupos elegido (formatos con grupos). */
+function iniciarVista(t: Tournament, s: AppState, grupos?: number): Tournament {
+  if (t.estado !== 'inscripcion') return t
+  if (t.formato === 'americano' || t.formato === 'mexicano') return iniciarSocial(t, s, [...t.sueltos, ...t.parejas.flatMap((p) => p.jugadores)])
+  if (esFormatoGrupos(t.formato)) return iniciarAbierto(t, (id) => s.players.find((p) => p.id === id)?.nivel ?? 3, grupos) ?? t
+  const jugadores = t.sueltos.map((id) => s.players.find((p) => p.id === id)!).filter(Boolean)
+  const { parejas: nuevas, sobrante } = generarParejas(jugadores)
+  const parejas: Pareja[] = [
+    ...t.parejas.map(({ auto: _a, ...p }) => p),
+    ...nuevas.map(([a, b]) => ({ id: `t-${a.id}-${b.id}`, jugadores: [a.id, b.id] as [string, string], nivel: nivelPareja(a.nivel, b.nivel) })),
+  ]
+  if (parejas.length < 2) return t
+  if (t.formato === 'rey') return iniciarSocial({ ...t, parejas, sueltos: sobrante ? [sobrante.id] : [] }, s, parejas.map((p) => p.id))
+  const tercer = !!t.opciones?.tercerPuesto
+  const partidos = t.formato === 'liguilla' ? generarPartidosLiguilla(parejas, t.id) : generarEliminatoria(parejas, t.id, tercer)
+  return { ...t, parejas, sueltos: sobrante ? [sobrante.id] : [], partidos, estado: 'en_curso' }
+}
+
+/**
+ * Cierra la inscripción y genera el torneo. Con un id compuesto (`<torneo>#<categoría>`) solo esa categoría; con el id del torneo
+ * y varias categorías, TODAS a la vez (si alguna no puede empezar no se inicia ninguna). `grupos`: número de grupos, o uno por categoría.
+ */
+export function iniciarTorneo(torneoId: string, grupos?: number | Record<string, number>) {
+  const { torneoId: realId, catId } = separarId(torneoId)
+  const grupoDe = (c: string) => (typeof grupos === 'object' ? grupos[c] : grupos)
+  const base = getState().torneos.find((x) => x.id === realId)
+  if (base?.categorias?.length && !torneoId.includes('#')) {
+    setState((s) => ({
+      ...s,
+      torneos: s.torneos.map((t) => {
+        if (t.id !== realId || t.estado !== 'inscripcion' || !t.categorias) return t
+        if (t.categorias.some((c) => errorIniciarCategoria(c))) return t
+        const nuevas = t.categorias.map((c) => {
+          const v = iniciarVista(vistaCategoria(t, c.id), s, grupoDe(c.id))
+          return aplicarVista(t, c.id, v).categorias!.find((x) => x.id === c.id)!
+        })
+        if (nuevas.some((c) => c.estado === 'inscripcion')) return t
+        return { ...t, categorias: nuevas, estado: estadoAgregado(nuevas) }
+      }),
+    }))
+  } else {
+    actualizarTorneo(torneoId, (t, s) => iniciarVista(t, s, grupoDe(catId)))
+  }
+  subirTorneo(realId)
+}
+
+/** Mueve una pareja (o un suelto) de categoría antes de empezar. Devuelve un mensaje de error si no se puede. */
+export function moverInscritoTorneo(torneoId: string, quien: string, desde: string, hasta: string): string | null {
+  const t = getState().torneos.find((x) => x.id === torneoId)
+  if (!t) return 'Torneo no encontrado.'
+  const r = moverInscrito(t, quien, desde, hasta)
+  if ('error' in r) return r.error
+  const origen = categoriasDe(t).find((c) => c.id === desde)
+  const jugadores = origen?.parejas.find((p) => p.id === quien)?.jugadores ?? [quien]
+  setState((s) => ({ ...s, torneos: s.torneos.map((x) => (x.id === torneoId ? r.t : x)) }))
+  encolar({ t: 'torneo.mover', id: torneoId, jugadores, desde, hasta })
+  subirTorneo(torneoId)
+  return null
+}
+
+/** Quita una categoría sin inscritos (solo en inscripción y si queda más de una). */
+export function quitarCategoriaVacia(torneoId: string, catId: string) {
+  setState((s) => ({ ...s, torneos: s.torneos.map((t) => (t.id === torneoId ? eliminarCategoriaVacia(t, catId) : t)) }))
   subirTorneo(torneoId)
 }
 
@@ -511,7 +593,7 @@ function entradaSocial(t: Tournament, s: AppState): EntradaRonda | null {
 
 /** Guarda el resultado de un partido social. Devuelve un mensaje de error si no es válido. */
 export function registrarResultadoSocial(torneoId: string, ronda: number, pista: number, pa: number, pb: number): string | null {
-  const t = getState().torneos.find((x) => x.id === torneoId)
+  const t = torneoVista(torneoId)
   if (!t || !esFormatoSocial(t.formato) || !t.configSocial || t.estado !== 'en_curso') return 'El torneo no está en curso.'
   const error = validarResultado(t.formato, t.configSocial, pa, pb)
   if (error) return error
@@ -539,7 +621,7 @@ export function terminarSocial(torneoId: string) {
 
 /** Guarda un resultado de sets. Devuelve un mensaje de error si no cumple las reglas del torneo. */
 export function registrarResultadoTorneo(torneoId: string, partidoId: string, sets: SetScore[]): string | null {
-  const actual = getState().torneos.find((x) => x.id === torneoId)
+  const actual = torneoVista(torneoId)
   if (!actual || esFormatoSocial(actual.formato)) return null
   const error = validarSets(sets, actual.opciones?.reglas)
   if (error) return error

@@ -5,6 +5,7 @@
  * (`servidor: false`) se calculan solo en el dispositivo y no se publican porque el servidor no tiene datos para comprobarlos.
  */
 import { resultadosDeJugador, mvpDe } from '../lib/estadisticas'
+import { juegaEnTorneo, vistasDe } from '../lib/categorias'
 import { campeon } from '../lib/torneo'
 import { campeonAbierto } from '../lib/torneoAbierto'
 import { ganoReto, retoConResultado, type Reto } from '../lib/retos'
@@ -90,10 +91,16 @@ export function mejorRachaSemanas(fechas: string[]): number {
   return mejor
 }
 
-export const juegaTorneo = (t: Tournament, id: string) => t.sueltos.includes(id) || t.parejas.some((p) => p.jugadores.includes(id)) || !!t.participantesSociales?.includes(id)
+export const juegaTorneo = (t: Tournament, id: string) => juegaEnTorneo(t, id)
 
 /** Jugadores de la pareja campeona (solo formatos con campeón claro: eliminatoria, consolación, abierto y grupos). */
 export function campeonesDeTorneo(t: Tournament): string[] {
+  // Con categorías, campeones de cualquiera de ellas (cada categoría acaba por su cuenta)
+  if (t.categorias?.length) return [...new Set(vistasDe(t).flatMap(campeonesDeVista))]
+  return campeonesDeVista(t)
+}
+
+function campeonesDeVista(t: Tournament): string[] {
   if (t.estado !== 'finalizado') return []
   const idPareja = t.formato === 'eliminatoria' ? campeon(t.partidos)
     : t.formato === 'consolacion' ? campeon(t.partidos)

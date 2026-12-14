@@ -3,6 +3,7 @@
  * Una «sala» es un partido abierto ('p'), un torneo ('t'), una conversación directa entre dos amigos ('d') o una peña ('g').
  */
 import { esErrorNoDisponible } from './push'
+import { jugadoresDeTorneo } from './categorias'
 import { esErrorDeRed } from './errores'
 import type { OpenMatch, Tournament } from '../data/types'
 import type { Conversacion } from './conversaciones'
@@ -142,7 +143,7 @@ export function esParticipante(sala: Sala, yo: string, datos: DatosSala, permisi
 }
 
 export function participantesTorneo(t: Tournament): string[] {
-  return [...new Set([...(t.creador ? [t.creador] : []), ...t.sueltos, ...t.parejas.flatMap((p) => p.jugadores), ...(t.participantesSociales ?? [])])]
+  return [...new Set([...(t.creador ? [t.creador] : []), ...jugadoresDeTorneo(t)])]
 }
 
 export function participantesSala(sala: Sala, datos: DatosSala): string[] {

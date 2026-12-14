@@ -15,7 +15,7 @@ import { detenerChat, iniciarChat } from './chat'
 import { aplicarSesionRemota, marcarRemoto } from './authStore'
 import {
   anularPartidoRemoto, apuntarseRemoto, cancelarSolicitudRemoto, cargarTodo, confirmarPartidoRemoto, confirmarVencidosRemoto, corregirPartidoRemoto, disputarPartidoRemoto, crearAbiertoRemoto, crearTorneoRemoto, empujarTorneoRemoto,
-  fijarNivelInicial, guardarPerfil, inscribirRemoto, marcarEliminado, playerAParche, quitarInscritoRemoto,
+  fijarNivelInicial, guardarPerfil, inscribirRemoto, moverInscritoRemoto, marcarEliminado, playerAParche, quitarInscritoRemoto,
   purgarPapeleraRemota, registrarPartidoRemoto, resolverRemoto, salirRemoto, solicitarRemoto, votarMvpRemoto, type DatosRemotos,
 } from './remoto'
 import { estadoVacio, getState, setState } from './store'
@@ -38,8 +38,9 @@ export type Op =
   | { t: 'partido.anular'; id: string }
   | { t: 'partido.mvp'; id: string; jugador: string }
   | { t: 'torneo.crear'; torneo: Tournament }
-  | { t: 'torneo.inscribir'; id: string; jugador: string; companero: string | null }
-  | { t: 'torneo.quitar'; id: string; jugador: string }
+  | { t: 'torneo.inscribir'; id: string; jugador: string; companero: string | null; categoria?: string }
+  | { t: 'torneo.quitar'; id: string; jugador: string; categoria?: string }
+  | { t: 'torneo.mover'; id: string; jugadores: string[]; desde: string; hasta: string }
   | { t: 'torneo.empujar'; id: string }
 
 /** Operaciones tras las que el servidor encola avisos push: se avisa a la función `push` para enviarlos al instante. */
@@ -102,8 +103,9 @@ export async function ejecutar(op: Op): Promise<void> {
     case 'partido.anular': return anularPartidoRemoto(op.id)
     case 'partido.mvp': return votarMvpRemoto(op.id, op.jugador)
     case 'torneo.crear': return crearTorneoRemoto(op.torneo)
-    case 'torneo.inscribir': return inscribirRemoto(op.id, op.jugador, op.companero)
-    case 'torneo.quitar': return quitarInscritoRemoto(op.id, op.jugador)
+    case 'torneo.inscribir': return inscribirRemoto(op.id, op.jugador, op.companero, op.categoria)
+    case 'torneo.quitar': return quitarInscritoRemoto(op.id, op.jugador, op.categoria)
+    case 'torneo.mover': return moverInscritoRemoto(op.id, op.jugadores, op.desde, op.hasta)
     case 'torneo.empujar': {
       // Se sube el estado actual del torneo (idempotente); si ya no existe en local no hay nada que subir.
       const t = getState().torneos.find((x) => x.id === op.id)

@@ -41,6 +41,17 @@ const hojaRegistrar: AccionPaso = {
   cerrar: CERRAR_HOJA,
 }
 
+/** Abre «Crear torneo» y activa «Varias categorías» (espera a que aparezca cada cosa). */
+const hojaCategorias: AccionPaso = {
+  clave: 'torneo-categorias',
+  abrir: () => {
+    if (!document.querySelector(sel('torneo-multi'))) { pulsar('torneos-crear'); return false }
+    if (!document.querySelector(sel('torneo-categorias-editor'))) { pulsar('torneo-multi'); return false }
+    return true
+  },
+  cerrar: CERRAR_HOJA,
+}
+
 const lista: PasoTutorial[] = [
   // ---------- Inicio y navegación ----------
   { id: 'nav', ruta: '/', objetivo: sel('nav'), icono: 'inicio', titulo: 'Cinco pestañas', texto: 'Inicio, Jugar, Torneos, Directo y Perfil: desde aquí llegas a todo lo de Palazo.' },
@@ -68,6 +79,11 @@ const lista: PasoTutorial[] = [
   { id: 'torneos.crear', ruta: '/torneos', objetivo: sel('torneos-crear'), icono: 'mas', titulo: 'Crea tu torneo', texto: 'Pulsa «+ Crear»: nombre, formato, fecha y club. Después los jugadores se inscriben solos o en pareja.' },
   { id: 'torneos.formato', ruta: '/torneos', accion: hoja('torneo-hoja', 'torneos-crear'), objetivo: sel('torneo-formato'), icono: 'torneos', titulo: 'Tipos de torneo', texto: 'Eliminatoria, liguilla, grupos con cuadro final, abierto, consolación, rey de la pista, americano o mexicano. Debajo te explicamos cada uno.' },
   { id: 'torneos.fecha', ruta: '/torneos', accion: hoja('torneo-hoja', 'torneos-crear'), objetivo: sel('torneo-fecha'), icono: 'pin', titulo: 'Fecha y club', texto: 'Elige el día y el club de la lista (o escríbelo). Los jugadores que sigan ese club recibirán un aviso.' },
+  { id: 'categorias.activar', ruta: '/torneos', accion: hoja('torneo-hoja', 'torneos-crear'), objetivo: sel('torneo-multi'), icono: 'torneos', titulo: 'Varias categorías', texto: 'Activa esta opción para Masculino, Femenino, Mixto y niveles (2ª, 3ª, A, B…) en un mismo torneo. Fecha, club y pistas se comparten.' },
+  { id: 'categorias.editor', ruta: '/torneos', accion: hojaCategorias, objetivo: sel('torneo-categorias-editor'), icono: 'lista', titulo: 'Cada categoría, a su manera', texto: 'Pon nombre con las sugerencias rápidas, plazas máximas opcionales y su propio formato. Una puede ser eliminatoria y otra liguilla o americano.' },
+  { id: 'categorias.detalle', ruta: '/torneos', posicion: 'centro', icono: 'torneos', titulo: 'Elige categoría en el torneo', texto: 'Dentro del torneo, la barra de categorías cambia inscritos, cuadro, clasificación y campeón. Si solo tiene una categoría no verás selector.' },
+  { id: 'categorias.calendario', ruta: '/torneos', posicion: 'centro', icono: 'reloj', titulo: 'Calendario compartido', texto: 'Al empezar, la pestaña «Calendario» reparte los partidos de todas las categorías por turno y pista, sin solapes, con filtro por categoría.' },
+  { id: 'categorias.inscripcion', ruta: '/torneos', posicion: 'centro', icono: 'fin', titulo: 'Inscripción y plazas', texto: 'Al inscribirte eliges una o varias categorías; cada una tiene sus plazas. El organizador puede mover una pareja de categoría antes de empezar.' },
   { id: 'torneos.inscribirse', ruta: '/torneos', posicion: 'centro', icono: 'fin', titulo: 'Inscribirse y jugar', texto: 'Abre un torneo con inscripción abierta y pulsa «Inscribirme». Cuando el organizador lo inicia, se generan los partidos y el ganador avanza solo.' },
 
   // ---------- Directo ----------
@@ -169,7 +185,7 @@ export const BIENVENIDA: Tutorial = {
 export const GUIAS: Tutorial[] = [
   guia('guia-partidos', 'Encontrar y crear partidos', 'Jugadores cerca, partidos abiertos y cómo publicar el tuyo.', ['jugar.cerca', 'jugar.lista', 'jugar.abiertos', 'jugar.crear', 'jugar.crear-nivel', 'jugar.crear-publicar', 'jugar.emparejar']),
   guia('guia-resultados', 'Registrar un resultado y confirmación del rival', 'Anota el partido y deja que la otra pareja lo confirme.', ['jugar.emparejar', 'jugar.registrar', 'jugar.tipo', 'inicio.confirmar', 'resultado.plazo']),
-  guia('guia-torneos', 'Torneos', 'Crear un torneo, elegir formato e inscribirse.', ['torneos.lista', 'torneos.crear', 'torneos.formato', 'torneos.fecha', 'torneos.inscribirse']),
+  guia('guia-torneos', 'Torneos', 'Crear un torneo, elegir formato, varias categorías e inscribirse.', ['torneos.lista', 'torneos.crear', 'torneos.formato', 'torneos.fecha', 'categorias.activar', 'categorias.editor', 'categorias.detalle', 'torneos.inscribirse']),
   guia('guia-directo', 'Directo y grabación', 'Programar, enlaces, anotador sin cuenta, emitir y grabar clips.', ['directo.programar', 'directo.enlaces', 'directo.anotador', 'directo.proximo', 'directo.enlace', 'directo.emitir', 'directo.emitir-config', 'directo.grabar']),
   guia('guia-amigos', 'Amigos, mensajes y peñas', 'Añade amigos, escribe mensajes y crea tu peña.', ['amigos.qr', 'amigos.tabs', 'amigos.mensajes', 'amigos.invitar', 'penas.crear', 'penas.codigo'], (c) => c.social),
   guia('guia-retos', 'Retos y logros', 'Reta a tus amigos y colecciona medallas.', ['retos.retar', 'retos.lista', 'retos.flujo', 'logros.rejilla', 'logros.filtros'], (c) => c.social),
@@ -182,6 +198,7 @@ export const GUIAS: Tutorial[] = [
 
 /** Tutoriales de novedades, de la más nueva a la más antigua. */
 export const VERSIONES: Tutorial[] = [
+  version('0.18.0', 'Categorías en un mismo torneo', 'Masculino, Femenino, Mixto y niveles en un solo torneo.', ['categorias.activar', 'categorias.editor', 'categorias.detalle', 'categorias.calendario', 'categorias.inscripcion']),
   version('0.17.0', 'Planes Gratis y Pro', 'Precios claros, prueba de 7 días, límites y estadísticas Pro.', ['planes.cabecera', 'planes.tarjetas', 'planes.prueba', 'planes.dispositivos', 'planes.stats', 'planes.limites']),
   version('0.16.0', 'Nueva guía de uso', 'Tutoriales de cada apartado y de cada novedad.', ['guia.novedad', 'guia.ayuda', 'perfil.guia', 'guia.pagina']),
   version('0.15.0', 'Clubes', 'Catálogo con mapa, favoritos y proponer clubes.', ['clubes.buscar', 'clubes.filtros', 'clubes.vista', 'clubes.seguir', 'clubes.proponer', 'clubes.perfil'], (c) => c.clubes),

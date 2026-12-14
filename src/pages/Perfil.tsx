@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { juegaEnTorneo } from '../lib/categorias'
 import { Link } from 'react-router-dom'
 import { FirmaAutor } from '../components/FirmaAutor'
 import { Avatar } from '../components/Avatar'
@@ -70,7 +71,7 @@ function MiPerfil() {
   const enPapelera = papelera.filter((e) => e.por === yo.id)
   const toast = useToast()
   const { pedir, ubicacion, error } = useUbicacion()
-  const misTorneos = torneos.filter((t) => t.sueltos.includes(yo.id) || t.parejas.some((p) => p.jugadores.includes(yo.id)))
+  const misTorneos = torneos.filter((t) => juegaEnTorneo(t, yo.id))
   const [confirmar, setConfirmar] = useState(false)
   const auth = useAuth()
   const cuenta = cuentaActual(auth)
