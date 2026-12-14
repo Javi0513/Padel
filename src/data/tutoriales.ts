@@ -92,7 +92,7 @@ const lista: PasoTutorial[] = [
   { id: 'directo.anotador', ruta: '/directo/programar', posicion: 'centro', icono: 'directo', titulo: 'Anotador sin cuenta', texto: 'Quien anota no necesita cuenta: abre su enlace en el móvil y suma los puntos. Los demás ven el marcador al instante.' },
   { id: 'directo.proximo', ruta: '/directo', objetivo: sel('directo-proximo'), opcional: true, icono: 'reloj', titulo: 'Próximo partido', texto: 'Tu partido programado aparece aquí: «Empezar», «Enlaces» para volver a compartirlos y «Eliminar».' },
   { id: 'directo.enlace', ruta: '/directo', objetivo: sel('directo-enlace'), icono: 'ver', titulo: '¿Te han pasado un enlace?', texto: 'Pega el enlace o el código palazo-… y verás el partido en vivo, sin registrarte.' },
-  { id: 'directo.emitir', ruta: '/directo', objetivo: sel('directo-emitir'), icono: 'directo', titulo: 'Emitir un partido', texto: 'Tu móvil enseña la pista con el marcador y los demás lo ven en directo mientras tú sumas los puntos.' },
+  { id: 'directo.emitir', ruta: '/directo', objetivo: sel('directo-emitir'), icono: 'directo', titulo: 'Emitir un partido', texto: 'Tu móvil enseña la pista con el marcador y los demás lo ven en directo mientras tú sumas los puntos. Si gestionas un club Club Pro, el directo admite hasta 300 espectadores.' },
   { id: 'directo.emitir-config', ruta: '/directo/emitir', objetivo: sel('emitir-empezar'), icono: 'play', titulo: 'Empezar a emitir', texto: 'Elige a los cuatro jugadores y pulsa «Empezar partido». Dentro, «Empezar a emitir» te da el enlace y el QR para compartir.' },
   { id: 'directo.grabar', ruta: '/directo/emitir', posicion: 'centro', icono: 'rec', titulo: 'Grabar y guardar jugadas', texto: 'En el partido, REC graba el vídeo en tu móvil (con o sin marcador). «Jugadas de 15 s» guarda al momento los últimos segundos como clip.' },
 
@@ -146,8 +146,9 @@ const lista: PasoTutorial[] = [
   // ---------- Planes (0.17) ----------
   { id: 'planes.cabecera', ruta: '/', objetivo: sel('cabecera-pro'), icono: 'estrella', titulo: 'El botón PRO', texto: 'Desde la cabecera de Inicio llegas a los planes en cualquier momento. Si ya eres Pro, aquí brilla.' },
   { id: 'planes.perfil', ruta: '/perfil', objetivo: sel('perfil-plan'), icono: 'perfil', titulo: 'Tu plan', texto: 'En Perfil ves si estás en Gratis o en Pro y hasta cuándo. Desde aquí abres la pantalla de planes.' },
-  { id: 'planes.tarjetas', ruta: '/planes', objetivo: sel('planes-tarjetas'), icono: 'lista', titulo: 'Gratis, Pro y Club', texto: 'Gratis incluye todo lo social y de juego con algunos límites; Pro los quita por 4,99 €/mes o 39,99 €/año. Club y Club Pro son para clubes y se piden por contacto.' },
-  { id: 'planes.periodo', ruta: '/planes', objetivo: sel('planes-periodo'), icono: 'ajustes', titulo: 'Mensual o anual', texto: 'Cambia entre pago mensual y anual: con el anual ahorras un 33 %.' },
+  { id: 'planes.tarjetas', ruta: '/planes', objetivo: sel('planes-tarjetas'), icono: 'lista', titulo: 'Gratis, Pro y Club', texto: 'Gratis incluye todo lo social y de juego con algunos límites; Pro los quita por 4,99 €/mes o 39,99 €/año. Club (29 €/mes o 290 €/año) y Club Pro (49 €/mes o 490 €/año) son para clubes y se piden por contacto.' },
+  { id: 'planes.periodo', ruta: '/planes', objetivo: sel('planes-periodo'), icono: 'ajustes', titulo: 'Mensual o anual', texto: 'Cambia entre pago mensual y anual: los precios de Pro, Club y Club Pro se actualizan al momento. Con el anual ahorras un 33 % en Pro y un 17 % en Club y Club Pro.' },
+  { id: 'planes.club-pro', ruta: '/planes', objetivo: sel('planes-club-pro'), icono: 'directo', titulo: 'Directo Club Pro', texto: 'Club Pro cuesta 49 €/mes o 490 €/año e incluye directo para muchos espectadores: hasta 300 por directo y 600 horas de espectador al mes. El gestor del club emite como siempre y el enlace funciona igual.' },
   { id: 'planes.prueba', ruta: '/planes', objetivo: sel('planes-boton-pro'), icono: 'fin', titulo: '7 días gratis', texto: 'Pruébalo sin tarjeta. Al terminar vuelves a Gratis automáticamente, sin ningún cobro.' },
   { id: 'planes.tabla', ruta: '/planes', objetivo: sel('planes-tabla'), icono: 'lista', titulo: 'Qué incluye cada plan', texto: 'La tabla compara límites y funciones, y debajo ves cómo queda Palazo Pro frente a otras apps.' },
   { id: 'planes.dispositivos', ruta: '/perfil', objetivo: sel('perfil-dispositivos'), opcional: true, icono: 'perfil', titulo: 'Tus dispositivos', texto: 'Con Gratis puedes tener la cuenta abierta en 2 dispositivos a la vez; con Pro, en 5. Aquí cierras la sesión en los demás.' },
@@ -190,7 +191,7 @@ export const GUIAS: Tutorial[] = [
   guia('guia-amigos', 'Amigos, mensajes y peñas', 'Añade amigos, escribe mensajes y crea tu peña.', ['amigos.qr', 'amigos.tabs', 'amigos.mensajes', 'amigos.invitar', 'penas.crear', 'penas.codigo'], (c) => c.social),
   guia('guia-retos', 'Retos y logros', 'Reta a tus amigos y colecciona medallas.', ['retos.retar', 'retos.lista', 'retos.flujo', 'logros.rejilla', 'logros.filtros'], (c) => c.social),
   guia('guia-clubes', 'Clubes', 'Catálogo con mapa, favoritos y cómo proponer el tuyo.', ['clubes.buscar', 'clubes.filtros', 'clubes.vista', 'clubes.seguir', 'clubes.proponer', 'clubes.perfil'], (c) => c.clubes),
-  guia('guia-planes', 'Planes Gratis y Pro', 'Qué incluye cada plan, la prueba de 7 días y los límites.', ['planes.cabecera', 'planes.perfil', 'planes.tarjetas', 'planes.prueba', 'planes.tabla', 'planes.dispositivos', 'planes.limites']),
+  guia('guia-planes', 'Planes Gratis y Pro', 'Qué incluye cada plan, la prueba de 7 días y los límites.', ['planes.cabecera', 'planes.perfil', 'planes.tarjetas', 'planes.periodo', 'planes.club-pro', 'planes.tabla', 'planes.dispositivos']),
   guia('guia-chat', 'Chat del partido', 'Habla con los jugadores de tu partido o torneo.', ['chat.abiertos', 'chat.rapidas', 'chat.contador', 'perfil.avisos']),
   guia('guia-avisos', 'Avisos en el móvil', 'Actívalos (también en iPhone) y elige cuáles recibir.', ['perfil.avisos', 'avisos.tipos', 'avisos.activar', 'avisos.iphone1', 'avisos.iphone2', 'avisos.iphone3', 'avisos.invitacion']),
   guia('guia-instagram', 'Compartir en Instagram', 'Convierte un partido, torneo o medalla en una historia.', ['ig.logros', 'ig.imagen', 'ig.compartir', 'ig.partido']),
@@ -198,6 +199,7 @@ export const GUIAS: Tutorial[] = [
 
 /** Tutoriales de novedades, de la más nueva a la más antigua. */
 export const VERSIONES: Tutorial[] = [
+  version('0.19.0', 'Directo para muchos espectadores y precios anuales de club', 'Plan anual de Club y Club Pro, y directo Club Pro con hasta 300 espectadores.', ['planes.periodo', 'planes.club-pro', 'directo.emitir']),
   version('0.18.0', 'Categorías en un mismo torneo', 'Masculino, Femenino, Mixto y niveles en un solo torneo.', ['categorias.activar', 'categorias.editor', 'categorias.detalle', 'categorias.calendario', 'categorias.inscripcion']),
   version('0.17.0', 'Planes Gratis y Pro', 'Precios claros, prueba de 7 días, límites y estadísticas Pro.', ['planes.cabecera', 'planes.tarjetas', 'planes.prueba', 'planes.dispositivos', 'planes.stats', 'planes.limites']),
   version('0.16.0', 'Nueva guía de uso', 'Tutoriales de cada apartado y de cada novedad.', ['guia.novedad', 'guia.ayuda', 'perfil.guia', 'guia.pagina']),

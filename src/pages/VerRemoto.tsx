@@ -7,7 +7,11 @@ import { Tarjeta } from '../components/Tarjeta'
 import { ControlesGrabacion } from '../components/ControlesGrabacion'
 import { datosMarcador } from '../lib/grabacion'
 import { useGrabacion } from '../lib/useGrabacion'
+import { useSearchParams } from 'react-router-dom'
 import { useEspectador } from '../lib/directoP2P'
+import { useEspectadorCf } from '../lib/directoCf'
+import { cfDeBusqueda, modoVision } from '../lib/directoCfLogica'
+import { modoRemoto } from '../lib/supabase'
 import { EstadisticasVivo } from '../components/EstadisticasVivo'
 import { useRegistroProgramado } from '../data/registroProgramado'
 import type { EstadoDirecto, RolDirecto } from '../lib/directoMensajes'
@@ -21,7 +25,15 @@ type VideoIOS = HTMLVideoElement & { webkitEnterFullscreen?: () => void }
  * estadísticas en vivo y el registro con el detalle de cada punto; el host valida el token, no esta pantalla.
  */
 export function VerRemoto({ id, rol = 'espectador', token }: { id: string; rol?: RolDirecto; token?: string }) {
-  const { conexion, datos, stream, reintentarAhora, agotado } = useEspectador(id, { rol, token })
+  // Enlace Club Pro (?cf=): Cloudflare. Si la función falla o no está configurada, se cae a PeerJS con aviso.
+  const [busqueda] = useSearchParams()
+  const cf = rol === 'espectador' ? cfDeBusqueda(busqueda.toString()) : null
+  const usaCf = modoVision(cf, modoRemoto) === 'cf'
+  const vCf = useEspectadorCf(id, cf ?? '', usaCf)
+  const p2p = useEspectador(id, { rol, token, activo: !usaCf || vCf.fallo })
+  const { conexion, datos, stream, reintentarAhora, agotado } = usaCf && !vCf.fallo ? vCf : p2p
+  const bloqueo = usaCf && !vCf.fallo ? vCf.bloqueo : null
+  const avisoCf = usaCf && vCf.fallo ? 'No se pudo conectar con el directo Club Pro; probamos con el modo normal.' : ''
   const caja = useRef<HTMLDivElement>(null)
   const video = useRef<VideoIOS>(null)
   const [silenciado, setSilenciado] = useState(true)
@@ -68,7 +80,8 @@ export function VerRemoto({ id, rol = 'espectador', token }: { id: string; rol?:
   })
 
   let mensaje = ''
-  if (conexion === 'conectando') mensaje = 'Conectando…'
+  if (bloqueo) mensaje = bloqueo
+  else if (conexion === 'conectando') mensaje = 'Conectando…'
   else if (conexion === 'rechazado') mensaje = 'Este enlace no es válido o ha dejado de serlo. Pide uno nuevo al organizador.'
   else if (conexion === 'no-disponible') mensaje = 'El directo aún no ha empezado o ya ha terminado. Seguimos buscándolo…'
   else if (conexion === 'perdida') mensaje = agotado ? 'Conexión perdida' : 'Conexión perdida, reintentando…'
@@ -104,6 +117,7 @@ export function VerRemoto({ id, rol = 'espectador', token }: { id: string; rol?:
         {(conexion === 'no-disponible' || agotado) && (
           <div className="fila-botones"><button className="btn sec" onClick={reintentarAhora}>Reintentar</button></div>
         )}
+        {avisoCf && <p role="status" className="aviso">{avisoCf}</p>}
         {mensaje && conVideo === false && conexion !== 'conectando' && <p role="alert" className={`aviso${terminado ? '' : ' error'}`}>{mensaje}</p>}
 
         {conVideo && <ControlesGrabacion g={g} titulo="Grabar lo que ves" />}

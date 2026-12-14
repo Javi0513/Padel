@@ -9,7 +9,7 @@ import { simularLimiteDemo, useDispositivos } from '../data/dispositivos'
 import { usePlan } from '../hooks'
 import { modoRemoto } from '../lib/supabase'
 import {
-  COMPARATIVA, FILAS_COMPARATIVA, LIMITES, NOTA_CLUB, PRECIOS, PRUEBA_DIAS, ahorroAnualPct, diaCorto, equivalenteMensualAnual, euros, parejasPorTorneo,
+  COMPARATIVA, FILAS_COMPARATIVA, LIMITES, NOTA_CLUB, PRECIOS, PRUEBA_DIAS, TEXTO_DIRECTO_CLUB_PRO, ahorroAnualPct, diaCorto, equivalenteMensualAnual, euros, parejasPorTorneo, precioDe,
   type Periodo,
 } from '../lib/planes'
 
@@ -81,7 +81,7 @@ export function Planes() {
             <span className="plan-cinta">Recomendado</span>
             <h2>Pro</h2>
             <p className="plan-precio">
-              <strong>{periodo === 'mensual' ? euros(PRECIOS.proMes) : euros(PRECIOS.proAnio)}</strong>
+              <strong>{euros(precioDe('pro', periodo))}</strong>
               <span>{periodo === 'mensual' ? '/mes' : '/año'}</span>
             </p>
             <small className="plan-nota">{periodo === 'mensual' ? 'Cancelas cuando quieras.' : `${equivalenteMensualAnual()} al mes · ahorras un ${ahorroAnualPct()} %`}</small>
@@ -100,7 +100,8 @@ export function Planes() {
 
           <section className="plan-card" aria-label="Plan Club">
             <h2>Club</h2>
-            <p className="plan-precio"><strong>{euros(PRECIOS.clubMes)}</strong><span>/mes</span></p>
+            <p className="plan-precio"><strong>{euros(precioDe('club', periodo))}</strong><span>{periodo === 'mensual' ? '/mes' : '/año'}</span></p>
+            <small className="plan-nota">{periodo === 'mensual' ? 'Cancelas cuando quieras.' : `${equivalenteMensualAnual('club')} al mes · ahorras un ${ahorroAnualPct('club')} %`}</small>
             <ul>
               <li>Los torneos de tu club verificado, sin límite de torneos ni de parejas</li>
               <li>Se contrata por contacto</li>
@@ -108,12 +109,13 @@ export function Planes() {
             <a className="btn sec block" href={mailto('Club')}>Solicitar información</a>
           </section>
 
-          <section className="plan-card" aria-label="Plan Club Pro">
+          <section className="plan-card" aria-label="Plan Club Pro" data-tour="planes-club-pro">
             <h2>Club Pro</h2>
-            <p className="plan-precio"><strong>{euros(PRECIOS.clubProMes)}</strong><span>/mes</span></p>
+            <p className="plan-precio"><strong>{euros(precioDe('clubPro', periodo))}</strong><span>{periodo === 'mensual' ? '/mes' : '/año'}</span></p>
+            <small className="plan-nota">{periodo === 'mensual' ? 'Cancelas cuando quieras.' : `${equivalenteMensualAnual('clubPro')} al mes · ahorras un ${ahorroAnualPct('clubPro')} %`}</small>
             <ul>
               <li>Todo lo del plan Club</li>
-              <li>Directo para muchos espectadores <span className="etiqueta amarilla">Próximamente</span></li>
+              <li>{TEXTO_DIRECTO_CLUB_PRO}</li>
               <li>Se contrata por contacto</li>
             </ul>
             <a className="btn sec block" href={mailto('Club Pro')}>Solicitar información</a>

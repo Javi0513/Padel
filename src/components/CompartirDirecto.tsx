@@ -5,7 +5,7 @@ import { Tarjeta } from './Tarjeta'
 import { useToast } from './Toast'
 
 /** Tarjeta con el enlace del directo: copiar, compartir y código QR. */
-export function CompartirDirecto({ enlace, espectadores }: { enlace: string; espectadores: number }) {
+export function CompartirDirecto({ enlace, espectadores, clubPro }: { enlace: string; espectadores: number; clubPro?: string }) {
   const toast = useToast()
   const campo = useRef<HTMLInputElement>(null)
   const [qr, setQr] = useState('')
@@ -46,6 +46,7 @@ export function CompartirDirecto({ enlace, espectadores }: { enlace: string; esp
       </div>
       {qr && <img className="qr-directo" src={qr} alt="Código QR del enlace del directo" width={180} height={180} />}
       <p className="espectadores" role="status"><strong>{espectadores}</strong> {espectadores === 1 ? 'espectador' : 'espectadores'}</p>
+      {clubPro !== undefined && <small>Directo Club Pro{clubPro ? ` · uso del club este mes: ${clubPro}` : ''}</small>}
     </Tarjeta>
   )
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  FILAS_COMPARATIVA, LIMITES, MAX_ESPECTADORES, PRECIOS, PRUEBA_DIAS, SIN_PLAN, ahorroAnualPct, calcularProHasta, conPrueba, diasRestantes, diaCorto, equivalenteMensualAnual,
+  CUPOS_DIRECTO_CF, FILAS_COMPARATIVA, LIMITES, NOTA_CLUB, TEXTO_DIRECTO_CLUB_PRO, precioDe, MAX_ESPECTADORES, PRECIOS, PRUEBA_DIAS, SIN_PLAN, ahorroAnualPct, calcularProHasta, conPrueba, diasRestantes, diaCorto, equivalenteMensualAnual,
   esProAhora, esRetoActivo, esTorneoActivo, euros, jugadasRestantes, limiteDeError, mensajeLimite, parejasPorTorneo, planDe, puedeCrearPena, puedeCrearReto,
   puedeCrearTorneo, puedeEmpezarPrueba, puedeGuardarJugada, puedeInscribir, textoDispositivos, textoPlanActual, type InfoPlan,
 } from './planes'
@@ -91,9 +91,30 @@ describe('precios', () => {
     expect(euros(PRECIOS.proMes)).toBe('4,99 €')
     expect(euros(PRECIOS.proAnio)).toBe('39,99 €')
     expect(euros(PRECIOS.clubMes)).toBe('29 €')
-    expect(euros(PRECIOS.clubProMes)).toBe('59 €')
+    expect(euros(PRECIOS.clubProMes)).toBe('49 €')
+    expect(euros(PRECIOS.clubAnio)).toBe('290 €')
+    expect(euros(PRECIOS.clubProAnio)).toBe('490 €')
     expect(ahorroAnualPct()).toBe(33)
     expect(equivalenteMensualAnual()).toBe('3,33 €')
+  })
+  it('precio por periodo y ahorro calculado (no fijo) de cada plan', () => {
+    expect(precioDe('pro', 'mensual')).toBe(4.99)
+    expect(precioDe('pro', 'anual')).toBe(39.99)
+    expect(precioDe('club', 'mensual')).toBe(29)
+    expect(precioDe('club', 'anual')).toBe(290)
+    expect(precioDe('clubPro', 'mensual')).toBe(49)
+    expect(precioDe('clubPro', 'anual')).toBe(490)
+    expect(ahorroAnualPct('club')).toBe(17)
+    expect(ahorroAnualPct('clubPro')).toBe(17)
+    expect(equivalenteMensualAnual('club')).toBe('24,17 €')
+    expect(equivalenteMensualAnual('clubPro')).toBe('40,83 €')
+  })
+  it('el texto de Club Pro usa el cupo real y no habla de IVA ni de «próximamente»', () => {
+    expect(TEXTO_DIRECTO_CLUB_PRO).toBe('Directo para muchos espectadores: hasta 300 por directo y 600 horas de espectador al mes')
+    expect(CUPOS_DIRECTO_CF).toEqual({ espectadoresPorDirecto: 300, horasMes: 600 })
+    expect(NOTA_CLUB).toContain('300')
+    expect(NOTA_CLUB).toContain('600')
+    expect(`${NOTA_CLUB} ${TEXTO_DIRECTO_CLUB_PRO}`).not.toMatch(/IVA|próximamente/i)
   })
 })
 
