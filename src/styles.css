@@ -1084,3 +1084,10 @@ body:has(.emision) .toasts { bottom: auto; top: calc(70px + env(safe-area-inset-
 .solicitud-social .fila-botones { justify-content: flex-start; }
 .resultado-pena strong, .resultado-pena small { white-space: normal; overflow: visible; text-overflow: clip; }
 .pagina-pena > .tarjeta { align-self: start; }
+
+/* Cuenta (0.20) */
+.cuenta-seccion { display: flex; flex-direction: column; gap: 10px; padding-bottom: 14px; margin-bottom: 4px; border-bottom: 1px solid var(--line, rgba(255, 255, 255, 0.1)); }
+.cuenta-seccion h3 { margin: 0; font-size: 15px; }
+.cuenta-seccion .fila-botones .btn { flex: 1 1 160px; min-height: 48px; }
+.aviso.ok { background: rgba(166, 248, 0, 0.08); color: var(--text); border-color: rgba(166, 248, 0, 0.35); }
+@media (prefers-color-scheme: light) { .aviso.ok { background: #EEF8D6; border-color: #A6CF4A; } }

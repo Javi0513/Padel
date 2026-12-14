@@ -3,6 +3,7 @@ import { generarSeed } from './seed'
 import { generarSalt, hashPassword, normalizarEmail, verificarPassword } from '../lib/auth'
 import { modoRemoto, supabase, urlBase } from '../lib/supabase'
 import { traducirErrorAuth } from '../lib/errores'
+import { esReautenticacion, traducirErrorCuenta } from '../lib/cuenta'
 import { borrarCuentaRemoto, redondear2 } from './remoto'
 import { liberarEsteDispositivo, olvidarDispositivo } from './dispositivos'
 import { getState, setState } from './store'
@@ -98,8 +99,10 @@ export interface EstadoRemoto {
   listo: boolean
   /** Se llegó desde el enlace «recuperar contraseña» y falta fijar la nueva */
   recuperando: boolean
+  /** Correo nuevo pendiente de confirmar ('' si no hay cambio en curso) */
+  emailPendiente: string
 }
-let remoto: EstadoRemoto = { listo: !modoRemoto, recuperando: false }
+let remoto: EstadoRemoto = { listo: !modoRemoto, recuperando: false, emailPendiente: '' }
 export const useRemoto = (): EstadoRemoto => useSyncExternalStore(subscribe, () => remoto, () => remoto)
 export function marcarRemoto(patch: Partial<EstadoRemoto>) {
   remoto = { ...remoto, ...patch }
@@ -107,7 +110,8 @@ export function marcarRemoto(patch: Partial<EstadoRemoto>) {
 }
 
 /** Refleja la sesión de Supabase en el estado de auth (null = sin sesión). */
-export function aplicarSesionRemota(user: { id: string; email?: string; created_at?: string } | null) {
+export function aplicarSesionRemota(user: { id: string; email?: string; new_email?: string; created_at?: string } | null) {
+  marcarRemoto({ emailPendiente: user?.new_email ?? '' })
   setAuth(
     user
       ? {
@@ -239,6 +243,40 @@ export async function cambiarPassword(nueva: string): Promise<{ ok: true } | { o
   return { ok: true }
 }
 
+export type ResultadoCuenta = { ok: true } | { ok: false; error: string; reautenticar?: boolean }
+
+/** Cambia la contraseña desde Cuenta. Si el servidor exige reautenticar, devuelve `reautenticar` (y con `nonce` se completa). */
+export async function cambiarPasswordCuenta(nueva: string, nonce?: string): Promise<ResultadoCuenta> {
+  if (!supabase) return { ok: true } // demo/local: se simula el éxito
+  const { error } = await supabase.auth.updateUser(nonce ? { password: nueva, nonce } : { password: nueva })
+  if (!error) return { ok: true }
+  return { ok: false, error: traducirErrorCuenta(error), reautenticar: esReautenticacion(error) }
+}
+
+/** Envía al correo de la cuenta el código de reautenticación (plantilla «Reauthentication»). */
+export async function pedirCodigoReautenticacion(): Promise<ResultadoCuenta> {
+  if (!supabase) return { ok: true }
+  const { error } = await supabase.auth.reauthenticate()
+  return error ? { ok: false, error: traducirErrorCuenta(error) } : { ok: true }
+}
+
+/** Pide el cambio de correo: Supabase envía un enlace al correo nuevo. El id de usuario (y todo lo ligado a él) no cambia. */
+export async function cambiarEmailCuenta(nuevo: string): Promise<ResultadoCuenta> {
+  const email = nuevo.trim()
+  if (!supabase) { marcarRemoto({ emailPendiente: email }); return { ok: true } }
+  const { data, error } = await supabase.auth.updateUser({ email }, { emailRedirectTo: urlBase() })
+  if (error) return { ok: false, error: traducirErrorCuenta(error) }
+  marcarRemoto({ emailPendiente: data.user?.new_email ?? email })
+  return { ok: true }
+}
+
+/** Reenvía el enlace de confirmación del correo nuevo. */
+export async function reenviarCambioEmail(nuevo: string): Promise<ResultadoCuenta> {
+  if (!supabase) return { ok: true }
+  const { error } = await supabase.auth.resend({ type: 'email_change', email: nuevo, options: { emailRedirectTo: urlBase() } })
+  return error ? { ok: false, error: traducirErrorCuenta(error) } : { ok: true }
+}
+
 export function cerrarSesion() {
   if (modoRemoto) {
     marcarRemoto({ recuperando: false })
@@ -247,6 +285,7 @@ export function cerrarSesion() {
     return
   }
   void liberarEsteDispositivo()
+  marcarRemoto({ emailPendiente: '' })
   setAuth({ ...auth, sesion: null })
 }
 

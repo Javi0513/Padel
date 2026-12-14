@@ -237,6 +237,30 @@ select public.directo_cf_uso_mes('<id del club>') / 3600.0 as horas_mes;   -- so
 
 Límites conocidos: el directo Club Pro no admite (todavía) los mandos remotos de un partido programado (anotador y equipo van por el modo normal); si el emisor se cae más de 3 minutos, el directo se da por terminado para los espectadores nuevos.
 
+## Cuenta (0.20)
+
+Perfil → **Cuenta** permite cambiar la contraseña y el correo. No hay migración SQL: todo va por Supabase Auth. Plan Pro, nivel, partidos, amigos, dispositivos, avisos push e invitaciones están ligados al **id de usuario** (`auth.users.id`), nunca al correo (el correo vive solo en `auth.users` y nada de `public` ni de las funciones lo usa), así que al cambiarlo se conserva todo.
+
+Ajustes en Supabase (Authentication → **Sign In / Providers → Email**):
+
+- **Secure email change**: si está **activo**, Supabase exige confirmar el cambio también desde el correo **antiguo**; quien ya no tiene acceso a él no podría cambiarlo. **Desactívalo** para que baste con el enlace enviado al correo nuevo.
+- **Secure password change**: si está **activo**, para cambiar la contraseña hace falta haber iniciado sesión hace poco o confirmar con un código enviado al correo. La app ya lo soporta: al recibir «reauthentication needed» llama a `auth.reauthenticate()` (plantilla **Reauthentication**, código de 6 dígitos) y completa con `updateUser({ password, nonce })`. Puedes dejarlo activo o no.
+- El enlace de confirmación del correo nuevo usa la plantilla **Change Email Address** (`supabase/correos/cambio-correo.html`) y redirige a la URL de la app, que debe estar en Authentication → **URL Configuration → Redirect URLs** (la misma de la sección 3).
+- Un cambio de correo pendiente se puede **reenviar** desde la app; Supabase no permite cancelarlo: si te equivocas, ignora el enlace (caduca) o pide otro cambio con el correo correcto.
+
+**Usuario que perdió el acceso a su correo y no recuerda la contraseña** (no puede entrar ni usar «Olvidé mi contraseña»): lo resuelve el administrador conservando la cuenta. Lo más seguro: Authentication → **Users** → el usuario → menú ⋯ → *Update email* (o *Send password recovery* al correo nuevo). Alternativa en SQL Editor, solo si el panel no basta, y sabiendo que se salta la confirmación:
+
+```sql
+update auth.users
+   set email = 'nuevo@correo.com', email_confirmed_at = now(), updated_at = now()
+ where id = '<uuid del usuario>';
+update auth.identities
+   set identity_data = jsonb_set(identity_data, '{email}', to_jsonb('nuevo@correo.com'::text)), updated_at = now()
+ where user_id = '<uuid del usuario>' and provider = 'email';
+```
+
+Después el usuario usa «Olvidé mi contraseña» con el correo nuevo. Comprueba antes la identidad de quien lo pide: quien controla el correo controla la cuenta.
+
 ## Plantillas de correo
 
 Las plantillas en español de Supabase Auth (confirmar registro, restablecer contraseña, enlace mágico, cambio de correo y reautenticación) están en `supabase/correos/`; ver su `README.md` para el asunto de cada una y dónde pegarlas.
