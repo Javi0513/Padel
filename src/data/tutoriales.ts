@@ -127,6 +127,10 @@ const lista: PasoTutorial[] = [
   // ---------- Perfil ----------
   { id: 'perfil.nivel', ruta: '/perfil', objetivo: sel('perfil-nivel'), icono: 'perfil', titulo: 'Tu nivel', texto: 'Se ajusta con tus resultados confirmados. Con pocos partidos puedes rehacer el cuestionario.' },
   { id: 'perfil.avisos', ruta: '/perfil', objetivo: sel('perfil-avisos'), icono: 'chat', titulo: 'Avisos en el móvil', texto: 'Actívalos para enterarte al momento de confirmaciones, partidos y mensajes. Más arriba tienes tus logros y los clubes que sigues.' },
+  { id: 'cuenta.correo', ruta: '/perfil', objetivo: sel('perfil-correo'), icono: 'perfil', titulo: 'Tu correo', texto: 'En Perfil → Cuenta ves el correo con el que te registraste y, si cambias de correo, el nuevo pendiente de confirmar.' },
+  { id: 'cuenta.seguridad', ruta: '/perfil', objetivo: sel('perfil-seguridad'), icono: 'ajustes', titulo: 'Contraseña y correo', texto: 'Cambia tu contraseña (con el ojo para verla) o tu correo. Con el correo nuevo conservas tu plan Pro y todo tu historial.' },
+  { id: 'cuenta.dispositivos', ruta: '/perfil', objetivo: sel('perfil-dispositivos'), opcional: true, icono: 'perfil', titulo: 'Dispositivos y cierre de sesión', texto: 'También dentro de Cuenta: dónde está abierta tu sesión y el botón para cerrarla.' },
+  { id: 'cuenta.privacidad', ruta: '/perfil', objetivo: sel('perfil-cuenta'), icono: 'fin', titulo: 'Todo en Cuenta', texto: 'Correo, contraseña, dispositivos y «Cerrar sesión» están juntos en esta tarjeta. Tu plan y tu historial van con la cuenta, no con el correo.' },
   { id: 'perfil.guia', ruta: '/perfil', objetivo: sel('perfil-guia'), icono: 'lista', titulo: 'Guía de uso', texto: 'Puedes repasar cada apartado cuando quieras en Perfil → Guía de uso.' },
 
   // ---------- Avisos ----------
@@ -191,6 +195,7 @@ export const GUIAS: Tutorial[] = [
   guia('guia-amigos', 'Amigos, mensajes y peñas', 'Añade amigos, escribe mensajes y crea tu peña.', ['amigos.qr', 'amigos.tabs', 'amigos.mensajes', 'amigos.invitar', 'penas.crear', 'penas.codigo'], (c) => c.social),
   guia('guia-retos', 'Retos y logros', 'Reta a tus amigos y colecciona medallas.', ['retos.retar', 'retos.lista', 'retos.flujo', 'logros.rejilla', 'logros.filtros'], (c) => c.social),
   guia('guia-clubes', 'Clubes', 'Catálogo con mapa, favoritos y cómo proponer el tuyo.', ['clubes.buscar', 'clubes.filtros', 'clubes.vista', 'clubes.seguir', 'clubes.proponer', 'clubes.perfil'], (c) => c.clubes),
+  guia('guia-cuenta', 'Tu cuenta', 'Correo, contraseña, cambio de correo y dispositivos.', ['cuenta.privacidad', 'cuenta.correo', 'cuenta.seguridad', 'cuenta.dispositivos']),
   guia('guia-planes', 'Planes Gratis y Pro', 'Qué incluye cada plan, la prueba de 7 días y los límites.', ['planes.cabecera', 'planes.perfil', 'planes.tarjetas', 'planes.periodo', 'planes.club-pro', 'planes.tabla', 'planes.dispositivos']),
   guia('guia-chat', 'Chat del partido', 'Habla con los jugadores de tu partido o torneo.', ['chat.abiertos', 'chat.rapidas', 'chat.contador', 'perfil.avisos']),
   guia('guia-avisos', 'Avisos en el móvil', 'Actívalos (también en iPhone) y elige cuáles recibir.', ['perfil.avisos', 'avisos.tipos', 'avisos.activar', 'avisos.iphone1', 'avisos.iphone2', 'avisos.iphone3', 'avisos.invitacion']),
@@ -199,6 +204,7 @@ export const GUIAS: Tutorial[] = [
 
 /** Tutoriales de novedades, de la más nueva a la más antigua. */
 export const VERSIONES: Tutorial[] = [
+  version('0.20.0', 'Tu cuenta', 'Cambia tu contraseña y tu correo sin perder tu plan ni tu historial.', ['cuenta.privacidad', 'cuenta.correo', 'cuenta.seguridad', 'cuenta.dispositivos']),
   version('0.19.0', 'Directo para muchos espectadores y precios anuales de club', 'Plan anual de Club y Club Pro, y directo Club Pro con hasta 300 espectadores.', ['planes.periodo', 'planes.club-pro', 'directo.emitir']),
   version('0.18.0', 'Categorías en un mismo torneo', 'Masculino, Femenino, Mixto y niveles en un solo torneo.', ['categorias.activar', 'categorias.editor', 'categorias.detalle', 'categorias.calendario', 'categorias.inscripcion']),
   version('0.17.0', 'Planes Gratis y Pro', 'Precios claros, prueba de 7 días, límites y estadísticas Pro.', ['planes.cabecera', 'planes.tarjetas', 'planes.prueba', 'planes.dispositivos', 'planes.stats', 'planes.limites']),

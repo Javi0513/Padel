@@ -28,13 +28,13 @@ import { useMedallasDe } from '../data/logrosEstado'
 import { totalPendientesSociales, useSocial } from '../data/socialEstado'
 import { actualizarPerfil, rehacerNivel, restaurarDePapelera } from '../data/acciones'
 import { useStore } from '../data/store'
-import { borrarCuenta, cerrarSesion, cuentaActual, restablecerDatos, useAuth } from '../data/authStore'
+import { borrarCuenta, cuentaActual, restablecerDatos, useAuth } from '../data/authStore'
 import { modoRemoto } from '../lib/supabase'
 import type { Mano, Posicion } from '../data/types'
 import { usePlan, useUbicacion, useYo } from '../hooks'
 import { InsigniaPro } from '../components/InsigniaPro'
 import { EstadisticasPro } from '../components/EstadisticasPro'
-import { MisDispositivos } from '../components/Dispositivos'
+import { Cuenta } from '../components/Cuenta'
 import { estadisticasGlobales } from '../lib/estadisticas'
 import { ciudadCercana } from '../lib/ciudadCercana'
 import { MUNICIPIOS } from '../data/municipios'
@@ -207,13 +207,7 @@ function MiPerfil() {
         )}
       </Tarjeta>
 
-      <MisDispositivos />
-
-      <Tarjeta titulo="Cuenta">
-        <div className="fila-sep"><small>Email</small><strong>{cuenta?.email}</strong></div>
-        <div className="fila-sep"><small>Alta</small><strong>{cuenta ? fechaLarga(cuenta.creada) : ''}</strong></div>
-        <button className="btn sec" onClick={() => { cerrarSesion() }}>Cerrar sesión</button>
-      </Tarjeta>
+      <Cuenta email={cuenta?.email ?? ''} alta={cuenta ? fechaLarga(cuenta.creada) : ''} />
 
       {modoRemoto ? (
         <Tarjeta titulo="Borrar mi cuenta">

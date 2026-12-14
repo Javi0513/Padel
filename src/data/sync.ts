@@ -251,7 +251,7 @@ function cancelarRealtime() {
   detenerChat()
 }
 
-async function alCambiarSesion(user: { id: string; email?: string; created_at?: string } | null) {
+async function alCambiarSesion(user: { id: string; email?: string; new_email?: string; created_at?: string } | null) {
   if (!user) {
     usuarioId = null
     ultimoVencidos = 0
@@ -264,7 +264,8 @@ async function alCambiarSesion(user: { id: string; email?: string; created_at?: 
     marcarRemoto({ listo: true })
     return
   }
-  if (usuarioId === user.id) return
+  // Misma persona (p. ej. USER_UPDATED tras cambiar el correo): solo se refresca la cuenta, sin recargar datos
+  if (usuarioId === user.id) { aplicarSesionRemota(user); return }
   usuarioId = user.id
   aplicarSesionRemota(user)
   await refrescar()

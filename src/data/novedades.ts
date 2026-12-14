@@ -13,6 +13,16 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    version: '0.20.0',
+    fecha: '2026-12-14',
+    titulo: 'Tu cuenta',
+    puntos: [
+      'Nueva sección «Cuenta» en Perfil: ves el correo con el que te registraste, tus dispositivos y cierras sesión desde un solo sitio.',
+      'Puedes cambiar tu contraseña cuando quieras, con el ojo para comprobar lo que escribes.',
+      'Puedes cambiar tu correo: te enviamos un enlace al nuevo y conservas tu plan Pro, tu nivel, tus partidos y tus amigos.',
+    ],
+  },
+  {
     version: '0.19.0',
     fecha: '2026-12-14',
     titulo: 'Directo para muchos espectadores',
