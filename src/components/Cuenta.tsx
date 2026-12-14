@@ -128,7 +128,7 @@ function HojaEmail({ actual, onCerrar }: { actual: string; onCerrar: () => void 
     return (
       <Hoja titulo="Cambiar correo" onCerrar={onCerrar}>
         <p className="aviso ok" role="status">Te hemos enviado un enlace a <strong>{enviado}</strong>. Ábrelo para confirmar el cambio.</p>
-        <small>Hasta que lo confirmes sigues entrando con {actual}. Conservas tu plan Pro y todo tu historial.</small>
+        <small>Hasta que lo confirmes sigues entrando con {actual}. Conservas tu plan (también el Pro) y todo tu historial.</small>
         <button className="btn block grande" onClick={onCerrar}>Entendido</button>
       </Hoja>
     )
@@ -136,7 +136,7 @@ function HojaEmail({ actual, onCerrar }: { actual: string; onCerrar: () => void 
   return (
     <Hoja titulo="Cambiar correo" onCerrar={onCerrar}>
       <form className="auth-form" onSubmit={enviar} noValidate>
-        <p className="aviso ok" role="note">Conservas tu plan Pro y todo tu historial: partidos, nivel, amigos y logros van con tu cuenta, no con el correo.</p>
+        <p className="aviso ok" role="note">Conservas tu plan (también el Pro) y todo tu historial: partidos, nivel, amigos y logros van con tu cuenta, no con el correo.</p>
         <Campo id="cta-email" etiqueta="Correo nuevo" type="email" autoComplete="email" value={nuevo} onChange={(e) => setNuevo(e.target.value)} />
         <Campo id="cta-email2" etiqueta="Repetir correo nuevo" type="email" autoComplete="email" value={repetir} onChange={(e) => setRepetir(e.target.value)} />
         {error && <p className="aviso error" role="alert">{error}</p>}
