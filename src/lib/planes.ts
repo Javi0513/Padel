@@ -41,16 +41,27 @@ export const LIMITES: Record<IdPlan, LimitesPlan> = {
 }
 
 /**
- * Espectadores a la vez de un directo. Mientras el directo sea P2P (WebRTC) el límite técnico es el mismo para todos los
- * planes; se ampliará por plan al pasar a Cloudflare. NO es una diferencia entre planes.
+ * Espectadores a la vez de un directo P2P (WebRTC/PeerJS): límite técnico, el mismo para todos los planes.
+ * Los clubes Club Pro emiten por Cloudflare Realtime SFU con otro cupo (`CUPOS_DIRECTO_CF`).
  */
 export const MAX_ESPECTADORES = 8
+
+/** Cupos del directo Club Pro (Cloudflare). El servidor los repite en supabase/migrations/0011_directo_cf.sql. */
+export const CUPOS_DIRECTO_CF = { espectadoresPorDirecto: 300, horasMes: 600 } as const
 
 export const limitesDe = (plan: IdPlan): LimitesPlan => LIMITES[plan]
 export const parejasPorTorneo = (plan: IdPlan) => LIMITES[plan].jugadoresPorTorneo / 2
 
-/** Precios (€). Club y Club Pro se contratan por contacto. */
-export const PRECIOS = { proMes: 4.99, proAnio: 39.99, clubMes: 29, clubProMes: 59 } as const
+/** Precios (€, sin IVA en ningún texto). Club y Club Pro se contratan por contacto. */
+export const PRECIOS = { proMes: 4.99, proAnio: 39.99, clubMes: 29, clubAnio: 290, clubProMes: 49, clubProAnio: 490 } as const
+export type PlanDePago = 'pro' | 'club' | 'clubPro'
+const PRECIO_PLAN: Record<PlanDePago, { mes: number; anio: number }> = {
+  pro: { mes: PRECIOS.proMes, anio: PRECIOS.proAnio },
+  club: { mes: PRECIOS.clubMes, anio: PRECIOS.clubAnio },
+  clubPro: { mes: PRECIOS.clubProMes, anio: PRECIOS.clubProAnio },
+}
+/** Precio de un plan de pago en el periodo elegido. */
+export const precioDe = (plan: PlanDePago, periodo: Periodo): number => PRECIO_PLAN[plan][periodo === 'anual' ? 'anio' : 'mes']
 export const PRUEBA_DIAS = 7
 export const COMPARATIVA = { playtomicPremium: 9.99, mediaSector: 9, consulta: 'diciembre de 2026' } as const
 
@@ -58,10 +69,16 @@ export const COMPARATIVA = { playtomicPremium: 9.99, mediaSector: 9, consulta: '
 export const euros = (n: number) => `${Number.isInteger(n) ? String(n) : n.toFixed(2).replace('.', ',')} €`
 
 /** Ahorro del plan anual frente a pagar 12 meses sueltos, en % entero (33). */
-export const ahorroAnualPct = () => Math.round((1 - PRECIOS.proAnio / (PRECIOS.proMes * 12)) * 100)
+export const ahorroAnualPct = (plan: PlanDePago = 'pro') => {
+  const { mes, anio } = PRECIO_PLAN[plan]
+  return Math.round((1 - anio / (mes * 12)) * 100)
+}
 
 /** Equivalente mensual del plan anual («3,33 €»). */
-export const equivalenteMensualAnual = () => euros(Math.round((PRECIOS.proAnio / 12) * 100) / 100)
+export const equivalenteMensualAnual = (plan: PlanDePago = 'pro') => euros(Math.round((PRECIO_PLAN[plan].anio / 12) * 100) / 100)
+
+/** «Directo para muchos espectadores: hasta 300 por directo y 600 horas de espectador al mes». */
+export const TEXTO_DIRECTO_CLUB_PRO = `Directo para muchos espectadores: hasta ${CUPOS_DIRECTO_CF.espectadoresPorDirecto} por directo y ${CUPOS_DIRECTO_CF.horasMes} horas de espectador al mes`
 
 /* ---------- Estado del plan ---------- */
 
@@ -204,4 +221,4 @@ export const FILAS_COMPARATIVA: FilaComparativa[] = [
   { etiqueta: 'Insignia PRO junto a tu nombre', gratis: '—', pro: SI },
 ]
 
-export const NOTA_CLUB = 'Los planes Club y Club Pro (para clubes) quitan el límite de torneos y de parejas a los torneos de un club verificado, sea cual sea el plan de quien los organiza. Club Pro añade además «Directo para muchos espectadores» (próximamente). Se contratan por contacto.'
+export const NOTA_CLUB = `Los planes Club y Club Pro (para clubes) quitan el límite de torneos y de parejas a los torneos de un club verificado, sea cual sea el plan de quien los organiza. Club Pro añade además el directo para muchos espectadores: hasta ${CUPOS_DIRECTO_CF.espectadoresPorDirecto} por directo y ${CUPOS_DIRECTO_CF.horasMes} horas de espectador al mes, para los directos que emite el gestor del club. Se contratan por contacto.`

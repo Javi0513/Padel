@@ -10,6 +10,9 @@ import {
   type EstadoDirecto, type EstadoRec, type MensajeDirecto, type OrdenDirecto, type RolConcedido, type RolDirecto,
 } from './directoMensajes'
 import { concederRol, type HashesRol } from './partidoProgramado'
+import { avisoFallbackEmisor, modoEmision, type ModoDirecto } from './directoCfLogica'
+import { elegibleCf, ErrorDirectoCf, iniciarEmisorCf, type ResumenCf } from './directoCf'
+import { modoRemoto } from './supabase'
 
 import { MAX_ESPECTADORES } from './planes'
 export { MAX_ESPECTADORES }
@@ -256,6 +259,10 @@ export function useEmision(estado: EstadoDirecto, opciones: OpcionesEmision = {}
   const [id, setId] = useState('')
   const [espectadores, setEspectadores] = useState(0)
   const [stream, setStream] = useState<MediaStream | null>(null)
+  const [modo, setModo] = useState<ModoDirecto>('peerjs')
+  const [cfId, setCfId] = useState('')
+  const [resumenCf, setResumenCf] = useState<ResumenCf | null>(null)
+  const [avisoCf, setAvisoCf] = useState('')
   const emisorRef = useRef<Emisor | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const estadoRef = useRef(estado)
@@ -271,6 +278,9 @@ export function useEmision(estado: EstadoDirecto, opciones: OpcionesEmision = {}
     setStream(null)
     setId('')
     setEspectadores(0)
+    setModo('peerjs')
+    setCfId('')
+    setResumenCf(null)
     setFase('inactivo')
   }, [])
 
@@ -299,6 +309,30 @@ export function useEmision(estado: EstadoDirecto, opciones: OpcionesEmision = {}
     }
     streamRef.current = s
     setStream(s)
+    setAvisoCf('')
+    // Club Pro: directo por Cloudflare (SFU). Si algo falla, se cae a PeerJS con aviso.
+    if (s && modoRemoto && !opcionesRef.current.roles && !opcionesRef.current.idFijo) {
+      const elegible = await elegibleCf()
+      if (modoEmision({ servidor: modoRemoto, elegible: elegible !== null, conVideo: true, conRoles: false }) === 'cf') {
+        try {
+          const cf = await iniciarEmisorCf({
+            stream: s,
+            idPalazo: generarIdEmision(aleatorio),
+            estadoInicial: estadoRef.current,
+            onResumen: (r) => { setResumenCf(r); setEspectadores(r.espectadores) },
+            onError: (m) => setError(m),
+          })
+          emisorRef.current = cf
+          setId(cf.id)
+          setCfId(cf.cfId)
+          setModo('cf')
+          setFase('emitiendo')
+          return
+        } catch (err) {
+          setAvisoCf(avisoFallbackEmisor(err instanceof ErrorDirectoCf ? err.codigo : 'red') ?? '')
+        }
+      }
+    }
     try {
       const e = await iniciarEmisor({
         stream: s,
@@ -333,7 +367,7 @@ export function useEmision(estado: EstadoDirecto, opciones: OpcionesEmision = {}
   const publicar = useCallback((e: EstadoDirecto) => emisorRef.current?.publicar(e), [])
   const publicarRec = useCallback((r: EstadoRec, ms: number) => emisorRef.current?.publicarRec(r, ms), [])
 
-  return { fase, error, id, espectadores, stream, empezar, parar, publicar, publicarRec }
+  return { fase, error, id, espectadores, stream, empezar, parar, publicar, publicarRec, modo, cfId, resumenCf, avisoCf }
 }
 
 /* ----------------------------- Espectador ----------------------------- */

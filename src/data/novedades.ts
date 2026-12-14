@@ -13,6 +13,16 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    version: '0.19.0',
+    fecha: '2026-12-14',
+    titulo: 'Directo para muchos espectadores',
+    puntos: [
+      'Los clubes con plan Club Pro pueden emitir un directo para hasta 300 espectadores a la vez, con un cupo de 600 horas de espectador al mes.',
+      'Club y Club Pro ya tienen precio anual: Club 290 €/año y Club Pro 490 €/año; ahorras un 17 % frente a pagar cada mes.',
+      'Club Pro baja a 49 €/mes. El selector Mensual/Anual de Planes cambia ahora también los precios de los clubes.',
+    ],
+  },
+  {
     version: '0.18.1',
     fecha: '2026-12-14',
     titulo: 'Sin dobles partidos en el calendario',

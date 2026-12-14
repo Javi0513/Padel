@@ -17,6 +17,7 @@ import { useStore } from '../data/store'
 import { nombreAbreviado, nombrePareja, textoSets } from '../lib/formato'
 import { detallesParaRed, enlaceDirecto, type AccionRec } from '../lib/directoMensajes'
 import { useEmision } from '../lib/directoP2P'
+import { enlaceDirectoCf, textoUsoMes } from '../lib/directoCfLogica'
 import { reproducir } from '../lib/puntuacion'
 import { useUbicacion, useYo } from '../hooks'
 import { useClubes } from '../data/clubes'
@@ -160,7 +161,10 @@ export function EmitirPartido() {
       insignia={(
         <>
           <span className="en-vivo">{emitiendo ? 'EMITIENDO' : 'EN VIVO'}</span>
-          {emitiendo && <span className="eb-rec" role="status">{em.espectadores} {em.espectadores === 1 ? 'espectador' : 'espectadores'}</span>}
+          {emitiendo && em.modo === 'cf'
+            ? <span className="eb-rec" role="status" data-testid="directo-club-pro">Directo Club Pro · {em.espectadores} {em.espectadores === 1 ? 'espectador' : 'espectadores'}{em.resumenCf ? ` · ${textoUsoMes(em.resumenCf.usoSegundos)} este mes` : ''}</span>
+            : emitiendo && <span className="eb-rec" role="status">{em.espectadores} {em.espectadores === 1 ? 'espectador' : 'espectadores'}</span>}
+          {emitiendo && em.avisoCf && <span role="status" className="aviso">{em.avisoCf}</span>}
           {g.terminada && g.estado === 'inactivo' && <button className="eb" aria-label="Guardar vídeo" onClick={() => void g.guardarTerminada()}><Icono n="compartir" size={20} /><span className="eb-txt">Guardar vídeo</span></button>}
           {emitiendo && em.error && <span role="alert" className="aviso error">{em.error}</span>}
         </>
@@ -198,13 +202,17 @@ export function EmitirPartido() {
           )}
           {emitiendo && <button className="btn sec" onClick={() => { em.parar(); setAjustes(false) }}><Icono n="sincamara" size={18} /> Dejar de emitir</button>}
           {m.directo.puntos.length === 0 && <button className="btn peligro" onClick={() => { em.parar(); eliminarDirecto(m.id); nav('/directo') }}>Cancelar partido</button>}
-          <small className="nota-directo">Directo entre móviles: funciona mejor con buena conexión y pocos espectadores (hasta ~5)</small>
+          <small className="nota-directo">{em.modo === 'cf' ? 'Directo Club Pro: hasta 300 espectadores a la vez. Funciona mejor con buena conexión de subida.' : 'Directo entre móviles: funciona mejor con buena conexión y pocos espectadores (hasta ~5)'}</small>
         </Hoja>
       )}
       {compartir && (
         <Hoja titulo="Compartir el directo" onCerrar={() => setCompartir(false)}>
           {emitiendo
-            ? <CompartirDirecto enlace={enlaceDirecto(location.origin, location.pathname, em.id)} espectadores={em.espectadores} />
+            ? <CompartirDirecto
+                enlace={em.modo === 'cf' && em.cfId ? enlaceDirectoCf(location.origin, location.pathname, em.id, em.cfId) : enlaceDirecto(location.origin, location.pathname, em.id)}
+                espectadores={em.espectadores}
+                clubPro={em.modo === 'cf' ? (em.resumenCf ? textoUsoMes(em.resumenCf.usoSegundos) : '') : undefined}
+              />
             : <p>Empieza a emitir para obtener el enlace y el código QR.</p>}
         </Hoja>
       )}

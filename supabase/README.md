@@ -192,9 +192,50 @@ La app traduce esos códigos a un mensaje con el botón «Ver planes». Se compr
 
 **Dispositivos por cuenta**: cada dispositivo genera un id aleatorio (guardado en el navegador) y llama a `registrar_dispositivo(id, nombre)` al iniciar sesión, al abrir la app, al volver a primer plano y cada pocos minutos. Si es nuevo y ya hay el máximo de dispositivos **activos** (no revocados y vistos en los últimos 30 días), la función **no lo registra** y devuelve `{estado:'limite', limite, dispositivos:[…]}`: la app muestra la pantalla «Tu cuenta Gratis ya está abierta en 2 dispositivos» con la lista y «Cerrar sesión en ese dispositivo» (`revocar_dispositivo(id)`). Un dispositivo revocado recibe `estado:'revocado'` en su siguiente comprobación y cierra sesión. Cada usuario solo ve (RLS) y revoca los suyos; no hay escritura directa en la tabla. Al cerrar sesión normalmente la app revoca su propio dispositivo para liberar plaza. Las pantallas sin cuenta (anotador, espectador, enlace de equipo) no cuentan como dispositivo. Al bajar de Pro a Gratis no se expulsa a nadie: solo se impiden altas nuevas por encima del límite. Ver los dispositivos de alguien: `select * from public.dispositivos where usuario = '<id>' order by ultima_vez desc;` (y para liberar plazas a mano: `update public.dispositivos set revocado = true where usuario = '<id>';`).
 
-**Qué NO se puede garantizar en el servidor**: las jugadas guardadas (5 por partido en Gratis) se cuentan en el dispositivo, y el directo es WebRTC entre móviles (no pasa por Supabase): el límite de espectadores (8) es técnico y el mismo para todos los planes mientras sea P2P (se ampliará por plan al pasar a Cloudflare). El límite de dispositivos solo vale mientras la sesión sea legítima: un token de sesión copiado seguiría siendo válido hasta que caduque, aunque ese dispositivo no esté registrado (la comprobación la hace la app, no la API). Un cliente modificado puede saltarse todo lo que se aplica solo en el móvil.
+**Qué NO se puede garantizar en el servidor**: las jugadas guardadas (5 por partido en Gratis) se cuentan en el dispositivo, y el directo es WebRTC entre móviles (no pasa por Supabase): el límite de espectadores (8) es técnico y el mismo para todos los planes mientras sea P2P; solo los clubes Club Pro emiten por Cloudflare, con sus cupos de servidor (ver «Directo Club Pro (0011)»). El límite de dispositivos solo vale mientras la sesión sea legítima: un token de sesión copiado seguiría siendo válido hasta que caduque, aunque ese dispositivo no esté registrado (la comprobación la hace la app, no la API). Un cliente modificado puede saltarse todo lo que se aplica solo en el móvil.
 
 **Cobro real (más adelante)**: se conectará Stripe. El flujo previsto: Stripe Checkout/Portal desde una Edge Function y un **webhook** (`checkout.session.completed`, `invoice.paid`, `customer.subscription.deleted`) que, con la `service_role`, actualiza `plan = 'pro'`, `plan_origen = 'pago'` y `pro_hasta` (fin del periodo pagado) del usuario. Como `es_pro` solo mira `pro_hasta`, renovar es alargar esa fecha y cancelar es dejar que caduque. La app no guarda datos de pago.
+
+## Directo Club Pro (0011)
+
+Solo hace falta si quieres que un club con plan **Club Pro** pueda emitir un directo para muchos espectadores (hasta **300 a la vez** y **600 horas de espectador al mes** por club). El resto de usuarios sigue con el directo normal entre móviles (hasta 8 espectadores) y no necesita nada de esto. Si no haces estos pasos, la app sigue funcionando: el directo cae al modo normal con un aviso.
+
+Cómo funciona (para que sepas qué estás montando): el vídeo del emisor sube a **Cloudflare Realtime (SFU)** y los espectadores lo reciben de ahí. Palazo nunca guarda la clave de Cloudflare en la app: la guarda **una función de Supabase** (`directo`) que hace de intermediaria. El marcador viaja por el Realtime de Supabase (ya incluido).
+
+**Paso 1 · Cuenta de Cloudflare.** Entra en <https://dash.cloudflare.com/sign-up>, crea una cuenta gratuita y confirma el correo.
+
+**Paso 2 · Crear la app de Realtime.** En el panel de Cloudflare, menú lateral → **Realtime** → **SFU** → **Create Application** (ponle de nombre «palazo»). Al crearla verás dos datos: **App ID** y **App Token** (el token puede llamarse «Secret»). Cópialos en un bloc de notas **sin pegarlos en ningún chat ni correo**.
+
+**Paso 3 · Guardarlos en Supabase como secretos.** Supabase → **Edge Functions** → **Secrets** → *Add new secret*, dos veces:
+
+| Nombre (tal cual) | Valor |
+|---|---|
+| `CF_REALTIME_APP_ID` | el App ID de Cloudflare |
+| `CF_REALTIME_APP_TOKEN` | el App Token de Cloudflare |
+
+**Paso 4 · Ejecutar el SQL.** SQL Editor → *New query* → pega `supabase/migrations/0011_directo_cf.sql` → **Run** (después de 0009 y 0010). Es idempotente: crea `directos_cf` (un registro por directo) y `directos_cf_espectadores` (latidos y segundos vistos), las funciones `directo_cf_elegible()`, `directo_cf_unirse()`, `directo_cf_latido()`, `directo_cf_uso_mes()` y `directo_cf_resumen()`, y activa la seguridad por filas (nadie puede escribir desde la app: solo la función).
+
+**Paso 5 · Crear la función `directo`.** Supabase → **Edge Functions** → **Deploy a new function** → **Via Editor** → nombre exacto `directo` → borra el código de ejemplo y pega **todo** el contenido de `supabase/functions/directo/index.ts` → **Deploy**. Después, en la función → **Settings** (Details) → desactiva **Verify JWT**. Es necesario porque los espectadores pueden ser anónimos (solo tienen el enlace); para **emitir**, la propia función comprueba tu sesión y que seas el gestor de un club Club Pro verificado.
+
+**Paso 6 · Marcar un club como Club Pro.** El «gestor» de un club es **quien lo creó** en la app (`clubes.creado_por`; no hay otra tabla de gestores). Para verlo: `select id, nombre, creado_por, verificado, club_plan from public.clubes order by creado desc;`. Cuando el club haya contratado el plan:
+
+```sql
+update public.clubes set verificado = true, club_plan = 'club_pro' where id = '<id del club>';
+```
+
+Para quitarlo: `update public.clubes set club_plan = null where id = '<id del club>';`.
+
+**Paso 7 · Probar.** Entra en la app con la cuenta que creó ese club → Directo → Emitir partido → *Empezar a emitir*. Si todo va bien, arriba verás **«Directo Club Pro · N espectadores»** y el uso del mes del club, y el enlace/QR de compartir llevará `?cf=…`. Si ves «No se pudo conectar con el directo Club Pro…», el directo ha caído al modo normal: revisa los secretos (paso 3), que la función se llama exactamente `directo` y que **Verify JWT** está desactivado.
+
+**Cupos y qué pasa al superarlos** (los aplica el servidor, no el móvil): máximo **300 espectadores simultáneos por directo** (cuenta quien ha dado señales en los últimos 60 s) y **600 horas de espectador al mes por club** (mes natural, hora de Madrid; cada espectador manda un latido cada 30 s). Si un directo está lleno, el espectador ve «Este directo está lleno»; si el club agotó el mes, «Cupo mensual del club agotado». Uso del mes de un club:
+
+```sql
+select public.directo_cf_uso_mes('<id del club>') / 3600.0 as horas_mes;   -- solo se puede ejecutar con rol de servicio / SQL Editor
+```
+
+**Coste de Cloudflare.** Cloudflare Realtime SFU cobra por el vídeo que **sale** hacia los espectadores: **1.000 GB al mes gratis** y después **0,05 $ por GB** (lo que **sube** el emisor no se cobra). Palazo limita al emisor a 720p y ~1,2 Mbps. Cuentas: 600 horas de espectador a 1,2 Mbps ≈ 600 × 3.600 s × 1,2 Mbps ÷ 8 ≈ **324 GB**, así que un club que agote su cupo mensual **no sale del mes gratuito**; hacen falta unos 3 clubes al tope para pasar de 1.000 GB (a partir de ahí, ≈ 16 $ por cada 324 GB extra). Revisa el consumo en Cloudflare → Realtime. La clave de Cloudflare solo existe en los secretos de Supabase: si sospechas que se ha filtrado, créala de nuevo en Cloudflare y actualiza el secreto.
+
+Límites conocidos: el directo Club Pro no admite (todavía) los mandos remotos de un partido programado (anotador y equipo van por el modo normal); si el emisor se cae más de 3 minutos, el directo se da por terminado para los espectadores nuevos.
 
 ## Plantillas de correo
 
