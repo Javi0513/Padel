@@ -64,5 +64,5 @@ export default defineConfig({
       },
     }),
   ],
-  test: { include: ['src/**/*.test.ts'] },
+  test: { include: ['src/**/*.test.ts'], alias: { 'npm:@supabase/supabase-js@2': '@supabase/supabase-js' } },
 })

@@ -25,6 +25,7 @@
 //   PUT  sessions/{id}/tracks/close            -> { tracks:[{mid}], force:false }
 // ============================================================================================================
 
+import { createClient } from 'npm:@supabase/supabase-js@2'
 export const CF_BASE = 'https://rtc.live.cloudflare.com/v1'
 
 export interface ConfigCf {
@@ -275,10 +276,8 @@ export async function procesar(req: Request, db: Db, cfg: ConfigCf | null): Prom
   }
 }
 
-// Arranque en Supabase (Deno). En las pruebas (Node/Vitest) este módulo solo se importa y no arranca nada.
+// Arranque en Supabase (Deno). En las pruebas (Vitest) `npm:@supabase/supabase-js@2` se resuelve por alias y aquí no arranca nada.
 if (typeof Deno !== 'undefined' && typeof Deno.serve === 'function') {
-  const spec = 'npm:@supabase/supabase-js@2'
-  const { createClient } = await import(/* @vite-ignore */ spec)
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } })
   const appId = Deno.env.get('CF_REALTIME_APP_ID')
   const token = Deno.env.get('CF_REALTIME_APP_TOKEN')
