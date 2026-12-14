@@ -13,6 +13,15 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    version: '0.18.1',
+    fecha: '2026-12-14',
+    titulo: 'Sin dobles partidos en el calendario',
+    puntos: [
+      'Si un jugador está en dos categorías del mismo torneo, el calendario ya no le pone dos partidos en el mismo turno.',
+      'Al avanzar el cuadro, los partidos se recolocan respetando también a los jugadores que ya se conocen.',
+    ],
+  },
+  {
     version: '0.18.0',
     fecha: '2026-12-14',
     titulo: 'Categorías en un mismo torneo',

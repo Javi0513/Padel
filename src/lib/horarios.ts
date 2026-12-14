@@ -46,31 +46,43 @@ export const claveSocial = (idVista: string, ronda: number, pista: number) => `$
  * Programación de TODO el torneo: los partidos de todas las categorías comparten las pistas del torneo (`t.horario`) y nunca se solapan
  * (cada partido ocupa un hueco distinto pista+turno). Se ordena por fase (liguilla, cuadro, consolación), ronda y categoría, de modo que las
  * categorías avanzan a la par. Las rondas de los formatos sociales también ocupan huecos (clave `claveSocial`).
- * Sin categorías es exactamente `programarPartidos`.
+ * Un jugador inscrito en varias categorías nunca juega dos partidos en el mismo turno. Sin categorías es exactamente `programarPartidos`.
  */
 export function programarTorneo(t: Tournament): Map<string, Programacion> {
   if (!tieneCategorias(t)) return programarPartidos(t, t.opciones?.horario)
   const res = new Map<string, Programacion>()
   const h = t.horario
   if (!h || validarHorario(h)) return res
-  interface Item { id: string; fase: number; ronda: number; cat: number; grupo: number; tercer: number; pos: number }
+  interface Item { id: string; fase: number; ronda: number; cat: number; grupo: number; tercer: number; pos: number; jugadores: string[] }
   const items: Item[] = []
   ;(t.categorias ?? []).forEach((c, cat) => {
     const v = vistaCategoria(t, c.id)
+    // jugadores de una pareja (por id); un lado aún «por determinar» (null) no aporta jugadores ni genera conflicto
+    const jug = (id: string | null) => (id ? (c.parejas.find((x) => x.id === id)?.jugadores ?? [id]) : [])
     const add = (ps: PartidoTorneo[], fase: number) =>
-      ps.filter((p) => !p.bye).forEach((p) => items.push({ id: p.id, fase, ronda: p.ronda, cat, grupo: p.grupo ?? 0, tercer: Number(!!p.tercer), pos: p.posicion }))
+      ps.filter((p) => !p.bye).forEach((p) => items.push({ id: p.id, fase, ronda: p.ronda, cat, grupo: p.grupo ?? 0, tercer: Number(!!p.tercer), pos: p.posicion, jugadores: [...jug(p.a), ...jug(p.b)] }))
     add(c.partidos, 0)
     add(c.cuadroFinal ?? [], 1)
     add(c.consolacion ?? [], 2)
     for (const r of c.rondasSociales ?? []) {
-      r.partidos.forEach((p, i) => items.push({ id: claveSocial(v.id, r.numero, p.pista), fase: 0, ronda: r.numero - 1, cat, grupo: 0, tercer: 0, pos: i }))
+      r.partidos.forEach((p, i) => items.push({ id: claveSocial(v.id, r.numero, p.pista), fase: 0, ronda: r.numero - 1, cat, grupo: 0, tercer: 0, pos: i, jugadores: [...p.a, ...p.b] }))
     }
   })
   items.sort((a, b) => a.fase - b.fase || a.ronda - b.ronda || a.cat - b.cat || a.tercer - b.tercer || a.grupo - b.grupo || a.pos - b.pos)
-  items.forEach((it, k) => {
-    const turno = Math.floor(k / h.pistas)
-    res.set(it.id, { pista: (k % h.pistas) + 1, turno, ...(h.inicio ? { hora: sumarMinutos(h.inicio, turno * h.duracionMin) } : {}) })
-  })
+  // Un partido va en el primer turno con pista libre en el que ninguno de sus jugadores (de ninguna categoría) juega ya, y nunca antes
+  // que los de fases/rondas anteriores de su misma categoría. Quien descansa en una ronda social no ocupa turno. Sin conflictos coincide con el reparto lineal.
+  const turnos: { pistas: number; jugadores: Set<string> }[] = []
+  const suelo = new Map<number, [number, number, number][]>() // categoría → [fase, ronda, turno] ya asignados
+  for (const it of items) {
+    let turno = 0
+    for (const [f, r, t] of suelo.get(it.cat) ?? []) if (f < it.fase || (f === it.fase && r < it.ronda)) turno = Math.max(turno, t)
+    while (turnos[turno] && (turnos[turno].pistas >= h.pistas || it.jugadores.some((j) => turnos[turno].jugadores.has(j)))) turno++
+    const ocupado = (turnos[turno] ??= { pistas: 0, jugadores: new Set() })
+    ocupado.pistas++
+    it.jugadores.forEach((j) => ocupado.jugadores.add(j))
+    suelo.set(it.cat, [...(suelo.get(it.cat) ?? []), [it.fase, it.ronda, turno]])
+    res.set(it.id, { pista: ocupado.pistas, turno, ...(h.inicio ? { hora: sumarMinutos(h.inicio, turno * h.duracionMin) } : {}) })
+  }
   return res
 }
 
