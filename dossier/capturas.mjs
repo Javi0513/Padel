@@ -222,6 +222,9 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
   await flujoFormatos(p, base, (q, n, loc) => (loc ?? q).screenshot({ path: f(n + '.jpg'), type: 'jpeg', quality: 72 }))
 
   // Papelera: crea un torneo propio y lo elimina (no se deshace); se ve en el Perfil
+  // Desde 0.17 el plan Gratis limita los torneos activos: se simula Pro (tarjeta «Modo demostración») para poder crear otro.
+  await ir(p, 'planes')
+  await p.getByRole('switch', { name: 'Simular Pro' }).check({ force: true }); await p.waitForTimeout(300)
   await ir(p, 'torneos')
   await p.getByRole('button', { name: '+ Crear' }).click()
   await p.getByPlaceholder('Ej. Torneo de primavera').fill('Torneo de primavera')
@@ -232,6 +235,37 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
   await p.evaluate(() => { const el = document.querySelector('.papelera'); if (el) el.scrollIntoView({ block: 'center' }) })
   await p.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) n.nodeValue = n.nodeValue.replace(/demo@palazo\.app/g, 'tu correo') })
   await p.waitForTimeout(400); await jpg(p, 'papelera')
+
+  // v0.18.0: varias categorías en un mismo torneo (selector de categorías y calendario común con chips). Sigue con Pro simulado.
+  await ir(p, 'torneos')
+  await p.getByRole('button', { name: '+ Crear' }).click()
+  await p.getByPlaceholder('Ej. Torneo de primavera').fill('Open de Invierno')
+  await p.getByText('Varias categorías', { exact: true }).click(); await p.waitForTimeout(300)
+  await p.getByRole('button', { name: '+ Añadir categoría' }).click(); await p.waitForTimeout(200)
+  await p.getByRole('group', { name: 'Categoría 3' }).getByPlaceholder('Ej. Masculino 3ª').fill('Mixto A')
+  await p.getByLabel(/^Pistas \(opcional/).fill('2')
+  await p.getByLabel('Hora de inicio (opcional)').fill('10:00')
+  await p.getByRole('button', { name: 'Crear torneo' }).click(); await p.waitForTimeout(900)
+  const comienzo = { 'Masculino 3ª': 0, 'Femenino 3ª': 3, 'Mixto A': 1 }
+  for (const cat of Object.keys(comienzo)) {
+    await p.getByRole('tab', { name: new RegExp('^' + cat) }).click(); await p.waitForTimeout(250)
+    const usados = new Set()
+    for (let i = 0; i < 6; i++) {
+      await p.getByRole('button', { name: 'Añadir jugador' }).click()
+      const sel = p.getByRole('dialog').locator('select')
+      const ids = await sel.locator('option').evaluateAll((o) => o.map((x) => x.value))
+      const id = ids[(comienzo[cat] + i) % ids.length]
+      await sel.selectOption(id); usados.add(id); await p.waitForTimeout(100)
+      await p.getByRole('button', { name: 'Añadir', exact: true }).click(); await p.waitForTimeout(200)
+    }
+  }
+  await p.getByRole('tab', { name: /^Masculino 3ª/ }).click(); await p.waitForTimeout(300)
+  await p.getByRole('tablist', { name: 'Categorías del torneo' }).evaluate((e) => { e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -90) }); await p.waitForTimeout(300)
+  await jpg(p, 'torneo-categorias')
+  await p.getByRole('button', { name: 'Cerrar inscripción e iniciar todas las categorías' }).click(); await p.waitForTimeout(900)
+  await p.getByRole('tab', { name: 'Calendario' }).click(); await p.waitForTimeout(600)
+  await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300)
+  await jpg(p, 'calendario-categorias')
   await ctx.close()
 
   // Controles de grabación: hace falta emitir con la cámara falsa, y emitir necesita un servidor PeerJS.

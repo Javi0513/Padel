@@ -1,4 +1,4 @@
-/* Dossier corto de Palazo (8 páginas). Cabecera, pie y portada comparten el estilo de marca JAVI AI de estilos.css. */
+/* Dossier corto de Palazo (9 páginas). Cabecera, pie y portada comparten el estilo de marca JAVI AI de estilos.css. */
 @page { size: A4; margin: 0 }
 * { box-sizing: border-box; margin: 0; padding: 0 }
 html, body { background: #fff }
@@ -190,3 +190,14 @@ td { padding: 4.6mm 2.8mm } .viene div { padding: 4.6mm 3.4mm } h3 { margin-top:
 .portada .barra { top: 176mm }
 td { padding: 5.4mm 2.8mm } .banda { font-size: 10pt; padding: 5mm 6mm }
 .cont { bottom: 19mm }
+
+/* Página 5: bloque destacado «Varias categorías» (sin sombras ni filtros) */
+.catnu { display: grid; grid-template-columns: 1fr 30mm 30mm; gap: 4mm; align-items: start; margin-top: 4mm; background: var(--caja); border-left: 1.2mm solid var(--verde); border-radius: 0 2mm 2mm 0; padding: 4mm }
+.catnu-k { font-size: 12pt; font-weight: 800; line-height: 1.2; margin-bottom: 2mm }
+.catnu-t p { font-size: 8.8pt; line-height: 1.45; color: #2f343a }
+.catnu-t ul { margin: 2.4mm 0 0 4mm; padding: 0 }
+.catnu-t li { font-size: 8.4pt; line-height: 1.4; color: #2f343a; margin-bottom: .8mm }
+.catnu figure { text-align: center; margin: 0 }
+.catnu .m { width: 100%; border-radius: 3.4mm; border: .5mm solid #1c231c; overflow: hidden; background: #0a0f0a }
+.catnu .m img { display: block; width: 100%; height: auto; max-height: 60mm; object-fit: cover; object-position: top }
+.catnu figcaption { font-size: 7.2pt; color: #5a6168; margin-top: 1.6mm; font-weight: 700 }

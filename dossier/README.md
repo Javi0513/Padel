@@ -7,7 +7,7 @@ Genera `Dossier-Palazo.pdf`: documento comercial **corto y visual** (A4, 9 pági
 2. **Palazo en 30 segundos**: antes/ahora, ocho puntos fuertes con icono y «Para quién».
 3. **Lo más top 1 · Directo**: marcador TV, enlaces sin cuenta, grabación de jugadas.
 4. **Lo más top 2 · Juega a tu nivel**: partidos cerca, nivel real confirmado por el rival, clubes y rankings.
-5. **Lo más top 3 · Compite**: los ocho formatos de torneo, cuadro simétrico, retos y logros.
+5. **Lo más top 3 · Compite**: los ocho formatos de torneo, varias categorías en un mismo torneo (NUEVO 0.18), retos y logros.
 6. **Comunidad**: amigos con QR, peñas, chats, avisos, historias para Instagram y guía de uso.
 7. **Todo lo que incluye**: lista compacta en 3 columnas con TODAS las funciones por apartado + «Tecnología y seguridad».
 8. **Por qué Palazo**: comparativa resumida (criterio prudente y nota orientativa), «Lo que solo reúne Palazo» y «Lo que viene».

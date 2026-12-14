@@ -3,7 +3,7 @@ nombre: Palazo
 publicable: no
 cliente: no
 estado: en desarrollo
-actualizado: 2026-12-12
+actualizado: 2026-12-14
 ---
 ## Qué es
 Palazo es una app web de pádel (PWA) para encontrar partido, organizar torneos y emitir los partidos en directo desde el móvil.
@@ -25,16 +25,18 @@ Para jugadores de pádel, organizadores y familias. Hoy un partido o un american
 - **Clubes** (v0.15.0): catálogo de clubes propuesto por la comunidad (detección de duplicados, «Añadido por la comunidad» / «Verificado»), lista por distancia con filtros y vista mapa, página del club (pistas, servicios, Cómo llegar, partidos abiertos y torneos, ranking de 90 días, jugadores habituales), selector de club al crear partidos y torneos, «Mis clubes», filtro «En mis clubes», avisos «Mis clubes» (máx. 3 al día) y logros «Trotamundos» y «De la casa».
 - **Tutoriales y guía de uso** (v0.16.0): la app enseña a usarla con un recorrido guiado que resalta los elementos reales (Siguiente/Atrás/Saltar, «3 de 12»): oferta «¿Te enseñamos cómo funciona? (1 min)» y Bienvenida de 12 pasos para usuarios nuevos, «Ver cómo funciona» en las novedades para quien actualiza, y pantalla «Guía de uso» (Perfil o «?» en Inicio) con 10 guías por apartado y tutoriales por versión (Visto/Saltado, Repetir); nunca durante un directo, al escribir ni en pantallas públicas.
 - **Planes Gratis y Pro** (v0.17.0): Gratis incluye todo lo social y de juego con límites (2 torneos activos de hasta 16 parejas, 1 peña, 3 retos activos, 5 jugadas guardadas por partido y la cuenta en 2 dispositivos); Pro (4,99 €/mes o 39,99 €/año, 7 días de prueba sin tarjeta) lo quita (hasta 64 parejas por torneo), añade estadísticas avanzadas, insignia PRO y cuenta en 5 dispositivos. «Mis dispositivos» en Perfil muestra dónde está abierta la cuenta y permite cerrar sesión en los demás. Club (29 €/mes) y Club Pro (59 €/mes) para clubes, por contacto.
+- **Varias categorías en un mismo torneo** (v0.18.0): un torneo con categorías tipo Masculino 3ª / Femenino 3ª / Mixto A, cada una con su formato, plazas, cuadro y campeón; inscripción en una o varias categorías, mover parejas entre categorías antes de empezar, calendario común con pistas compartidas sin solapes y chip de categoría en cada partido, y filtro por categoría.
 - **Funciona en móvil, tableta y ordenador sin instalar nada**: se abre desde el navegador.
 
 ## Resultado o dato real
-18 versiones publicadas en una semana (0.1 a 0.17.0), 579 tests automáticos, 9 páginas de dossier de producto y servidor activo desde el 7 de diciembre de 2026 (cuentas reales y datos compartidos entre dispositivos). Usuarios reales: pendiente. Los datos de las capturas y vídeos son de una cuenta de demostración, no de jugadores reales.
+19 versiones publicadas en una semana (0.1 a 0.18.0), 610 tests automáticos, 9 páginas de dossier de producto y servidor activo desde el 7 de diciembre de 2026 (cuentas reales y datos compartidos entre dispositivos). Usuarios reales: pendiente. Los datos de las capturas y vídeos son de una cuenta de demostración, no de jugadores reales.
 
 ## Tecnologías
 React 19, TypeScript, Vite, PWA, WebRTC (PeerJS), MediaRecorder/canvas, Supabase (preparado), GitHub Pages/Actions, Vitest, Playwright.
 
 ## Mejor material para publicar
 0. `videos/reel-presentacion.mp4` (~32 s, 1080x1920, H.264 + AAC, con música propia) y `videos/reel-presentacion-sin-musica.mp4` (mismo reel solo con efectos de sonido, por si la plataforma prefiere poner audio de su biblioteca), portada `imagenes/reel-presentacion-portada.jpg`: **el reel de presentación estilo UGC** («POV: encuentras la app de pádel que lo tiene TODO»). Cortes de 1-2,5 s al ritmo del beat (128 BPM), grabaciones reales de la app en modo demo dentro de un móvil con inclinación, zoom y toques de dedo, subtítulos grandes con la palabra clave en lima, y cierre «Gratis. Sin descargar nada.» con la web y la firma de JaviAI. La pista (`videos/musica/reel-presentacion.wav`) está compuesta y sintetizada con código (sin música de terceros), a -14 LUFS. Ojo: las pantallas del directo son capturas de la demo con cámara simulada, no un partido real.
+0. `imagenes/torneo-categorias.png` y `imagenes/calendario-categorias.png` (v0.18.0, 780x1688): el selector de categorías de un torneo (Masculino 3ª, Femenino 3ª, Mixto A) y la pestaña Calendario con chips de categoría y pistas compartidas. Cuenta demo, torneo de ejemplo.
 0. `imagenes/planes.png` y `imagenes/mis-dispositivos.png` (v0.17.0, planes 390x844 @3 y tarjeta de Perfil recortada): la pantalla Planes con Gratis y Pro, y «Mis dispositivos» con el límite de la cuenta (2 en Gratis, 5 en Pro). Cuenta demo, datos de ejemplo.
 0. `imagenes/tutorial-bienvenida.png` y `imagenes/guia-de-uso.png` (v0.16.0, 390x844 @3): un paso de la Bienvenida con el foco sobre el elemento real y la pantalla Guía de uso con las guías por apartado. Cuenta demo, tema oscuro.
 0. `imagenes/clubes-lista.png`, `imagenes/clubes-mapa.png` y `imagenes/club-pagina.png` (v0.15.0, 390x844 @3): la lista de clubes por distancia, el mapa (con teselas de OpenStreetMap simuladas en la captura) y la página de un club con servicios y Cómo llegar. Cuenta demo, clubes de ejemplo.
@@ -71,4 +73,4 @@ React 19, TypeScript, Vite, PWA, WebRTC (PeerJS), MediaRecorder/canvas, Supabase
 - **Post cuadrado: "3 enlaces, 3 papeles: familia, equipo y anotador"**. Ángulo: un partido, tres vistas distintas. Usa `post-enlaces-1080x1080`.
 - **Carrusel (4 láminas): "Encuentra partido, sube de nivel"**. Ángulo: portada, nivel Elo, torneos y llamada a probarla. Usa `carrusel-01` a `carrusel-04`.
 - **Reel corto: "Una app, cualquier pantalla"** (antes/después de PC: el mismo torneo en móvil, tableta y ordenador). Usa `app-movil-tableta-ordenador`.
-- **Post: "Construida con IA por JaviAI"**. Ángulo: proceso y cifras reales (18 versiones en una semana, 579 tests), honesto sobre que aún no hay usuarios.
+- **Post: "Construida con IA por JaviAI"**. Ángulo: proceso y cifras reales (19 versiones en una semana, 610 tests), honesto sobre que aún no hay usuarios.
