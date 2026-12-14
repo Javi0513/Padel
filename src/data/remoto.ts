@@ -699,15 +699,16 @@ export async function quitarInscritoRemoto(torneoId: string, jugadorId: string, 
   ok(await filtro(sb.from('tournament_entries').delete().eq('torneo_id', torneoId).eq('companero_id', jugadorId)))
 }
 
-/** Mueve inscripciones de categoría (organizador, antes de empezar): borra las filas de la categoría origen y las repone en la destino. */
+/** Mueve inscripciones de categoría (organizador, antes de empezar): inscribe en la destino y después borra la origen. */
 export async function moverInscritoRemoto(torneoId: string, jugadores: string[], desde: string, hasta: string) {
   const sb = cliente()
   const lista = jugadores.join(',')
   const filas = ok<InscripcionFila[]>(await sb.from('tournament_entries').select('*').eq('torneo_id', torneoId).eq('categoria', desde)
     .or(`jugador_id.in.(${lista}),companero_id.in.(${lista})`))
   for (const f of filas) {
-    ok(await sb.from('tournament_entries').delete().eq('torneo_id', torneoId).eq('jugador_id', f.jugador_id).eq('categoria', desde))
+    // Primero se inscribe en la destino (si está completa, el servidor lo rechaza y la origen queda intacta); luego se borra la origen.
     await inscribirRemoto(torneoId, f.jugador_id, f.companero_id, hasta)
+    ok(await sb.from('tournament_entries').delete().eq('torneo_id', torneoId).eq('jugador_id', f.jugador_id).eq('categoria', desde))
   }
 }
 
