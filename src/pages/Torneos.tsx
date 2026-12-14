@@ -20,6 +20,8 @@ import { GRUPOS_FORMATO, INFO_FORMATO, NOMBRE_SEXO, esParejasFijas, jueganPorSet
 import { DURACIONES_PARTIDO, MAX_PISTAS_TORNEO, validarHorario } from '../lib/horarios'
 import { JUEGOS_OPCIONES, NOMBRE_REGLAS } from '../lib/reglasPartido'
 import { CLASIFICAN_OPCIONES, CONFIG_ABIERTO_DEFECTO, esFormatoGrupos } from '../lib/torneoAbierto'
+import { EditorCategorias, aBorradorCategoria, errorBorrador, nuevoBorrador, type BorradorForm } from '../components/Categorias'
+import { crearCategorias, jugadoresDeTorneo, validarCategorias, variasCategorias } from '../lib/categorias'
 import type { CategoriaSexo, ConfigAbierto, ConfigSocial, EstadoTorneo, FormatoTorneo, OpcionesTorneo, ReglasPartido, Tournament } from '../data/types'
 
 const SECCIONES: { estado: EstadoTorneo; titulo: string }[] = [
@@ -30,14 +32,15 @@ const SECCIONES: { estado: EstadoTorneo; titulo: string }[] = [
 
 export function TarjetaTorneo({ t }: { t: Tournament }) {
   const sinLeer = useMapaNoLeidos()
+  const multi = variasCategorias(t)
   return (
     <Tarjeta to={`/torneos/${t.id}`}>
       <div className="fila-sep">
         <strong>{t.nombre} <PuntoChat n={sinLeer[`t:${t.id}`] ?? 0} /></strong>
-        <span className="etiqueta">{NOMBRE_FORMATO[t.formato]}</span>
+        <span className="etiqueta">{multi ? `${t.categorias!.length} categorías` : NOMBRE_FORMATO[t.formato]}</span>
       </div>
       <small>{fechaCorta(t.fecha)} · {t.club}</small>
-      <small>{textoNivel(t)} · {esFormatoSocial(t.formato) && t.formato !== 'rey' ? `${t.estado === 'inscripcion' ? t.sueltos.length : (t.participantesSociales?.length ?? 0)} jugadores · ${t.configSocial?.pistas ?? 1} pistas` : `${t.parejas.length} parejas${t.sueltos.length ? ` · ${t.sueltos.length} sueltos` : ''}`}</small>
+      {multi ? <small>{t.categorias!.map((c) => c.nombre).join(' · ')} · {jugadoresDeTorneo(t).length} jugadores</small> : <small>{textoNivel(t)} · {esFormatoSocial(t.formato) && t.formato !== 'rey' ? `${t.estado === 'inscripcion' ? t.sueltos.length : (t.participantesSociales?.length ?? 0)} jugadores · ${t.configSocial?.pistas ?? 1} pistas` : `${t.parejas.length} parejas${t.sueltos.length ? ` · ${t.sueltos.length} sueltos` : ''}`}</small>}
     </Tarjeta>
   )
 }
@@ -93,18 +96,28 @@ function FormularioTorneo({ onCerrar, clubInicial }: { onCerrar: () => void; clu
   const [duracion, setDuracion] = useState(90)
   const [abierto, setAbierto] = useState<ConfigAbierto>(CONFIG_ABIERTO_DEFECTO)
   const [social, setSocial] = useState<ConfigSocial>(configSocialPorDefecto('americano'))
-  const esSocial = esFormatoSocial(formato)
-  const fijas = esParejasFijas(formato)
-  const conGrupos = esFormatoGrupos(formato)
+  const [multi, setMulti] = useState(false)
+  const [claveCat, setClaveCat] = useState(3)
+  const [cats, setCats] = useState<BorradorForm[]>([nuevoBorrador(1, 'Masculino 3ª'), nuevoBorrador(2, 'Femenino 3ª')])
+  const errorCats = multi ? (validarCategorias(cats.map((c) => ({ nombre: c.nombre, plazas: c.plazas === '' ? undefined : Number(c.plazas) }))) ?? cats.map(errorBorrador).find(Boolean) ?? null) : null
+  const esSocial = !multi && esFormatoSocial(formato)
+  const fijas = multi || esParejasFijas(formato)
+  const conGrupos = !multi && esFormatoGrupos(formato)
   const libre = formato === 'abierto' || categoria === 'libre'
   const errorSocial = esSocial ? validarConfig(formato, social) : null
   const horario = pistas !== '' && !esSocial && fijas ? { pistas: Number(pistas), ...(inicio ? { inicio } : {}), duracionMin: duracion } : undefined
   const errorHorario = horario ? validarHorario(horario) : null
-  const valido = nombre.trim().length > 2 && (libre || min <= max) && !!fecha && !errorSocial && !errorHorario
+  const valido = nombre.trim().length > 2 && (libre || min <= max) && !!fecha && !errorSocial && !errorHorario && !errorCats
   const num = (v: string) => (v === '' ? NaN : Number(v))
   return (
     <Hoja titulo="Crear torneo" onCerrar={onCerrar}>
       <label className="campo"><span>Nombre</span><input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Ej. Torneo de primavera" /></label>
+      <label className="fila-sep" style={{ cursor: 'pointer' }} data-tour="torneo-multi">
+        <span><strong>Varias categorías</strong><br /><small>Masculino, Femenino, Mixto, niveles… en un mismo torneo</small></span>
+        <input type="checkbox" checked={multi} onChange={(e) => setMulti(e.target.checked)} style={{ width: 22, minHeight: 22 }} />
+      </label>
+      {multi && <EditorCategorias value={cats} onChange={setCats} siguienteClave={() => { setClaveCat((n) => n + 1); return claveCat }} />}
+      {!multi && <>
       <label className="campo" data-tour="torneo-formato"><span>Formato</span>
         <select value={formato} onChange={(e) => {
           const f = e.target.value as FormatoTorneo
@@ -121,6 +134,7 @@ function FormularioTorneo({ onCerrar, clubInicial }: { onCerrar: () => void; clu
           ))}
         </select></label>
       <small>{INFO_FORMATO[formato].descripcion}</small>
+      </>}
       {esSocial && (
         <>
           <small>
@@ -152,7 +166,7 @@ function FormularioTorneo({ onCerrar, clubInicial }: { onCerrar: () => void; clu
         <label className="campo"><span>Fecha</span><input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
         <SelectorClub valor={club} onChange={setClub} ubicacion={ubicacion} />
       </div>
-      {fijas && (
+      {fijas && !multi && (
         <>
           {formato === 'abierto' ? (
             <small>Sin categorías por nivel: cualquiera se inscribe y un jugador fuerte puede ir con uno más flojo.</small>
@@ -194,7 +208,7 @@ function FormularioTorneo({ onCerrar, clubInicial }: { onCerrar: () => void; clu
             </select></label>
         </>
       )}
-      {jueganPorSets(formato) && (
+      {!multi && jueganPorSets(formato) && (
         <>
           <label className="campo"><span>Formato de partido</span>
             <select value={reglas.formato} onChange={(e) => setReglas({ ...reglas, formato: e.target.value as ReglasPartido['formato'], ...(e.target.value === 'juegos' ? { juegos: reglas.juegos ?? 8 } : {}) })}>
@@ -212,7 +226,7 @@ function FormularioTorneo({ onCerrar, clubInicial }: { onCerrar: () => void; clu
           </label>
         </>
       )}
-      {tieneCuadro(formato) && (
+      {!multi && tieneCuadro(formato) && (
         <label className="fila-sep" style={{ cursor: 'pointer' }}>
           <span><strong>Tercer y cuarto puesto</strong><br /><small>Partido entre los perdedores de las semifinales</small></span>
           <input type="checkbox" checked={tercer} onChange={(e) => setTercer(e.target.checked)} style={{ width: 22, minHeight: 22 }} />
@@ -247,12 +261,14 @@ function FormularioTorneo({ onCerrar, clubInicial }: { onCerrar: () => void; clu
           }
           : undefined
         if (opciones?.reglas && opciones.reglas.juegos === undefined) delete opciones.reglas.juegos
+        const categorias = multi ? crearCategorias(cats.map(aBorradorCategoria)) : undefined
         const t = crearTorneo({
-          nombre: nombre.trim(), formato, fecha: desdeInputs(fecha, '10:00'), club: clubGuardado.club, ...(clubGuardado.clubId ? { clubId: clubGuardado.clubId } : {}),
-          nivelMin: libre ? 1 : min, nivelMax: libre ? 7 : max,
+          ...(categorias ? { categorias, ...(horario ? { horario } : {}) } : {}),
+          nombre: nombre.trim(), formato: categorias ? categorias[0].formato : formato, fecha: desdeInputs(fecha, '10:00'), club: clubGuardado.club, ...(clubGuardado.clubId ? { clubId: clubGuardado.clubId } : {}),
+          nivelMin: libre || multi ? 1 : min, nivelMax: libre || multi ? 7 : max,
           ...(esSocial ? { configSocial: social } : {}),
           ...(conGrupos ? { configAbierto: abierto } : {}),
-          ...(opciones ? { opciones } : {}),
+          ...(opciones && !multi ? { opciones } : {}),
         })
         toast('Torneo creado')
         onCerrar()

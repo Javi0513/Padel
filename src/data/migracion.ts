@@ -6,14 +6,53 @@ import { configAbiertoValida, esFormatoGrupos } from '../lib/torneoAbierto'
 import { crearLigaInvitacion } from './seed'
 import { vincularClubesPorNombre } from './clubesDemo'
 import { modoRemoto } from '../lib/supabase'
-import { VERSION_ESQUEMA, type AppState, type Match, type Tournament } from './types'
+import { estadoAgregado } from '../lib/categorias'
+import { VERSION_ESQUEMA, type AppState, type CategoriaTorneo, type EstadoTorneo, type Match, type Tournament } from './types'
 
 /** v6: los partidos finalizados anteriores a la confirmación quedan «confirmados» (conservan su cambio de nivel). */
 function migrarPartido(m: Match): Match {
   return m.estado === 'finalizado' && !m.confirmacion ? { ...m, confirmacion: 'confirmado' } : m
 }
 
+const ESTADOS_TORNEO: EstadoTorneo[] = ['inscripcion', 'en_curso', 'finalizado']
+
+/** v10: normaliza una categoría (formato conocido, listas presentes, ajustes del formato completos). */
+function migrarCategoria(c: CategoriaTorneo): CategoriaTorneo {
+  const formato = FORMATOS.includes(c.formato) ? c.formato : 'liguilla'
+  const base: CategoriaTorneo = {
+    ...c,
+    nombre: typeof c.nombre === 'string' ? c.nombre : String(c.id),
+    formato,
+    estado: ESTADOS_TORNEO.includes(c.estado) ? c.estado : 'inscripcion',
+    parejas: Array.isArray(c.parejas) ? c.parejas : [],
+    sueltos: Array.isArray(c.sueltos) ? c.sueltos : [],
+    partidos: Array.isArray(c.partidos) ? c.partidos : [],
+  }
+  if (esFormatoGrupos(formato)) return { ...base, configAbierto: configAbiertoValida(c.configAbierto) }
+  if (!esFormatoSocial(formato)) return base
+  return { ...base, configSocial: { ...configSocialPorDefecto(formato), ...c.configSocial }, rondasSociales: Array.isArray(c.rondasSociales) ? c.rondasSociales : [] }
+}
+
 function migrarTorneo(t: Tournament): Tournament {
+  // v10: con categorías se normalizan una a una; sin ellas (todos los torneos anteriores) el torneo no cambia: es una única categoría implícita
+  if (Array.isArray(t.categorias)) {
+    const vistos = new Set<string>()
+    const categorias = t.categorias
+      .filter((c) => typeof c === 'object' && c !== null && typeof c.id === 'string' && c.id !== '' && !vistos.has(c.id) && !!vistos.add(c.id))
+      .map(migrarCategoria)
+    const { categorias: _c, horario: _h, ...resto } = t
+    if (!categorias.length) return migrarTorneo({ ...resto } as Tournament)
+    return {
+      ...resto,
+      ...(t.horario ? { horario: t.horario } : {}),
+      formato: categorias[0].formato,
+      parejas: [],
+      sueltos: [],
+      partidos: [],
+      categorias,
+      estado: estadoAgregado(categorias),
+    }
+  }
   const formato = FORMATOS.includes(t.formato) ? t.formato : 'liguilla'
   if (esFormatoGrupos(formato)) return { ...t, formato, configAbierto: configAbiertoValida(t.configAbierto) }
   if (!esFormatoSocial(formato)) return { ...t, formato }
@@ -45,6 +84,8 @@ function migrarTorneo(t: Tournament): Tournament {
  *     y los logros desbloqueados viven en su propio almacén (data/social.ts y data/logrosEstado.ts).
  * v9: catálogo de clubes: partidos, abiertos y torneos pueden llevar `clubId` (el texto `club` se conserva). Es opcional; solo en el modo demo
  *     (sin servidor) se vinculan por nombre los existentes a los clubes de ejemplo. Con servidor el vínculo lo hace el propio servidor.
+ * v10: torneos con categorías (`categorias`, `horario` compartido): los torneos anteriores no cambian (son una única categoría implícita); si hay
+ *     categorías se normalizan una a una y el estado del torneo pasa a ser el agregado de las suyas. Todo es opcional.
  * Devuelve null si el contenido no es un estado reconocible.
  */
 export function migrarEstado(raw: unknown, ahora = Date.now()): AppState | null {

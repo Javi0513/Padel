@@ -13,6 +13,17 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    version: '0.18.0',
+    fecha: '2026-12-14',
+    titulo: 'Categorías en un mismo torneo',
+    puntos: [
+      'Un solo torneo con varias categorías: Masculino, Femenino, Mixto y niveles (2ª, 3ª, A, B…), cada una con su formato, plazas, cuadro y campeón.',
+      'Al inscribirte eliges una o varias categorías y respetas sus plazas; el organizador puede mover una pareja de categoría antes de empezar.',
+      'El calendario reparte los partidos de todas las categorías por las mismas pistas sin solaparse, con filtro por categoría y su chip en cada partido.',
+      'Los torneos de siempre se ven y funcionan igual. El límite de jugadores de tu plan cuenta el total del torneo, no cada categoría.',
+    ],
+  },
+  {
     version: '0.17.0',
     fecha: '2026-12-12',
     titulo: 'Planes Gratis y Pro',

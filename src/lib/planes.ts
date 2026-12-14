@@ -26,7 +26,7 @@ export interface LimitesPlan {
   jugadasPorPartido: number | null
   /** Torneos activos organizados a la vez (null = sin límite). */
   torneosActivos: number | null
-  /** Jugadores por torneo (una pareja cuenta 2). */
+  /** Jugadores por torneo (una pareja cuenta 2). Con categorías cuenta el TOTAL de jugadores distintos del torneo, no cada categoría. */
   jugadoresPorTorneo: number
   /** Peñas creadas (null = sin límite). */
   penasCreadas: number | null

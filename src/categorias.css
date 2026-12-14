@@ -1,0 +1,20 @@
+/* Categorías de un torneo (v0.18) */
+.cat-selector { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px; }
+.cat-selector button {
+  flex: none; min-height: 44px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
+  color: var(--text-2); font-weight: 700; font-size: 13.5px; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; line-height: 1.15; text-align: left;
+}
+.cat-selector button small { font-size: 11px; font-weight: 600; opacity: 0.85; }
+.cat-selector button[aria-selected='true'] { background: var(--neon); color: var(--on-neon); border-color: var(--neon); box-shadow: 0 0 12px var(--neon-glow); }
+.etiqueta.cat { background: transparent; border-color: var(--accent); color: var(--accent-text); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.cat-editor { border: 1px solid var(--border); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: var(--surface); }
+.cat-editor-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cat-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cat-chips .chip { min-height: 40px; padding: 6px 12px; }
+.cat-ocupacion { font-size: 12.5px; color: var(--text-2); }
+.cat-mover { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.cat-mover select { flex: 1; min-width: 140px; min-height: 40px; }
+.cat-marca { display: inline-flex; align-items: center; margin-left: 6px; }
+.cat-check { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.cat-check input { flex: none; }
+.cat-check > span { flex: 1; }

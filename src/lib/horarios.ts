@@ -1,6 +1,7 @@
 import type { HorarioTorneo, PartidoTorneo, Tournament } from '../data/types'
+import { tieneCategorias, vistaCategoria } from './categorias'
 
-export interface Programacion { pista: number; hora?: string }
+export interface Programacion { pista: number; hora?: string; /** Turno (0 = primero): dos partidos con la misma pista y turno se solaparían */ turno?: number }
 
 export const MAX_PISTAS_TORNEO = 16
 export const DURACIONES_PARTIDO = [60, 75, 90, 120]
@@ -31,9 +32,57 @@ export function programarPartidos(t: Pick<Tournament, 'partidos' | 'cuadroFinal'
   const todos = [...orden(t.partidos), ...orden(t.cuadroFinal ?? []), ...orden(t.consolacion ?? [])]
   todos.forEach((p, k) => {
     const turno = Math.floor(k / h.pistas)
-    res.set(p.id, { pista: (k % h.pistas) + 1, ...(h.inicio ? { hora: sumarMinutos(h.inicio, turno * h.duracionMin) } : {}) })
+    res.set(p.id, { pista: (k % h.pistas) + 1, turno, ...(h.inicio ? { hora: sumarMinutos(h.inicio, turno * h.duracionMin) } : {}) })
   })
   return res
 }
 
 export const textoProgramacion = (p?: Programacion) => (p ? `Pista ${p.pista}${p.hora ? ` · ${p.hora}` : ''}` : undefined)
+
+/** Clave de un partido de una ronda social en la programación (`<id de categoría>:<ronda>:<pista original>`). */
+export const claveSocial = (idVista: string, ronda: number, pista: number) => `${idVista}:${ronda}:${pista}`
+
+/**
+ * Programación de TODO el torneo: los partidos de todas las categorías comparten las pistas del torneo (`t.horario`) y nunca se solapan
+ * (cada partido ocupa un hueco distinto pista+turno). Se ordena por fase (liguilla, cuadro, consolación), ronda y categoría, de modo que las
+ * categorías avanzan a la par. Las rondas de los formatos sociales también ocupan huecos (clave `claveSocial`).
+ * Sin categorías es exactamente `programarPartidos`.
+ */
+export function programarTorneo(t: Tournament): Map<string, Programacion> {
+  if (!tieneCategorias(t)) return programarPartidos(t, t.opciones?.horario)
+  const res = new Map<string, Programacion>()
+  const h = t.horario
+  if (!h || validarHorario(h)) return res
+  interface Item { id: string; fase: number; ronda: number; cat: number; grupo: number; tercer: number; pos: number }
+  const items: Item[] = []
+  ;(t.categorias ?? []).forEach((c, cat) => {
+    const v = vistaCategoria(t, c.id)
+    const add = (ps: PartidoTorneo[], fase: number) =>
+      ps.filter((p) => !p.bye).forEach((p) => items.push({ id: p.id, fase, ronda: p.ronda, cat, grupo: p.grupo ?? 0, tercer: Number(!!p.tercer), pos: p.posicion }))
+    add(c.partidos, 0)
+    add(c.cuadroFinal ?? [], 1)
+    add(c.consolacion ?? [], 2)
+    for (const r of c.rondasSociales ?? []) {
+      r.partidos.forEach((p, i) => items.push({ id: claveSocial(v.id, r.numero, p.pista), fase: 0, ronda: r.numero - 1, cat, grupo: 0, tercer: 0, pos: i }))
+    }
+  })
+  items.sort((a, b) => a.fase - b.fase || a.ronda - b.ronda || a.cat - b.cat || a.tercer - b.tercer || a.grupo - b.grupo || a.pos - b.pos)
+  items.forEach((it, k) => {
+    const turno = Math.floor(k / h.pistas)
+    res.set(it.id, { pista: (k % h.pistas) + 1, turno, ...(h.inicio ? { hora: sumarMinutos(h.inicio, turno * h.duracionMin) } : {}) })
+  })
+  return res
+}
+
+/** Pares de partidos que comparten pista y turno (debe ser siempre vacío). */
+export function solapes(prog: Map<string, Programacion>): [string, string][] {
+  const vistos = new Map<string, string>()
+  const res: [string, string][] = []
+  for (const [id, p] of prog) {
+    const k = `${p.pista}@${p.turno ?? p.hora ?? ''}`
+    const otro = vistos.get(k)
+    if (otro) res.push([otro, id])
+    else vistos.set(k, id)
+  }
+  return res
+}

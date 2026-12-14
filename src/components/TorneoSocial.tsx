@@ -4,6 +4,7 @@ import { Tarjeta } from './Tarjeta'
 import { useToast } from './Toast'
 import { registrarResultadoSocial, siguienteRondaSocial, terminarSocial } from '../data/acciones'
 import type { PartidoSocial, RondaSocial, Tournament } from '../data/types'
+import { claveSocial, textoProgramacion, type Programacion } from '../lib/horarios'
 import { clasificacionSocial, esFormatoSocial, podio, rondaCompleta } from '../lib/formatosSociales'
 
 interface Props {
@@ -12,12 +13,14 @@ interface Props {
   nombre: (id: string) => string
   /** Con servidor, solo el organizador anota resultados y avanza rondas (por defecto, sí) */
   puedeGestionar?: boolean
+  /** Torneos con categorías: pista y hora de cada partido en las pistas compartidas */
+  programa?: Map<string, Programacion>
 }
 
 const nombres = (ids: string[], nombre: (id: string) => string) => ids.map(nombre).join(' / ')
 
 /** Vista de un torneo social en curso o terminado: ronda actual por pista, clasificación en vivo y podio. */
-export function TorneoSocial({ t, nombre, puedeGestionar = true }: Props) {
+export function TorneoSocial({ t, nombre, puedeGestionar = true, programa }: Props) {
   const toast = useToast()
   const [editando, setEditando] = useState<{ ronda: number; partido: PartidoSocial } | null>(null)
   const [confirmarFin, setConfirmarFin] = useState(false)
@@ -31,6 +34,8 @@ export function TorneoSocial({ t, nombre, puedeGestionar = true }: Props) {
   const completa = !!actual && rondaCompleta(actual)
   const ultimaRonda = rondas.length >= config.rondas
   const etiquetaPuntos = t.formato === 'rey' ? 'Pts' : 'Pts'
+  // En un torneo con categorías las rondas comparten las pistas del torneo: se muestra su pista y hora asignadas
+  const lugar = (ronda: number, pista: number) => textoProgramacion(programa?.get(claveSocial(t.id, ronda, pista))) ?? `Pista ${pista}`
 
   return (
     <>
@@ -44,8 +49,8 @@ export function TorneoSocial({ t, nombre, puedeGestionar = true }: Props) {
           <div className="lista">
             {actual.partidos.map((p) => (
               <button key={p.pista} className="pista-partido" disabled={finalizado || !puedeGestionar} onClick={() => setEditando({ ronda: actual.numero, partido: p })}
-                aria-label={`Pista ${p.pista}: ${nombres(p.a, nombre)} contra ${nombres(p.b, nombre)}`}>
-                <span className="pista-num">Pista {p.pista}</span>
+                aria-label={`${lugar(actual.numero, p.pista)}: ${nombres(p.a, nombre)} contra ${nombres(p.b, nombre)}`}>
+                <span className="pista-num">{lugar(actual.numero, p.pista)}</span>
                 <span className={`pista-lado${p.pa !== null && p.pb !== null && p.pa > p.pb ? ' gana' : ''}`}><span>{nombres(p.a, nombre)}</span><em>{p.pa ?? '–'}</em></span>
                 <span className={`pista-lado${p.pa !== null && p.pb !== null && p.pb > p.pa ? ' gana' : ''}`}><span>{nombres(p.b, nombre)}</span><em>{p.pb ?? '–'}</em></span>
               </button>
@@ -89,7 +94,7 @@ export function TorneoSocial({ t, nombre, puedeGestionar = true }: Props) {
               <summary>Ronda {r.numero}</summary>
               <div className="lista">
                 {r.partidos.map((p) => (
-                  <div className="fila" key={p.pista}><div className="fila-main"><span className="fila-texto"><strong>Pista {p.pista}: {nombres(p.a, nombre)}</strong><small>{p.pa ?? '–'} – {p.pb ?? '–'} · {nombres(p.b, nombre)}</small></span></div></div>
+                  <div className="fila" key={p.pista}><div className="fila-main"><span className="fila-texto"><strong>{lugar(r.numero, p.pista)}: {nombres(p.a, nombre)}</strong><small>{p.pa ?? '–'} – {p.pb ?? '–'} · {nombres(p.b, nombre)}</small></span></div></div>
                 ))}
               </div>
               {r.descansan.length > 0 && <small>Descansan: {nombres(r.descansan, nombre)}</small>}
