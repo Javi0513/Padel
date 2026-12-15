@@ -73,6 +73,7 @@ class Reel:
             if s['tipo'] == 'escena':
                 s['info'] = json.load(open(os.path.join(a.escenas, s['fuente'], 'info.json')))
                 s['toques'] = [t for t in ({'t': t['t'] - s['desde'], 'x': t['x'], 'y': t['y']} for t in s['info']['toques']) if -0.5 < t['t'] < s['len'] * self.B + 0.2]
+            if s.get('sin_pulso'): s['toques'] = []   # sin punch-in en los toques (p. ej. el marcador de arriba no debe salir de plano)
             elif s['tipo'] == 'imagen':
                 s['toques'] = s.get('toques', [])
             if s.get('texto'):

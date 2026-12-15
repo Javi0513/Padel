@@ -13,7 +13,7 @@ import numpy as np
 from scipy import signal
 
 SR = 44100
-rng = np.random.default_rng(20261210)
+rng = np.random.default_rng(20261216)
 
 
 def midi(n): return 440.0 * 2 ** ((n - 69) / 12)
@@ -160,7 +160,7 @@ ACORDES = [  # (nota raíz del bajo, tríada del lead)
     (31, [67, 71, 74]),  # G
 ]
 TRESILLO = [0, 3, 6, 8, 11, 14]       # pasos de semicorchea
-LEAD_IDX = [2, 2, 1, 2, 3, 1]          # E5 E5 C5 E5 A5 C5 (en Am)
+LEAD_IDX = [2, 3, 1, 2, 3, 2]          # E5 E5 C5 E5 A5 C5 (en Am)
 BAJO_PASOS = [(0, 0), (3, 0), (6, 12), (8, 0), (11, 0), (14, 12)]
 
 
@@ -179,7 +179,7 @@ def componer(g):
     def seccion(b):
         if b < 4: return 'intro'
         if b < 8: return 'groove'
-        if b < 16: return 'lead1'
+        if b < drop - 4: return 'lead1'
         if b < drop: return 'build'
         if b < r0: return 'drop'
         if b < r1: return 'riser'
@@ -215,7 +215,6 @@ def componer(g):
                 tono.add(bajo(nota_bajo + octv, 0.2), tb(b) + paso * S, 0.95 if sec in ('drop', 'final') else 0.7)
             if sec != 'groove':
                 vol = {'lead1': 0.4, 'build': 0.55, 'drop': 0.8, 'riser': 0.6, 'final': 0.75}[sec]
-                if sec == 'build' and b >= drop - 4: vol = 0.3   # el último compás antes del drop, más flojo
                 for k, paso in enumerate(TRESILLO):
                     idx = LEAD_IDX[k]
                     nota = triada[idx] if idx < 3 else triada[0] + 12
@@ -229,12 +228,12 @@ def componer(g):
     perc.add(pala(), 0.0, 1.0); perc.add(boom(0.6), 0.0, 0.7); kicks.append(0.0)
     tono.add(riser(tb(4)), 0.0, 0.5)                                       # riser del gancho (compás 1)
     perc.add(crash(1.8), tb(4), 0.7); perc.add(boom(), tb(4), 0.8)
-    tono.add(riser(tb(drop - 16 + 8)), tb(16), 0.55)                       # build hacia el drop
+    tono.add(riser(tb(8)), tb(drop - 8), 0.55)                       # build hacia el drop
     perc.add(crash(2.4), tb(drop), 1.0); perc.add(boom(1.1), tb(drop), 1.0); kicks.append(tb(drop))
-    perc.add(crash(1.8), tb(40), 0.6)
+    for cb in g.get('crash_extra', []): perc.add(crash(1.8), tb(cb), 0.6)
     tono.add(riser(tb(r1 - r0)), tb(r0), 0.6)                              # riser del cierre
     perc.add(crash(2.4), tb(r1), 0.95); perc.add(boom(1.0), tb(r1), 0.95); kicks.append(tb(r1))
-    perc.add(crash(2.0), tb(r1 + 3), 0.8); perc.add(boom(0.9), tb(r1 + 3), 0.8)   # CTA final (compás 17)
+    perc.add(crash(2.0), tb(g.get('cta_beat', r1 + 3)), 0.8); perc.add(boom(0.9), tb(g.get('cta_beat', r1 + 3)), 0.8)   # CTA final (compás 17)
     return perc, tono, kicks, total
 
 
@@ -289,7 +288,7 @@ def main():
     musica = perc.buf + tono.buf * sidechain(tono.n, kicks)[:, None]
     # contraste de dinámica: intro y groove más suaves, build intermedio, drop a tope
     B = 60 / g['bpm']; curva = np.ones(musica.shape[0])
-    for b0, b1, v in ((4, 16, 0.72), (16, g['drop_beat'], 0.85), (g['riser_final'][1], g['beats'], 0.92)):
+    for b0, b1, v in ((4, g['drop_beat'] - 4, 0.72), (g['drop_beat'] - 4, g['drop_beat'], 0.85), (g['riser_final'][1], g['beats'], 0.92)):
         curva[int(b0 * B * SR):int(b1 * B * SR)] = v
     curva = np.convolve(curva, np.ones(900) / 900, mode='same')
     musica = musica * curva[:, None]

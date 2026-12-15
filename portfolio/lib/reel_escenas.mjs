@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync, rmSync, readdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
-import { lanzar, servirReal, entrarDemo, REAL, SALTAR_INICIO, saltarNovedades, textoProduccion } from './comun.mjs'
+import { chromium, ARGS_NAVEGADOR, servirReal, entrarDemo, sinAvisos, REAL, SALTAR_INICIO, saltarNovedades, CAMARA_SIMULADA } from './comun.mjs'
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms))
 const VP = { width: 390, height: 844 }
@@ -42,14 +42,35 @@ class Grabador {
 
 export async function grabarEscenas(base, dirSalida, solo = []) {
   mkdirSync(dirSalida, { recursive: true })
-  const browser = await lanzar()
+  // --lang=es-ES: los campos de fecha salen «dd/mm/aaaa»
+  const browser = await chromium.launch({ args: [...ARGS_NAVEGADOR, '--lang=es-ES'], env: { ...process.env, LANG: 'es_ES.UTF-8', LANGUAGE: 'es_ES:es', LC_ALL: 'es_ES.UTF-8' } })
   const quiere = (n) => !solo.length || solo.includes(n)
   const duraciones = {}
-  const abrir = async (extra = {}) => {
-    const ctx = await browser.newContext({ viewport: VP, deviceScaleFactor: 2, colorScheme: 'dark', serviceWorkers: 'block', hasTouch: true, ...extra })
-    await ctx.addInitScript(SALTAR_INICIO); await ctx.addInitScript(saltarNovedades())
+  // Contexto con la app local servida bajo la URL de producción; sinAvisos oculta avisos emergentes y celebraciones de logros.
+  const contexto = async (extra = {}, { camara = false, mapa = false } = {}) => {
+    const ctx = await browser.newContext({ viewport: VP, deviceScaleFactor: 2, colorScheme: 'dark', serviceWorkers: 'block', hasTouch: true, locale: 'es-ES', timezoneId: 'Europe/Madrid', ...extra })
+    await ctx.addInitScript(SALTAR_INICIO); await ctx.addInitScript(saltarNovedades()); await sinAvisos(ctx)
     await servirReal(ctx, base) // la app se ve bajo la URL de producción
-    const p = await ctx.newPage(); await entrarDemo(p, REAL)
+    if (camara) await ctx.addInitScript(CAMARA_SIMULADA)
+    if (mapa) {
+      // Teselas de OpenStreetMap: se sirve una tesela oscura generada con canvas (sin red, sin mapa gris)
+      const q = await ctx.newPage()
+      const b64 = await q.evaluate(() => {
+        const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d')
+        g.fillStyle = '#0d110d'; g.fillRect(0, 0, 256, 256)
+        g.strokeStyle = '#1e261e'; g.lineWidth = 3; for (const v of [40, 128, 210]) { g.beginPath(); g.moveTo(0, v); g.lineTo(256, v + (v % 3) * 6); g.stroke(); g.beginPath(); g.moveTo(v + 14, 0); g.lineTo(v - 10, 256); g.stroke() }
+        g.strokeStyle = '#161d16'; g.lineWidth = 1.5; for (const v of [20, 84, 170, 235]) { g.beginPath(); g.moveTo(0, v); g.lineTo(256, v); g.stroke(); g.beginPath(); g.moveTo(v, 0); g.lineTo(v, 256); g.stroke() }
+        return c.toDataURL('image/png').split(',')[1]
+      })
+      await q.close()
+      const tesela = Buffer.from(b64, 'base64')
+      await ctx.route('**/tile.openstreetmap.org/**', (r) => r.fulfill({ status: 200, contentType: 'image/png', body: tesela }))
+    }
+    return ctx
+  }
+  const abrir = async (extra = {}, opc = {}) => {
+    const ctx = await contexto(extra, opc)
+    const p = await ctx.newPage(); p.setDefaultTimeout(12000); await entrarDemo(p, REAL)
     await p.evaluate(INYECTADO)
     return { ctx, p }
   }
@@ -62,38 +83,130 @@ export async function grabarEscenas(base, dirSalida, solo = []) {
   }
   const guardarInfo = (dir, g, n) => { const t0 = g.frames[0].t; writeFileSync(join(dir, 'info.json'), JSON.stringify({ fotogramas: n, toques: marcas.map((m) => ({ t: +(m.ts - t0).toFixed(2), x: Math.round(m.x), y: Math.round(m.y) })) })); marcas = [] }
   const desplazar = async (p, y, ms = 1200) => { await p.evaluate((yy) => window.scrollTo({ top: yy, behavior: 'smooth' }), y); await esperar(ms) }
-  const escena = async (nombre, preparar, accion) => {
-    if (!quiere(nombre)) return
+  const hasta = async (p, loc, margen = 90, ms = 1300) => { await loc.evaluate((e, m) => window.scrollTo({ top: e.getBoundingClientRect().top + window.scrollY - m, behavior: 'smooth' }), margen); await esperar(ms) }
+  const dirsEscena = (nombre) => {
     const dir = join(dirSalida, nombre); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true })
     const tmp = join(dirSalida, '_' + nombre); rmSync(tmp, { recursive: true, force: true }); mkdirSync(tmp, { recursive: true })
-    const { ctx, p } = await abrir(); await preparar(p)
-    const g = new Grabador(tmp); await g.iniciar(p); const t0 = Date.now()
-    await accion(p); await g.parar()
+    return { dir, tmp }
+  }
+  const cerrarEscena = async (nombre, g, dir, tmp, ctxs) => {
     const n = g.volcar(dir); duraciones[nombre] = n / 30; guardarInfo(dir, g, n)
-    rmSync(tmp, { recursive: true, force: true }); await ctx.close()
+    rmSync(tmp, { recursive: true, force: true }); for (const c of ctxs) await c.close()
     console.log('escena', nombre, n, 'fotogramas')
+  }
+  const escena = async (nombre, preparar, accion, opc = {}) => {
+    if (!quiere(nombre)) return
+    const { dir, tmp } = dirsEscena(nombre)
+    const { ctx, p } = await abrir(opc.extra ?? {}, opc); await preparar(p)
+    const g = new Grabador(tmp); await g.iniciar(p)
+    await accion(p); await g.parar()
+    await cerrarEscena(nombre, g, dir, tmp, [ctx])
   }
   const pestana = (p, n) => p.getByRole('tab', { name: n })
 
-  await escena('home', (p) => ir(p, '/'), async (p) => { await esperar(500); await desplazar(p, 520, 1700); await desplazar(p, 0, 1200) })
-  await escena('chat', (p) => ir(p, '/chat/p/o6', 1100), async (p) => {
-    await esperar(900); await toque(p, p.getByRole('button', { name: '¡Allí estoy!' })); await esperar(1600)
+  // ---- Directo con marcador de TV: un contexto programa el partido y saca los enlaces; el anotador emite con la cámara simulada
+  if (quiere('directo')) {
+    const { dir, tmp } = dirsEscena('directo')
+    const { ctx: ctxO, p: org } = await abrir()
+    await ir(org, '/directo/programar', 800)
+    for (const i of [1, 2, 3]) await org.getByLabel(['Pareja A · jugador 1', 'Pareja A · jugador 2', 'Pareja B · jugador 1', 'Pareja B · jugador 2'][i]).selectOption({ index: i })
+    await org.getByLabel('Pista (opcional)').fill('Pista 4')
+    await org.getByRole('button', { name: 'Guardar y crear enlaces' }).click()
+    await org.locator('input.enlace-directo').first().waitFor()
+    const enlaces = await org.locator('input.enlace-directo').evaluateAll((els) => els.map((e) => e.value))
+    const ctxA = await contexto({ permissions: ['camera', 'microphone'] }, { camara: true })
+    const anot = await ctxA.newPage(); anot.setDefaultTimeout(20000)
+    await anot.goto(enlaces[2]); await anot.getByRole('button', { name: 'Iniciar emisión' }).waitFor()
+    await anot.evaluate(INYECTADO)
+    await anot.evaluate(() => document.querySelectorAll('nav').forEach((n) => (n.style.display = 'none')))
+    await anot.getByRole('button', { name: 'Iniciar emisión' }).click()
+    await anot.getByText('EMITIENDO').waitFor({ timeout: 25000 })
+    await anot.addStyleTag({ content: '.emision-video{width:100%!important;height:590px!important;max-height:none!important;aspect-ratio:auto!important;border-radius:0!important}.emision-video video{width:100%!important;height:100%!important;object-fit:cover!important}' })
+    await esperar(1500)
+    const g = new Grabador(tmp); await g.iniciar(anot)
+    await esperar(1200)
+    for (const l of ['a', 'a', 'b', 'a', 'a', 'b', 'a', 'a']) { await toque(anot, anot.locator('.btn-flot.' + l), 250); await esperar(420) }
+    await esperar(900); await g.parar()
+    await cerrarEscena('directo', g, dir, tmp, [ctxA, ctxO])
+  }
+
+  await escena('pend', (p) => ir(p, '/', 1200), async (p) => {
+    await esperar(1500)
+    await toque(p, p.locator('[data-partido=mp1]').getByRole('button', { name: /Confirmar/ })); await esperar(1900)
   })
   await escena('jugar', (p) => ir(p, '/jugar'), async (p) => {
     await esperar(800); await toque(p, p.getByText('Partidos abiertos', { exact: true }).first()); await esperar(1400)
     await desplazar(p, 260, 1300); await esperar(600)
   })
-  await escena('pend', (p) => { return ir(p, '/', 1200) }, async (p) => {
-    await esperar(1500)
-    await toque(p, p.locator('[data-partido=mp1]').getByRole('button', { name: /Confirmar/ })); await esperar(1900)
+
+  // ---- Torneo con 3 categorías (plan Gratis limita torneos: se activa «Simular Pro» en /planes, como el dossier)
+  const torneoCategorias = async (p) => {
+    await ir(p, '/planes', 600)
+    await p.getByRole('switch', { name: 'Simular Pro' }).check({ force: true }); await p.waitForTimeout(300)
+    await ir(p, '/torneos', 700)
+    await p.getByRole('button', { name: '+ Crear' }).click()
+    await p.getByPlaceholder('Ej. Torneo de primavera').fill('Open de Invierno')
+    await p.getByText('Varias categorías', { exact: true }).click(); await p.waitForTimeout(300)
+    await p.getByRole('button', { name: '+ Añadir categoría' }).click(); await p.waitForTimeout(200)
+    await p.getByRole('group', { name: 'Categoría 3' }).getByPlaceholder('Ej. Masculino 3ª').fill('Mixto A')
+    await p.getByLabel(/^Pistas \(opcional/).fill('2')
+    await p.getByLabel('Hora de inicio (opcional)').fill('10:00')
+    await p.getByRole('button', { name: 'Crear torneo' }).click(); await p.waitForTimeout(900)
+    const comienzo = { 'Masculino 3ª': 0, 'Femenino 3ª': 3, 'Mixto A': 1 }
+    for (const cat of Object.keys(comienzo)) {
+      await p.getByRole('tab', { name: new RegExp('^' + cat) }).click(); await p.waitForTimeout(250)
+      for (let i = 0; i < 6; i++) {
+        await p.getByRole('button', { name: 'Añadir jugador' }).click()
+        const sel = p.getByRole('dialog').locator('select')
+        const ids = await sel.locator('option').evaluateAll((o) => o.map((x) => x.value))
+        await sel.selectOption(ids[(comienzo[cat] + i) % ids.length]); await p.waitForTimeout(100)
+        await p.getByRole('button', { name: 'Añadir', exact: true }).click(); await p.waitForTimeout(200)
+      }
+    }
+    await p.getByRole('tab', { name: /^Masculino 3ª/ }).click(); await p.waitForTimeout(300)
+    await p.evaluate(INYECTADO)
+  }
+  await escena('categorias', torneoCategorias, async (p) => {
+    await p.getByRole('tablist', { name: 'Categorías del torneo' }).evaluate((e) => { e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -90) }); await esperar(1000)
+    await toque(p, p.getByRole('tab', { name: /^Femenino 3ª/ })); await esperar(900)
+    await toque(p, p.getByRole('tab', { name: /^Mixto A/ })); await esperar(1500)
   })
-  await escena('torneo', (p) => ir(p, '/torneos/t4', 1100), async (p) => {
-    await esperar(500); await toque(p, pestana(p, 'Cuadro final')); await esperar(900)
-    await p.getByRole('button', { name: /Ajustar/ }).evaluate((e) => window.scrollTo({ top: e.getBoundingClientRect().top + window.scrollY - 150, behavior: 'smooth' })); await esperar(900)
-    for (let i = 0; i < 3; i++) { await toque(p, p.locator('button:text-is("+")'), 250); await esperar(150) }
-    await esperar(500)
-    await p.locator('.cs').first().evaluate((e) => { let a = e; while (a && a.scrollWidth <= a.clientWidth + 2) a = a.parentElement; if (a) a.scrollTo({ left: a.scrollWidth, behavior: 'smooth' }) }); await esperar(1800)
+  await escena('calendario', async (p) => {
+    await torneoCategorias(p)
+    await p.getByRole('button', { name: 'Cerrar inscripción e iniciar todas las categorías' }).click(); await p.waitForTimeout(900)
+    await p.getByRole('tab', { name: 'Calendario' }).click(); await p.waitForTimeout(600)
+    await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300); await p.evaluate(INYECTADO)
+  }, async (p) => {
+    await esperar(900); await desplazar(p, 330, 1700); await desplazar(p, 700, 1700); await esperar(500)
   })
+  // ---- Formatos de torneo: selector desplegado
+  await escena('formatos', (p) => ir(p, '/torneos', 800), async (p) => {
+    await esperar(500); await toque(p, p.getByRole('button', { name: '+ Crear' })); await esperar(600)
+    await p.getByLabel('Nombre').fill('Abierto de diciembre'); await esperar(500)
+    const sel = p.locator('label.campo:has(> span:text-is("Formato")) select')
+    await sel.scrollIntoViewIfNeeded(); await sel.evaluate((e) => { e.size = 10 }); await esperar(1800)
+  })
+  // ---- Planes: tarjeta Pro (precio) y Club Pro (directo para muchos espectadores)
+  await escena('planes', (p) => ir(p, '/planes', 900), async (p) => {
+    await esperar(700); await hasta(p, p.locator('section[aria-label="Plan Pro"]'), 110, 1700); await esperar(600)
+  })
+  await escena('clubpro', (p) => ir(p, '/planes', 900), async (p) => {
+    await esperar(500); await hasta(p, p.locator('section[aria-label="Plan Club Pro"]'), 110, 2000); await esperar(900)
+  })
+  // ---- Clubes: mapa y ranking
+  const geo = { geolocation: { latitude: 40.46, longitude: -3.68 }, permissions: ['geolocation'] }
+  await escena('clubmapa', async (p) => {
+    await ir(p, '/clubes', 1500); await pestana(p, 'Mapa').click(); await p.waitForTimeout(3000) // las teselas ya están cargadas al grabar
+    await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300)
+  }, async (p) => {
+    await esperar(500); await desplazar(p, 330, 1200); await esperar(300)
+    await esperar(1800)
+  }, { extra: geo, mapa: true })
+  await escena('clubranking', async (p) => {
+    await ir(p, '/clubes/club-1', 1000)
+    await p.evaluate(() => { const e = [...document.querySelectorAll('h2,h3')].find((x) => /Ranking del club/i.test(x.textContent)); window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 100) }); await p.waitForTimeout(500)
+  }, async (p) => { await esperar(1200); await desplazar(p, await p.evaluate(() => window.scrollY + 160), 1400); await esperar(700) }, { extra: geo, mapa: true })
+
   await escena('amigos', (p) => ir(p, '/amigos'), async (p) => { await esperar(900); await desplazar(p, 200, 1100); await esperar(800) })
   await escena('pena', (p) => ir(p, '/penas'), async (p) => {
     await esperar(500); await toque(p, p.locator('a.fila', { hasText: 'Los del jueves' })); await p.waitForTimeout(900)
@@ -106,19 +219,16 @@ export async function grabarEscenas(base, dirSalida, solo = []) {
     await p.locator('#chat-texto').fill('Mañana a las 21:00 en pista 3'); await esperar(500)
     await toque(p, p.getByRole('button', { name: 'Enviar mensaje' })); await esperar(2400)
   })
-  if (quiere('avisos')) {
-    const dir = join(dirSalida, 'avisos'); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true })
-    const tmp = join(dirSalida, '_avisos'); rmSync(tmp, { recursive: true, force: true }); mkdirSync(tmp, { recursive: true })
-    const { ctx, p } = await abrir({ permissions: ['notifications'] })
-    await ir(p, '/', 1200); await textoProduccion(p)
-    const inv = p.getByRole('button', { name: 'Activar avisos' }); await inv.evaluate((e) => { e.scrollIntoView({ block: 'center' }) }); await esperar(500)
-    const g = new Grabador(tmp); await g.iniciar(p)
-    await esperar(1100); await toque(p, inv); await esperar(900); await textoProduccion(p); await esperar(1300)
-    await g.parar(); { const n = g.volcar(dir); duraciones.avisos = n / 30; guardarInfo(dir, g, n) } rmSync(tmp, { recursive: true, force: true }); await ctx.close(); console.log('escena avisos')
-  }
+  await escena('retos', (p) => ir(p, '/jugador/p11', 900), async (p) => {
+    await esperar(700); await toque(p, p.getByRole('button', { name: /^Retar a/ }).first()); await esperar(900)
+    await p.getByLabel('A convenir').first().uncheck(); await p.fill('#reto-fecha', '2026-12-18T19:00'); await esperar(500)
+    await p.locator('#reto-mensaje').pressSequentially('¿Os atrevéis a una revancha?', { delay: 55 }); await esperar(1500)
+  })
+  await escena('logros', (p) => ir(p, '/logros', 1000), async (p) => {
+    await esperar(1000); await desplazar(p, 420, 1500); await esperar(600)
+  })
   if (quiere('historia')) {
-    const dir = join(dirSalida, 'historia'); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true })
-    const tmp = join(dirSalida, '_historia'); rmSync(tmp, { recursive: true, force: true }); mkdirSync(tmp, { recursive: true })
+    const { dir, tmp } = dirsEscena('historia')
     const { ctx, p } = await abrir()
     const id = await p.evaluate(() => {
       const s = JSON.parse(localStorage.getItem('padel-v1'))
@@ -129,7 +239,7 @@ export async function grabarEscenas(base, dirSalida, solo = []) {
     const btn = p.getByRole('button', { name: 'Compartir historia' }); await btn.scrollIntoViewIfNeeded(); await esperar(300)
     const g = new Grabador(tmp); await g.iniciar(p)
     await esperar(1000); await toque(p, btn); await p.waitForSelector('.imagen-historia'); await esperar(2000)
-    await g.parar(); { const n = g.volcar(dir); duraciones.historia = n / 30; guardarInfo(dir, g, n) } rmSync(tmp, { recursive: true, force: true }); await ctx.close(); console.log('escena historia')
+    await g.parar(); await cerrarEscena('historia', g, dir, tmp, [ctx])
   }
   await browser.close()
   return duraciones

@@ -1,6 +1,7 @@
-// Reel de presentación de Palazo (Instagram/TikTok, estilo UGC): 1080x1920, 30 fps, ~32 s, H.264 + AAC.
+// Reel de presentación de Palazo (Instagram/TikTok, estilo UGC): 1080x1920, 30 fps, ~36 s, H.264 + AAC.
 // Uso: node portfolio/reel.mjs [--app=RUTA_APP] [--demo=DIR_BUILD_DEMO] [--tmp=DIR] [--paso=escenas,textos,musica,video]
-//   Compila la app en modo demo (npx vite build --mode demo) salvo que se pase --demo, la sirve con vite preview (puerto libre), graba las escenas
+//   Compila la app en modo demo (npx vite build --mode demo, con VITE_PEER_* hacia un PeerServer local en puerto libre para el directo) salvo que se pase --demo
+//   (entonces hay que pasar también --peer=PUERTO), la sirve con vite preview (puerto libre), graba las escenas
 //   en modo demo (cuenta de ejemplo, URL de producción), renderiza los textos, sintetiza la música (python3 + numpy + scipy) y monta el reel.
 //   Salidas: videos/reel-presentacion.mp4, videos/reel-presentacion-sin-musica.mp4 (solo efectos), videos/musica/reel-presentacion.wav,
 //   imagenes/reel-presentacion-portada.jpg. El guion y los tiempos (cortes en el beat) están en lib/reel_guion.json.
@@ -26,15 +27,17 @@ const py = (...a) => execFileSync('python3', a, { stdio: 'inherit' })
 mkdirSync(tmp, { recursive: true }); mkdirSync(join(OUT, 'musica'), { recursive: true })
 
 const procesos = []
+const peerPuerto = opt('peer') ? Number(opt('peer')) : await puertoLibre() // servidor PeerJS local para el directo (puerto libre al azar)
 try {
   if (pasos.includes('escenas') || pasos.includes('textos')) {
     if (!opt('demo')) {
       console.log('Compilando la app en modo demo...')
-      execFileSync('npx', ['vite', 'build', '--mode', 'demo', '--outDir', demo], { cwd: appDir, stdio: 'ignore' })
+      execFileSync('npx', ['vite', 'build', '--mode', 'demo', '--outDir', demo], { cwd: appDir, stdio: 'ignore', env: { ...process.env, VITE_PEER_HOST: '127.0.0.1', VITE_PEER_PORT: String(peerPuerto), VITE_PEER_PATH: '/pj', VITE_PEER_SECURE: 'false' } })
     }
   }
   if (pasos.includes('escenas')) {
     const puerto = await puertoLibre() // puerto libre al azar: no choca con otros servidores de vista previa
+    procesos.push(spawn('node', ['-e', `require(${JSON.stringify(join(appDir, 'node_modules', 'peer'))}).PeerServer({ port: ${peerPuerto}, path: '/pj', allow_discovery: true, host: '127.0.0.1' })`], { stdio: 'ignore', detached: true }))
     procesos.push(spawn('npx', ['vite', 'preview', '--outDir', demo, '--port', String(puerto), '--strictPort'], { cwd: appDir, stdio: 'ignore', detached: true }))
     for (let i = 0; i < 60; i++) { try { if ((await fetch(`http://localhost:${puerto}/`)).ok) break } catch {} await new Promise((r) => setTimeout(r, 400)) }
     console.log('Grabando escenas en el puerto', puerto)

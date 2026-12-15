@@ -33,9 +33,9 @@ export async function renderizarTextos(assets, brandDir, dirSalida) {
   .firma{display:flex;align-items:center;gap:20px;font:700 46px InterB,sans-serif;color:#fff}.firma img{width:84px;height:84px;border-radius:50%}`
   const casos = []
   guion.shots.forEach((s, i) => { if (s.texto) casos.push({ nombre: `cap${String(i).padStart(2, '0')}`, html: `<div class="cap${s.grande ? ' g' : ''}" id="x">${s.texto.replace(/\n/g, '<br>')}</div>`, caja: '#x' }) })
-  casos.push({ nombre: 'cierre-a', caja: '#x', html: `<div class="carta" id="x"><img class="logo" src="${logo}"><div class="h">Gratis</div><div class="h2">Sin descargar <b>nada</b> ✅</div><div class="sub">Se abre desde el navegador, en cualquier móvil</div></div>`, pagina: true })
-  casos.push({ nombre: 'cierre-b', caja: '#x', html: `<div class="carta" id="x"><div class="h2">Pruébala <b>ya</b></div><div class="url">javi0513.github.io/Padel</div><div class="h2" style="font-size:104px">Guárdalo y <b>mándaselo</b> a tu compi de pádel 💬</div><div class="firma"><img src="${javiai}">by JaviAI</div></div>`, pagina: true })
-  casos.push({ nombre: 'portada', caja: '#x', pagina: true, html: `<div class="carta" id="x" style="justify-content:flex-start;top:270px;height:400px"><div class="h2" style="font-size:126px">La app de pádel<br>que lo tiene <b>TODO</b></div></div>` })
+  casos.push({ nombre: 'cierre-a', caja: '#x', html: `<div class="carta" id="x"><img class="logo" src="${logo}"><div class="h" style="font-size:150px">Para todos</div><div class="h2"><b>Jugadores</b> y <b>clubes</b> 🎾</div><div class="sub">Se abre desde el navegador, sin instalar nada</div></div>`, pagina: true })
+  casos.push({ nombre: 'cierre-b', caja: '#x', html: `<div class="carta" id="x"><div class="h2">Pruébala <b>ya</b></div><div class="url">javi0513.github.io/Padel</div><div class="h2" style="font-size:104px">Guárdalo y <b>mándaselo</b> a tu compi o a tu club 💬</div><div class="firma"><img src="${javiai}">by JaviAI</div></div>`, pagina: true })
+  casos.push({ nombre: 'portada', caja: '#x', pagina: true, html: `<div class="carta" id="x" style="justify-content:flex-start;top:230px;height:300px"><div class="h2" style="font-size:92px;white-space:nowrap">Tu pádel en <b>directo</b><br>y con nivel <b>real</b></div></div>` })
   const browser = await lanzar()
   const ctx = await browser.newContext({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 })
   const p = await ctx.newPage()
