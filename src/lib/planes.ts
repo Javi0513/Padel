@@ -59,18 +59,25 @@ export const limitesDe = (plan: IdPlan): LimitesPlan => LIMITES[plan]
 export const parejasPorTorneo = (plan: IdPlan) => LIMITES[plan].jugadoresPorTorneo / 2
 
 /** Precios (€, sin IVA en ningún texto). Club y Club Pro se contratan por contacto. */
-export const PRECIOS = { proMes: 4.99, proAnio: 39.99, clubMes: 29, clubAnio: 290, clubProMes: 49, clubProAnio: 490 } as const
-export type PlanDePago = 'pro' | 'club' | 'clubPro'
+export const PRECIOS = { proMes: 4.99, proAnio: 39.99, clubMes: 29, clubAnio: 290, clubProMes: 49, clubProAnio: 490, coachMes: 9.99, coachAnio: 99 } as const
+export type PlanDePago = 'pro' | 'club' | 'clubPro' | 'coach'
 const PRECIO_PLAN: Record<PlanDePago, { mes: number; anio: number }> = {
   pro: { mes: PRECIOS.proMes, anio: PRECIOS.proAnio },
   club: { mes: PRECIOS.clubMes, anio: PRECIOS.clubAnio },
   clubPro: { mes: PRECIOS.clubProMes, anio: PRECIOS.clubProAnio },
+  coach: { mes: PRECIOS.coachMes, anio: PRECIOS.coachAnio },
 }
 /** Precio de un plan de pago en el periodo elegido. */
 export const precioDe = (plan: PlanDePago, periodo: Periodo): number => PRECIO_PLAN[plan][periodo === 'anual' ? 'anio' : 'mes']
 export const PRUEBA_DIAS = 7
 /** Prueba gratis de un plan de club (v0.23): una por club y una por usuario. El servidor repite los 14 días en 0014_prueba_club.sql. */
 export const PRUEBA_CLUB_DIAS = 14
+/**
+ * Plan Coach (v0.24): 9,99 €/mes o 99 €/año, prueba de 14 días (una por usuario) y Gratis hasta 5 alumnos activos.
+ * El servidor repite el límite y los 14 días en supabase/migrations/0015_coach.sql.
+ */
+export const PRUEBA_COACH_DIAS = 14
+export const MAX_ALUMNOS_GRATIS = 5
 export const COMPARATIVA = { playtomicPremium: 9.99, mediaSector: 9, consulta: 'diciembre de 2026' } as const
 
 /** «4,99 €» / «39,99 €» / «29 €» */
@@ -80,6 +87,12 @@ export const euros = (n: number) => `${Number.isInteger(n) ? String(n) : n.toFix
 export const ahorroAnualPct = (plan: PlanDePago = 'pro') => {
   const { mes, anio } = PRECIO_PLAN[plan]
   return Math.round((1 - anio / (mes * 12)) * 100)
+}
+
+/** Ahorro del plan anual en euros frente a 12 meses sueltos («20,88 €»). */
+export const ahorroAnualEuros = (plan: PlanDePago = 'pro') => {
+  const { mes, anio } = PRECIO_PLAN[plan]
+  return euros(Math.round((mes * 12 - anio) * 100) / 100)
 }
 
 /** Equivalente mensual del plan anual («3,33 €»). */
@@ -156,7 +169,7 @@ export const diasRestantes = (info: InfoPlan | null | undefined, ahora: number =
 
 /* ---------- Comprobaciones de límites ---------- */
 
-export type TipoLimite = 'torneos' | 'parejas' | 'penas' | 'retos' | 'jugadas' | 'patrocinadores'
+export type TipoLimite = 'torneos' | 'parejas' | 'penas' | 'retos' | 'jugadas' | 'patrocinadores' | 'alumnos'
 
 /** Hay hueco para otra posición bajo un tope (null = sin tope). */
 const bajoTope = (usados: number, tope: number | null) => tope === null || usados < tope
@@ -206,6 +219,8 @@ export function mensajeLimite(tipo: TipoLimite): MensajeLimite {
       return { titulo: 'Límite de retos', texto: `Con el plan Gratis puedes tener ${g.retosActivos} retos activos enviados a la vez. Espera a que se resuelvan o hazte Pro.` }
     case 'jugadas':
       return { titulo: 'Jugadas guardadas', texto: `Con el plan Gratis puedes guardar ${g.jugadasPorPartido} jugadas por partido. Con Pro, sin límite.` }
+    case 'alumnos':
+      return { titulo: 'Límite de alumnos', texto: `Con el plan Gratis puedes tener hasta ${MAX_ALUMNOS_GRATIS} alumnos. Con el plan Coach (${euros(PRECIOS.coachMes)}/mes), sin límite. Pruébalo ${PRUEBA_COACH_DIAS} días gratis.`, boton: 'Hazte Coach' }
     case 'patrocinadores':
       return { titulo: 'Patrocinadores en el directo', texto: 'Los logos de patrocinadores en la retransmisión son de Pro y de los clubes con plan Club o Club Pro. Hazte Pro para mostrar hasta 8 logos en tus directos.', boton: 'Hazte Pro' }
   }
@@ -228,6 +243,7 @@ const CODIGOS_LIMITE: Record<string, TipoLimite> = {
   plan_limite_parejas: 'parejas',
   plan_limite_penas: 'penas',
   plan_limite_retos: 'retos',
+  plan_limite_alumnos: 'alumnos',
 }
 
 /** ¿Es el error de un límite de plan del servidor? Devuelve su tipo. */
@@ -263,3 +279,17 @@ export const FILAS_COMPARATIVA: FilaComparativa[] = [
 ]
 
 export const NOTA_CLUB = `Los planes Club y Club Pro (para clubes) quitan el límite de torneos y de parejas a los torneos de un club con plan en vigor, sea cual sea el plan de quien los organiza. Club Pro añade además el directo para muchos espectadores: hasta ${CUPOS_DIRECTO_CF.espectadoresPorDirecto} por directo y ${CUPOS_DIRECTO_CF.horasMes} horas de espectador al mes, para los directos que emite el gestor del club. Los clubes con plan Club o Club Pro también pueden poner los logos de sus patrocinadores en el directo de sus torneos. Puedes probarlos ${PRUEBA_CLUB_DIAS} días gratis con un club tuyo (una vez por club y por usuario); después se contratan por contacto.`
+
+export interface FilaComparativaCoach { etiqueta: string; gratis: string; coach: string }
+
+/** Tabla comparativa del plan Coach (los coaches vinculados a un club con plan Club o Club Pro vigente lo tienen incluido). */
+export const FILAS_COMPARATIVA_COACH: FilaComparativaCoach[] = [
+  { etiqueta: 'Ficha pública, enlace y QR de invitación', gratis: SI, coach: SI },
+  { etiqueta: 'Alumnos activos', gratis: String(MAX_ALUMNOS_GRATIS), coach: SIN },
+  { etiqueta: 'Grupos de clase con chat y avisos', gratis: SI, coach: SI },
+  { etiqueta: 'Agenda de clases con repetición semanal y pase de lista', gratis: SI, coach: SI },
+  { etiqueta: 'Notas, ejercicios y comentarios de jugadas', gratis: SI, coach: SI },
+  { etiqueta: 'Americanos, torneos y ligas con tu grupo', gratis: SI, coach: SI },
+]
+
+export const NOTA_COACH = `El plan Coach cuesta ${euros(PRECIOS.coachMes)}/mes o ${euros(PRECIOS.coachAnio)}/año (ahorras ${ahorroAnualEuros('coach')}). Pruébalo ${PRUEBA_COACH_DIAS} días gratis, una vez por usuario. Los coaches que da el gestor de un club con plan Club o Club Pro en vigor lo tienen incluido.`

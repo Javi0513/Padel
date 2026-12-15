@@ -37,3 +37,10 @@ describe('enlaces sociales', () => {
     expect(rutaDeEnlace({ tipo: 'pena', codigo: 'GETAFE26' })).toBe('/pena/unirse/GETAFE26')
   })
 })
+
+describe('enlaces de coach', () => {
+  it('se generan y se reconocen', () => {
+    expect(parsearEnlace('https://palazo.app/#/coach/unirse/abc123')).toEqual({ tipo: 'coach', codigo: 'ABC123' })
+    expect(rutaDeEnlace({ tipo: 'coach', codigo: 'ABC123' })).toBe('/coach/unirse/ABC123')
+  })
+})

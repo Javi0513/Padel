@@ -13,6 +13,17 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    version: '0.24.0',
+    fecha: '2026-12-15',
+    titulo: 'Coach',
+    puntos: [
+      'Si das clases, activa «Soy coach» en Perfil: ficha pública, enlace y QR para que tus alumnos se unan, grupos con chat y avisos, y una agenda de clases con repetición semanal y pase de lista.',
+      'Sigue a cada alumno: nivel, fiabilidad, partidos del mes y evolución; guarda notas privadas, asigna ejercicios y comenta sus jugadas en vídeo.',
+      'Como alumno, «Mi coach» reúne tus próximas clases (Voy / No voy), ejercicios y notas; en Inicio verás tus próximas clases.',
+      'Gratis hasta 5 alumnos; el plan Coach (9,99 €/mes o 99 €/año) los quita y se prueba 14 días gratis. Va incluido si un club con plan te añade.',
+    ],
+  },
+  {
     version: '0.23.0',
     fecha: '2026-12-15',
     titulo: 'Prueba gratis para clubes',

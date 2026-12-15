@@ -14,6 +14,8 @@ const DATOS: DatosInforme = {
   pruebas: [{ nombre: 'Mateo Ruiz', correo: 'mateo@ejemplo.com', hasta: '2026-12-18T10:00:00Z' }],
   caducan: [{ nombre: 'Sofía López', correo: 'sofia@ejemplo.com', hasta: '2026-12-19T10:00:00Z', origen: 'pago' }],
   semanas: [{ semana: '2026-11-30', registros: 4 }, { semana: '2026-12-07', registros: 8 }, { semana: '2026-12-14', registros: 0 }],
+  coaches_prueba: [{ nombre: 'Coach Uno', correo: 'coach@ejemplo.com', hasta: '2026-12-20T10:00:00Z' }],
+  coaches_caducan: [{ nombre: 'Coach Dos', correo: 'coach2@ejemplo.com', hasta: '2026-12-19T10:00:00Z', origen: 'regalo' }],
   admins: ['admin@ejemplo.com', 'otro@ejemplo.com'],
 }
 const UID = '11111111-2222-3333-4444-555555555555'
@@ -24,7 +26,7 @@ describe('plantilla del informe', () => {
   it('incluye totales, secciones y el estilo de los correos de Palazo', () => {
     expect(html).toContain('Así va Palazo')
     expect(html).toContain('31,50 €')
-    for (const t of ['Usuarios nuevos (2)', 'Pruebas activas (1)', 'Caducan en 7 días (1)', 'Registros por semana', 'Lucía García', 'mateo@ejemplo.com']) expect(html).toContain(t)
+    for (const t of ['Usuarios nuevos (2)', 'Pruebas activas (1)', 'Caducan en 7 días (1)', 'Registros por semana', 'Coaches en prueba (1)', 'Planes de coach que caducan en 7 días (1)', 'Lucía García', 'mateo@ejemplo.com']) expect(html).toContain(t)
     expect(html).toContain('#A6F800')
     expect(html).toContain('bgcolor="#0d110d"')
   })

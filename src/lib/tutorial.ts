@@ -18,6 +18,8 @@ export interface ContextoTutorial {
   social: boolean
   /** El servidor tiene el catálogo de clubes. */
   clubes: boolean
+  /** El servidor tiene Coach (migración 0015). */
+  coach: boolean
   /** Es un iPhone/iPad (los avisos piden añadir Palazo a la pantalla de inicio). */
   iphone: boolean
 }

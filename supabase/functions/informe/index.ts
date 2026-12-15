@@ -28,6 +28,9 @@ export interface DatosInforme {
   /** 0014: pruebas de club en curso (nombre = club, correo = gestor) y planes de club que caducan en 7 días; ausentes en servidores sin 0014 */
   clubes_prueba?: Persona[]
   clubes_caducan?: Persona[]
+  /** 0015: pruebas de coach en curso y planes de coach que caducan en 7 días; ausentes en servidores sin 0015 */
+  coaches_prueba?: Persona[]
+  coaches_caducan?: Persona[]
   semanas: { semana: string; registros: number }[]
   admins: string[]
 }
@@ -115,6 +118,10 @@ export function htmlInforme(d: DatosInforme): string {
           ${lista(d.clubes_prueba ?? [], 'No hay clubes en prueba.', (p) => `${p.origen === 'club_pro' ? 'Club Pro' : 'Club'} · hasta el ${p.hasta ? corta(p.hasta) : ''}`)}
           ${titulo(`Planes de club que caducan en 7 días (${(d.clubes_caducan ?? []).length})`)}
           ${lista(d.clubes_caducan ?? [], 'No caduca ningún plan de club esta semana.', (p) => `${p.origen === 'pago' ? 'Pago' : p.origen === 'regalo' ? 'Regalo' : 'Prueba'} · ${p.hasta ? corta(p.hasta) : ''}`)}
+          ${titulo(`Coaches en prueba (${(d.coaches_prueba ?? []).length})`)}
+          ${lista(d.coaches_prueba ?? [], 'No hay coaches en prueba.', (p) => `hasta el ${p.hasta ? corta(p.hasta) : ''}`)}
+          ${titulo(`Planes de coach que caducan en 7 días (${(d.coaches_caducan ?? []).length})`)}
+          ${lista(d.coaches_caducan ?? [], 'No caduca ningún plan de coach esta semana.', (p) => `${p.origen === 'pago' ? 'Pago' : p.origen === 'regalo' ? 'Regalo' : 'Prueba'} · ${p.hasta ? corta(p.hasta) : ''}`)}
         </td></tr>
         <tr><td align="center" style="padding:22px 20px 8px 20px;">
           <p style="margin:0 0 12px 0;${FUENTE}font-size:12px;line-height:19px;color:#7a8086;">Recibes este correo porque eres administrador de Palazo. Contiene correos de usuarios: no lo reenvíes. Puedes ver y gestionar todo en Perfil → Administración.</p>
@@ -136,6 +143,7 @@ export function textoInforme(d: DatosInforme): string {
     `Pro de pago: ${t.pro_pago} · Pruebas activas: ${t.en_prueba} · Regalos: ${t.regalo} · Caducan en 7 días: ${t.caducan_7_dias}`,
     `Ingresos estimados al mes: ${euros(t.ingresos_mes)}`,
     `Clubes en prueba: ${(d.clubes_prueba ?? []).length} · Planes de club que caducan en 7 días: ${(d.clubes_caducan ?? []).length}`,
+    `Coaches en prueba: ${(d.coaches_prueba ?? []).length} · Planes de coach que caducan en 7 días: ${(d.coaches_caducan ?? []).length}`,
     '', 'Nuevos:', ...d.nuevos.slice(0, 30).map((p) => `- ${p.nombre} <${p.correo ?? ''}>`),
   ].join('\n')
 }

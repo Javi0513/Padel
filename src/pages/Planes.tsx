@@ -5,6 +5,9 @@ import { cuentaActual, useAuth } from '../data/authStore'
 import { Interruptor } from '../components/ControlesEmision'
 import { Tarjeta } from '../components/Tarjeta'
 import { PruebaClub } from '../components/PruebaClub'
+import { PruebaCoach } from '../components/PruebaCoach'
+import { reiniciarPlanCoachDemo, simularPlanCoach, useCoach } from '../data/coach'
+import { puedeEmpezarPruebaCoach } from '../lib/coach'
 import { reiniciarPruebaClubDemo, useClubes } from '../data/clubes'
 import { useToast } from '../components/Toast'
 import { fijarAvisoPago, empezarPrueba, reiniciarPlanDemo, simularPro } from '../data/planEstado'
@@ -13,7 +16,7 @@ import { usePlan } from '../hooks'
 import { modoRemoto } from '../lib/supabase'
 import { modoBotonClub } from '../lib/pruebaClub'
 import {
-  COMPARATIVA, FILAS_COMPARATIVA, LIMITES, NOTA_CLUB, PRECIOS, PRUEBA_CLUB_DIAS, PRUEBA_DIAS, TEXTO_DIRECTO_CLUB_PRO, ahorroAnualPct, diaCorto, equivalenteMensualAnual, euros, parejasPorTorneo, precioDe,
+  COMPARATIVA, FILAS_COMPARATIVA, FILAS_COMPARATIVA_COACH, LIMITES, NOTA_CLUB, NOTA_COACH, PRECIOS, PRUEBA_CLUB_DIAS, PRUEBA_COACH_DIAS, ahorroAnualEuros, PRUEBA_DIAS, TEXTO_DIRECTO_CLUB_PRO, ahorroAnualPct, MAX_ALUMNOS_GRATIS, diaCorto, equivalenteMensualAnual, euros, parejasPorTorneo, precioDe,
   type Periodo, type PlanClub,
 } from '../lib/planes'
 
@@ -27,6 +30,10 @@ export function Planes() {
   const [hojaPago, setHojaPago] = useState(false)
   const [hojaClub, setHojaClub] = useState<{ plan: PlanClub; modo: 'probar' | 'contratar' } | null>(null)
   const clubes = useClubes()
+  const coach = useCoach()
+  const [hojaCoach, setHojaCoach] = useState<'probar' | 'contratar' | null>(null)
+  const tienePlanCoach = coach.vigente !== null
+  const modoCoach: 'probar' | 'contratar' = puedeEmpezarPruebaCoach(coach.plan) ? 'probar' : 'contratar'
   const g = LIMITES.gratis
   const cuenta = cuentaActual(useAuth())
   const creada = cuenta?.creada ?? ''
@@ -139,7 +146,33 @@ export function Planes() {
             {botonClub('club_pro')}
             {notaClub}
           </section>
+
+          {coach.disponible !== false && (
+            <section className="plan-card" aria-label="Plan Coach" data-tour="planes-coach">
+              <h2>Coach</h2>
+              <p className="plan-precio"><strong>{euros(precioDe('coach', periodo))}</strong><span>{periodo === 'mensual' ? '/mes' : '/año'}</span></p>
+              <small className="plan-nota">{periodo === 'mensual' ? 'Cancelas cuando quieras.' : `${equivalenteMensualAnual('coach')} al mes · ahorras ${ahorroAnualEuros('coach')} (${ahorroAnualPct('coach')} %)`}</small>
+              <ul>
+                <li>Alumnos sin límite (Gratis: hasta {MAX_ALUMNOS_GRATIS})</li>
+                <li>Incluido si el gestor de un club con plan Club o Club Pro te añade a su club</li>
+                <li>Pruébalo {PRUEBA_COACH_DIAS} días gratis</li>
+              </ul>
+              {tienePlanCoach
+                ? <button className="btn sec block" disabled data-testid="boton-coach">Ya tienes el plan Coach</button>
+                : <button className="btn sec block" onClick={() => setHojaCoach(modoCoach)} data-testid="boton-coach">{modoCoach === 'probar' ? `Probar ${PRUEBA_COACH_DIAS} días gratis` : 'Contratar'}</button>}
+              <small className="plan-nota">{NOTA_COACH}</small>
+            </section>
+          )}
         </div>
+
+        <Tarjeta titulo="Qué incluye el plan Coach" tour="planes-tabla-coach">
+          <div className="tabla-planes" role="table" aria-label="Comparativa del plan Coach">
+            <div className="tp-fila tp-cab" role="row"><span role="columnheader">Función</span><span role="columnheader">Gratis</span><span role="columnheader">Coach</span></div>
+            {FILAS_COMPARATIVA_COACH.map((f) => (
+              <div className="tp-fila" role="row" key={f.etiqueta}><span role="cell">{f.etiqueta}</span><span role="cell">{f.gratis}</span><span role="cell">{f.coach}</span></div>
+            ))}
+          </div>
+        </Tarjeta>
 
         <Tarjeta titulo="Qué incluye cada plan" tour="planes-tabla">
           <div className="tabla-planes" role="table" aria-label="Comparativa de planes">
@@ -162,14 +195,16 @@ export function Planes() {
           <Tarjeta titulo="Modo demostración" tour="planes-demo">
             <small>Solo se ve en la versión de prueba (sin servidor): sirve para enseñar cómo se ve cada plan.</small>
             <Interruptor titulo="Simular Pro" ayuda="Activa o quita Pro en este dispositivo." valor={p.pro} onChange={(v) => simularPro(v)} />
+            <Interruptor titulo="Simular plan Coach" ayuda="Activa o quita el plan Coach en este dispositivo." valor={tienePlanCoach} onChange={(v) => simularPlanCoach(v)} />
             <div className="fila-botones">
               <button className="btn sec peq" onClick={() => simularLimiteDemo(p.limites.dispositivos)}>Simular cuenta abierta en {p.limites.dispositivos} dispositivos</button>
-              <button className="btn sec peq" onClick={() => { reiniciarPlanDemo(); reiniciarPruebaClubDemo() }}>Reiniciar plan y pruebas (también la de club)</button>
+              <button className="btn sec peq" onClick={() => { reiniciarPlanDemo(); reiniciarPruebaClubDemo(); reiniciarPlanCoachDemo() }}>Reiniciar plan y pruebas (también club y coach)</button>
             </div>
           </Tarjeta>
         )}
       </div>
 
+      {hojaCoach && <PruebaCoach modo={hojaCoach} periodo={periodo} onCerrar={() => setHojaCoach(null)} />}
       {hojaClub && <PruebaClub plan={hojaClub.plan} periodo={periodo} modo={hojaClub.modo} onCerrar={() => setHojaClub(null)} />}
 
       {hojaPago && (

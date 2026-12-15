@@ -10,6 +10,7 @@ import { InicialClub } from '../components/SelectorClub'
 import { useToast } from '../components/Toast'
 import { TituloSeccion } from '../components/TituloSeccion'
 import { apuntarse } from '../data/acciones'
+import { CoachesDelClub } from '../components/TarjetaCoach'
 import { alternarSeguir, fijarPatrocinadoresClub, rankingLocal, useClubes, useRankingClub } from '../data/clubes'
 import { useStore } from '../data/store'
 import { useSocial } from '../data/socialEstado'
@@ -96,6 +97,7 @@ export function ClubPagina() {
           <Mapa etiqueta={`Mapa de ${club.nombre}`} centro={club} zoom={15} marcadores={[{ id: club.id, lat: club.lat, lng: club.lng, titulo: club.nombre }]} interactivo={false} alto={180} />
         </section>
 
+        <CoachesDelClub club={club} gestor={esGestorClub(club, yo.id)} />
         {esGestorClub(club, yo.id) && <PlanDelClub club={club} />}
         {esGestorClub(club, yo.id) && <PatrocinadoresClub club={club} />}
 

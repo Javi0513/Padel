@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { cuentaActual, DEMO_EMAIL, useAuth } from './authStore'
 import { modoRemoto, supabase } from '../lib/supabase'
 import {
-  clubesAdminDemo, conPlanClubDado, conPlanDado, filtrarClubes, filtrarUsuarios, resumenDe, semanasDe, sinPlan, sinPlanClub, usuariosDemo,
-  type ClubAdmin, type FiltroAdmin, type FiltroClubAdmin, type ResumenAdmin, type SemanaAdmin, type UsuarioAdmin,
+  clubesAdminDemo, coachesAdminDemo, conPlanClubDado, conPlanCoachDado, filtrarCoaches, sinPlanCoach, conPlanDado, filtrarClubes, filtrarUsuarios, resumenDe, semanasDe, sinPlan, sinPlanClub, usuariosDemo,
+  type ClubAdmin, type CoachAdmin, type FiltroCoachAdmin, type FiltroAdmin, type FiltroClubAdmin, type ResumenAdmin, type SemanaAdmin, type UsuarioAdmin,
 } from '../lib/admin'
 import type { IdPlan, OrigenPlan, Periodo, PlanClub } from '../lib/planes'
 
@@ -18,6 +18,8 @@ let demo: UsuarioAdmin[] | null = null
 const listaDemo = () => (demo ??= usuariosDemo())
 let demoClubes: ClubAdmin[] | null = null
 const clubesDemoLista = () => (demoClubes ??= clubesAdminDemo())
+let demoCoaches: CoachAdmin[] | null = null
+const coachesDemoLista = () => (demoCoaches ??= coachesAdminDemo())
 
 const mensajeError = (e: { message?: string; code?: string } | null, migracion = '0013_admin.sql'): string => {
   const m = e?.message ?? ''
@@ -90,7 +92,7 @@ export async function cargarTodos(busqueda: string, filtro: FiltroAdmin): Promis
 }
 
 export async function cargarResumen(): Promise<ResAdmin<ResumenAdmin>> {
-  if (!modoRemoto || !supabase) return { ok: true, datos: resumenDe(listaDemo(), Date.now(), clubesDemoLista()) }
+  if (!modoRemoto || !supabase) return { ok: true, datos: resumenDe(listaDemo(), Date.now(), clubesDemoLista(), coachesDemoLista()) }
   const { data, error } = await supabase.rpc('admin_resumen')
   if (error) return { ok: false, error: mensajeError(error) }
   const d = (data ?? {}) as Record<string, number>
@@ -98,6 +100,7 @@ export async function cargarResumen(): Promise<ResAdmin<ResumenAdmin>> {
     usuarios: d.usuarios ?? 0, confirmados: d.confirmados ?? 0, nuevosHoy: d.nuevos_hoy ?? 0, nuevos7: d.nuevos_7_dias ?? 0, nuevos30: d.nuevos_30_dias ?? 0,
     gratis: d.gratis ?? 0, proPago: d.pro_pago ?? 0, enPrueba: d.en_prueba ?? 0, regalo: d.regalo ?? 0, caducan7: d.caducan_7_dias ?? 0, ingresosMes: Number(d.ingresos_mes ?? 0),
     clubesEnPrueba: d.clubes_en_prueba ?? 0, clubesPago: d.clubes_pago ?? 0, clubesRegalo: d.clubes_regalo ?? 0, clubesCaducan7: d.clubes_caducan_7_dias ?? 0,
+    coachesEnPrueba: d.coaches_en_prueba ?? 0, coachesPago: d.coaches_pago ?? 0, coachesRegalo: d.coaches_regalo ?? 0, coachesCaducan7: d.coaches_caducan_7_dias ?? 0,
   } }
 }
 
@@ -173,6 +176,48 @@ export async function quitarPlanClub(club: string): Promise<ResAdmin> {
   return error ? { ok: false, error: mensajeError(error, '0014_prueba_club.sql') } : { ok: true, datos: undefined }
 }
 
+/* ---------- Coaches (0015) ---------- */
+
+interface FilaCoachAdmin {
+  id: string; correo: string | null; nombre: string | null; plan_vigente: string | null; plan_origen: string | null; plan_desde: string | null; plan_hasta: string | null
+  dias_restantes: number; alumnos: number | string; prueba_usada: boolean; total: number | string
+}
+
+export const filaACoach = (f: FilaCoachAdmin): CoachAdmin => ({
+  id: f.id, correo: f.correo ?? '', nombre: f.nombre ?? '', plan: f.plan_vigente === 'coach', origen: f.plan_vigente === 'coach' ? ((f.plan_origen as OrigenPlan | null) ?? null) : null,
+  desde: f.plan_desde, hasta: f.plan_hasta, diasRestantes: Number(f.dias_restantes) || 0, alumnos: Number(f.alumnos) || 0, pruebaUsada: !!f.prueba_usada, porClub: f.plan_vigente === 'club',
+})
+
+export async function cargarCoaches(o: { busqueda: string; filtro: FiltroCoachAdmin; limite: number; offset: number }): Promise<ResAdmin<{ filas: CoachAdmin[]; total: number }>> {
+  if (!modoRemoto || !supabase) {
+    const todos = filtrarCoaches(coachesDemoLista(), o.busqueda, o.filtro)
+    return { ok: true, datos: { filas: todos.slice(o.offset, o.offset + o.limite), total: todos.length } }
+  }
+  const { data, error } = await supabase.rpc('admin_coaches', { p_filtro: o.filtro, p_busqueda: o.busqueda, p_limite: o.limite, p_offset: o.offset })
+  if (error) return { ok: false, error: mensajeError(error, '0015_coach.sql') }
+  const filas = (data ?? []) as FilaCoachAdmin[]
+  return { ok: true, datos: { filas: filas.map(filaACoach), total: filas.length ? Number(filas[0].total) : 0 } }
+}
+
+/** Da o alarga el plan Coach N días (prueba, pago o regalo). */
+export async function darPlanCoach(coach: string, dias: number, origen: OrigenPlan): Promise<ResAdmin> {
+  if (!modoRemoto || !supabase) {
+    demoCoaches = coachesDemoLista().map((c) => (c.id === coach ? conPlanCoachDado(c, dias, origen) : c))
+    return { ok: true, datos: undefined }
+  }
+  const { error } = await supabase.rpc('admin_plan_coach', { p_usuario: coach, p_dias: dias, p_origen: origen })
+  return error ? { ok: false, error: mensajeError(error, '0015_coach.sql') } : { ok: true, datos: undefined }
+}
+
+export async function quitarPlanCoach(coach: string): Promise<ResAdmin> {
+  if (!modoRemoto || !supabase) {
+    demoCoaches = coachesDemoLista().map((c) => (c.id === coach ? sinPlanCoach(c) : c))
+    return { ok: true, datos: undefined }
+  }
+  const { error } = await supabase.rpc('admin_quitar_plan_coach', { p_usuario: coach })
+  return error ? { ok: false, error: mensajeError(error, '0015_coach.sql') } : { ok: true, datos: undefined }
+}
+
 /** «Enviarme el informe ahora»: la Edge Function `informe` comprueba en el servidor que quien llama es administrador. */
 export async function enviarmeInforme(): Promise<ResAdmin<string>> {
   if (!modoRemoto || !supabase) return { ok: true, datos: 'Modo demostración: no se envía ningún correo.' }
@@ -190,4 +235,4 @@ export async function enviarmeInforme(): Promise<ResAdmin<string>> {
 }
 
 /** Solo pruebas: vuelve a los usuarios de ejemplo iniciales. */
-export const reiniciarDemoAdmin = () => { demo = null; demoClubes = null }
+export const reiniciarDemoAdmin = () => { demo = null; demoClubes = null; demoCoaches = null }

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useClubesDisponible } from '../data/clubes'
+import { useCoachDisponible } from '../data/coach'
 import { useSocialDisponible } from '../data/socialEstado'
 import { esIphone, type ContextoTutorial } from './tutorial'
 
@@ -7,5 +8,6 @@ import { esIphone, type ContextoTutorial } from './tutorial'
 export function useContextoTutorial(): ContextoTutorial {
   const social = useSocialDisponible()
   const clubes = useClubesDisponible()
-  return useMemo(() => ({ social, clubes, iphone: esIphone() }), [social, clubes])
+  const coach = useCoachDisponible()
+  return useMemo(() => ({ social, clubes, coach, iphone: esIphone() }), [social, clubes, coach])
 }

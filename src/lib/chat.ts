@@ -1,6 +1,6 @@
 /**
  * Chat: lógica pura (se prueba en chat.test.ts). Sin red ni React.
- * Una «sala» es un partido abierto ('p'), un torneo ('t'), una conversación directa entre dos amigos ('d') o una peña ('g').
+ * Una «sala» es un partido abierto ('p'), un torneo ('t'), una conversación directa entre dos amigos ('d') o una peña ('g') o un grupo de clase de un coach ('c').
  */
 import { esErrorNoDisponible } from './push'
 import { jugadoresDeTorneo } from './categorias'
@@ -9,13 +9,13 @@ import type { OpenMatch, Tournament } from '../data/types'
 import type { Conversacion } from './conversaciones'
 import type { Pena } from './penas'
 
-export type TipoSala = 'p' | 't' | 'd' | 'g'
+export type TipoSala = 'p' | 't' | 'd' | 'g' | 'c'
 export interface Sala { tipo: TipoSala; id: string }
 
 export const claveSala = (s: Sala) => `${s.tipo}:${s.id}`
 export const rutaChat = (s: Sala) => `/chat/${s.tipo}/${s.id}`
 export const salaDeRuta = (tipo: string | undefined, id: string | undefined): Sala | null =>
-  (tipo === 'p' || tipo === 't' || tipo === 'd' || tipo === 'g') && id ? { tipo, id } : null
+  (tipo === 'p' || tipo === 't' || tipo === 'd' || tipo === 'g' || tipo === 'c') && id ? { tipo, id } : null
 
 export const MAX_TEXTO = 500
 
@@ -119,6 +119,8 @@ export interface DatosSala {
   torneos: Tournament[]
   conversaciones?: Conversacion[]
   penas?: Pena[]
+  /** Grupos de clase de un coach (v0.24): el coach y sus miembros */
+  gruposClase?: { id: string; coach: string; miembros: string[] }[]
 }
 
 /**
@@ -136,6 +138,7 @@ export function esParticipante(sala: Sala, yo: string, datos: DatosSala, permisi
     return !!c && (c.a === yo || c.b === yo)
   }
   if (sala.tipo === 'g') return !!datos.penas?.find((x) => x.id === sala.id)?.miembros.some((m) => m.id === yo)
+  if (sala.tipo === 'c') { const g = datos.gruposClase?.find((x) => x.id === sala.id); return !!g && (g.coach === yo || g.miembros.includes(yo)) }
   const t = datos.torneos.find((x) => x.id === sala.id)
   if (!t) return false
   if (permisivo && t.estado !== 'finalizado') return true
@@ -156,6 +159,7 @@ export function participantesSala(sala: Sala, datos: DatosSala): string[] {
     return c ? [c.a, c.b] : []
   }
   if (sala.tipo === 'g') return datos.penas?.find((x) => x.id === sala.id)?.miembros.map((m) => m.id) ?? []
+  if (sala.tipo === 'c') { const g = datos.gruposClase?.find((x) => x.id === sala.id); return g ? [g.coach, ...g.miembros] : [] }
   const t = datos.torneos.find((x) => x.id === sala.id)
   return t ? participantesTorneo(t) : []
 }
@@ -163,6 +167,7 @@ export function participantesSala(sala: Sala, datos: DatosSala): string[] {
 /** El creador del partido / organizador del torneo / admin de la peña puede borrar cualquier mensaje. En un directo, nadie modera. */
 export function esModeradorSala(sala: Sala, yo: string, datos: DatosSala): boolean {
   if (sala.tipo === 'd') return false
+  if (sala.tipo === 'c') return datos.gruposClase?.find((x) => x.id === sala.id)?.coach === yo
   if (sala.tipo === 'g') return !!datos.penas?.find((x) => x.id === sala.id)?.miembros.some((m) => m.id === yo && m.rol === 'admin')
   return sala.tipo === 'p' ? datos.abiertos.find((x) => x.id === sala.id)?.creador === yo : datos.torneos.find((x) => x.id === sala.id)?.creador === yo
 }

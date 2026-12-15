@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  FILAS_COMPARATIVA_COACH, MAX_ALUMNOS_GRATIS, NOTA_COACH, PRUEBA_COACH_DIAS, ahorroAnualEuros,
   CUPOS_DIRECTO_CF, FILAS_COMPARATIVA, LIMITES, NOTA_CLUB, TEXTO_DIRECTO_CLUB_PRO, precioDe, MAX_ESPECTADORES, PRECIOS, PRUEBA_DIAS, SIN_PLAN, ahorroAnualPct, calcularProHasta, conPrueba, diasRestantes, diaCorto, equivalenteMensualAnual,
   esProAhora, esRetoActivo, esTorneoActivo, euros, jugadasRestantes, limiteDeError, mensajeLimite, parejasPorTorneo, planDe, puedeCrearPena, puedeCrearReto,
   puedeCrearTorneo, puedeEmpezarPrueba, puedeGuardarJugada, puedeInscribir, textoDispositivos, textoPlanActual, type InfoPlan,
@@ -143,5 +144,27 @@ describe('mensajes y errores del servidor', () => {
   it('la tabla comparativa no vende los espectadores como diferencia entre planes', () => {
     expect(FILAS_COMPARATIVA.some((f) => /espectador/i.test(f.etiqueta))).toBe(false)
     expect(FILAS_COMPARATIVA.find((f) => /dispositivos/i.test(f.etiqueta))).toMatchObject({ gratis: '2', pro: '5' })
+  })
+})
+
+describe('plan Coach', () => {
+  it('precios, ahorro y prueba (sin IVA en los textos)', () => {
+    expect(precioDe('coach', 'mensual')).toBe(9.99)
+    expect(precioDe('coach', 'anual')).toBe(99)
+    expect(ahorroAnualEuros('coach')).toBe('20,88 €')
+    expect(ahorroAnualPct('coach')).toBe(17)
+    expect(equivalenteMensualAnual('coach')).toBe('8,25 €')
+    expect(PRUEBA_COACH_DIAS).toBe(14)
+    expect(MAX_ALUMNOS_GRATIS).toBe(5)
+  })
+  it('límite de alumnos: mensaje, botón y código de servidor', () => {
+    expect(mensajeLimite('alumnos').boton).toBe('Hazte Coach')
+    expect(limiteDeError({ message: 'plan_limite_alumnos' })).toBe('alumnos')
+  })
+  it('comparativa y nota', () => {
+    expect(FILAS_COMPARATIVA_COACH.find((f) => f.etiqueta === 'Alumnos activos')).toMatchObject({ gratis: '5' })
+    expect(NOTA_COACH).toContain('9,99 €/mes')
+    expect(NOTA_COACH).toContain('99 €/año')
+    expect(NOTA_COACH + JSON.stringify(FILAS_COMPARATIVA_COACH)).not.toMatch(/\bIVA\b/i)
   })
 })

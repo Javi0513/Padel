@@ -5,11 +5,11 @@ import { GraficoSemanas } from '../components/GraficoSemanas'
 import { Tarjeta } from '../components/Tarjeta'
 import { useToast } from '../components/Toast'
 import {
-  cargarClubes, cargarResumen, cargarSemanas, cargarTodos, cargarUsuarios, darPlan, darPlanClub, enviarmeInforme, quitarPlan, quitarPlanClub, useEsAdmin,
+  cargarClubes, cargarCoaches, darPlanCoach, quitarPlanCoach, cargarResumen, cargarSemanas, cargarTodos, cargarUsuarios, darPlan, darPlanClub, enviarmeInforme, quitarPlan, quitarPlanClub, useEsAdmin,
 } from '../data/admin'
 import {
-  FILTROS_ADMIN, FILTROS_CLUB_ADMIN, aCsv, diasHastaFecha, etiquetaPlan, etiquetaPlanClub, clubConPlan,
-  type ClubAdmin, type FiltroAdmin, type FiltroClubAdmin, type ResumenAdmin, type SemanaAdmin, type UsuarioAdmin,
+  FILTROS_ADMIN, FILTROS_CLUB_ADMIN, FILTROS_COACH_ADMIN, etiquetaPlanCoach, coachConPlan, aCsv, diasHastaFecha, etiquetaPlan, etiquetaPlanClub, clubConPlan,
+  type ClubAdmin, type CoachAdmin, type FiltroCoachAdmin, type FiltroAdmin, type FiltroClubAdmin, type ResumenAdmin, type SemanaAdmin, type UsuarioAdmin,
 } from '../lib/admin'
 import { NOMBRE_PLAN_CLUB, euros, type OrigenPlan, type PlanClub } from '../lib/planes'
 import { fechaConAnio, sinFechaDeFin, textoDias } from '../lib/miPlan'
@@ -37,6 +37,14 @@ function PeriodoClub({ c }: { c: ClubAdmin }) {
   const desde = c.desde ? fechaConAnio(c.desde) : '?'
   if (!c.hasta) return <small>{desde} – sin fecha de fin</small>
   if (!clubConPlan(c, Date.now())) return <small>{desde} – {fechaConAnio(c.hasta)} · terminó</small>
+  return <small>{desde} – {fechaConAnio(c.hasta)} · <span className={c.diasRestantes <= 7 ? 'quedan urgente' : 'quedan'}>{textoDias(c.diasRestantes)}</span></small>
+}
+
+/** «desde – hasta · quedan N días» de un coach con plan. */
+function PeriodoCoach({ c }: { c: CoachAdmin }) {
+  if (!c.plan) return <small>{c.pruebaUsada ? 'Sin plan · ya usó su prueba' : c.porClub ? 'Plan incluido por un club' : 'Sin plan'}</small>
+  const desde = c.desde ? fechaConAnio(c.desde) : '?'
+  if (!c.hasta) return <small>{desde} – sin fecha de fin</small>
   return <small>{desde} – {fechaConAnio(c.hasta)} · <span className={c.diasRestantes <= 7 ? 'quedan urgente' : 'quedan'}>{textoDias(c.diasRestantes)}</span></small>
 }
 
@@ -94,7 +102,7 @@ function PanelAdmin() {
   useEffect(() => { void cargarCabecera() }, [cargarCabecera])
   useEffect(() => { void cargarLista(0) }, [cargarLista])
 
-  const refrescar = async () => { await Promise.all([cargarCabecera(), cargarLista(0), cargarListaClubes()]) }
+  const refrescar = async () => { await Promise.all([cargarCabecera(), cargarLista(0), cargarListaClubes(), cargarListaCoaches()]) }
 
   // Clubes (0014)
   const [clubes, setClubes] = useState<ClubAdmin[]>([])
@@ -108,6 +116,18 @@ function PanelAdmin() {
     setTotalClubes(r.datos.total)
   }, [q, filtroClub])
   useEffect(() => { void cargarListaClubes() }, [cargarListaClubes])
+  // Coaches (0015)
+  const [coaches, setCoaches] = useState<CoachAdmin[]>([])
+  const [totalCoaches, setTotalCoaches] = useState(0)
+  const [filtroCoach, setFiltroCoach] = useState<FiltroCoachAdmin>('con_plan')
+  const [selCoach, setSelCoach] = useState<CoachAdmin | null>(null)
+  const cargarListaCoaches = useCallback(async () => {
+    const r = await cargarCoaches({ busqueda: q, filtro: filtroCoach, limite: 200, offset: 0 })
+    if (!r.ok) return
+    setCoaches(r.datos.filas)
+    setTotalCoaches(r.datos.total)
+  }, [q, filtroCoach])
+  useEffect(() => { void cargarListaCoaches() }, [cargarListaCoaches])
 
   const csv = async () => {
     setOcupado(true)
@@ -134,6 +154,9 @@ function PanelAdmin() {
     { etiqueta: 'Caducan en 7 días', valor: String(resumen.caducan7) },
     { etiqueta: 'Clubes en prueba', valor: String(resumen.clubesEnPrueba) },
     { etiqueta: 'Clubes de pago', valor: String(resumen.clubesPago) },
+    { etiqueta: 'Coaches en prueba', valor: String(resumen.coachesEnPrueba) },
+    { etiqueta: 'Coaches de pago', valor: String(resumen.coachesPago) },
+    { etiqueta: 'Coaches caducan en 7 días', valor: String(resumen.coachesCaducan7) },
     { etiqueta: 'Ingresos estimados / mes', valor: euros(resumen.ingresosMes) },
   ] : []
 
@@ -208,7 +231,31 @@ function PanelAdmin() {
             {clubes.length === 0 && <p className="vacio">Ningún club coincide.</p>}
           </div>
         </Tarjeta>
+
+        <Tarjeta titulo={`Coaches (${totalCoaches})`} tour="admin-coaches">
+          <small className="suave">Planes Coach: pruebas, contratados y regalados. La búsqueda de arriba también filtra esta lista.</small>
+          <div className="filtros" role="group" aria-label="Filtro de coaches">
+            {FILTROS_COACH_ADMIN.map((f) => (
+              <button key={f.id} className={`chip${filtroCoach === f.id ? ' activa' : ''}`} aria-pressed={filtroCoach === f.id} onClick={() => setFiltroCoach(f.id)}>{f.etiqueta}</button>
+            ))}
+          </div>
+          <div className="lista admin-lista" data-testid="admin-coaches">
+            {coaches.map((c) => (
+              <button key={c.id} className="admin-fila" onClick={() => setSelCoach(c)} aria-label={`Abrir la ficha del coach ${c.nombre}`}>
+                <span className="admin-fila-texto">
+                  <strong>{c.nombre || 'Sin nombre'}</strong>
+                  <small>{c.correo}</small>
+                  <small>{c.alumnos} {c.alumnos === 1 ? 'alumno' : 'alumnos'}</small>
+                  <PeriodoCoach c={c} />
+                </span>
+                <span className={`plan-chip ${!coachConPlan(c, Date.now()) ? 'gratis' : c.origen === 'prueba' ? 'prueba' : c.origen === 'regalo' ? 'regalo' : 'pago'}`}>{etiquetaPlanCoach(c)}</span>
+              </button>
+            ))}
+            {coaches.length === 0 && <p className="vacio">Ningún coach coincide.</p>}
+          </div>
+        </Tarjeta>
       </div>
+      {selCoach && <FichaCoach c={selCoach} onCerrar={() => setSelCoach(null)} onCambio={async (m) => { toast(m); setSelCoach(null); await refrescar() }} />}
       {selClub && <FichaClub c={selClub} onCerrar={() => setSelClub(null)} onCambio={async (m) => { toast(m); setSelClub(null); await refrescar() }} />}
       {sel && <Ficha u={sel} onCerrar={() => setSel(null)} onCambio={async (m) => { toast(m); setSel(null); await refrescar() }} />}
     </>
@@ -343,6 +390,58 @@ function FichaClub({ c, onCerrar, onCambio }: { c: ClubAdmin; onCerrar: () => vo
           <div className="filtros">
             {[14, 30].map((d) => <button key={d} className="chip" onClick={() => setAccion({ tipo: 'dar', dias: d, origen: 'prueba' })}>{d} días</button>)}
           </div>
+          <h3 className="admin-sub">Quitar plan</h3>
+          <button className="btn peligro" disabled={!c.plan} onClick={() => setAccion({ tipo: 'quitar' })}>Quitar plan</button>
+        </>
+      ) : (
+        <div className="admin-confirmar" role="alertdialog" aria-label="Confirmar acción">
+          <p><strong>¿Confirmas?</strong> {textoAccion}</p>
+          <div className="fila-botones">
+            <button className={accion.tipo === 'quitar' ? 'btn peligro' : 'btn'} disabled={ocupado} onClick={() => void confirmar()}>Confirmar</button>
+            <button className="btn sec" disabled={ocupado} onClick={() => setAccion(null)}>Cancelar</button>
+          </div>
+        </div>
+      )}
+    </Hoja>
+  )
+}
+
+type AccionCoach = null | { tipo: 'dar'; dias: number; origen: OrigenPlan } | { tipo: 'quitar' }
+
+/** Ficha de un coach: plan, origen, desde/hasta, nº de alumnos; dar prueba, regalo o de pago, o quitar el plan. */
+function FichaCoach({ c, onCerrar, onCambio }: { c: CoachAdmin; onCerrar: () => void; onCambio: (mensaje: string) => Promise<void> }) {
+  const toast = useToast()
+  const [accion, setAccion] = useState<AccionCoach>(null)
+  const [ocupado, setOcupado] = useState(false)
+  const confirmar = async () => {
+    if (!accion) return
+    setOcupado(true)
+    const r = accion.tipo === 'quitar' ? await quitarPlanCoach(c.id) : await darPlanCoach(c.id, accion.dias, accion.origen)
+    setOcupado(false)
+    if (!r.ok) { toast(r.error); setAccion(null); return }
+    await onCambio(accion.tipo === 'quitar' ? 'Plan Coach quitado' : accion.origen === 'prueba' ? `Prueba de ${accion.dias} días dada` : accion.origen === 'regalo' ? `Plan Coach regalado: ${accion.dias} días` : `Plan Coach activado: ${accion.dias} días`)
+  }
+  const textoAccion = !accion ? '' : accion.tipo === 'quitar'
+    ? `Se quitará el plan Coach a ${c.nombre || c.correo} ahora mismo y volverá al plan gratuito (hasta 5 alumnos).`
+    : `${accion.origen === 'prueba' ? 'Prueba' : accion.origen === 'regalo' ? 'Plan Coach regalado' : 'Plan Coach de pago'} de ${accion.dias} días para ${c.nombre || c.correo}${coachConPlan(c, Date.now()) ? ' (se suma al plan que ya tiene)' : ''}.`
+  return (
+    <Hoja titulo={c.nombre || 'Coach'} onCerrar={onCerrar}>
+      <div className="admin-ficha" data-testid="admin-ficha-coach">
+        {c.correo && <div className="fila-sep"><small>Correo</small><span>{c.correo}</span></div>}
+        <div className="fila-sep"><small>Alumnos</small><span>{c.alumnos}</span></div>
+        <div className="fila-sep"><small>Plan</small><span>{etiquetaPlanCoach(c)}</span></div>
+        <div className="fila-sep"><small>Origen</small><span>{c.origen === 'prueba' ? 'Prueba' : c.origen === 'regalo' ? 'Regalo' : c.origen === 'pago' ? 'Pago' : c.porClub ? 'Club' : '—'}</span></div>
+        <div className="fila-sep"><small>Periodo</small><PeriodoCoach c={c} /></div>
+        <div className="fila-sep"><small>Prueba usada</small><span>{c.pruebaUsada ? 'Sí' : 'No'}</span></div>
+      </div>
+      {!accion ? (
+        <>
+          <h3 className="admin-sub">Activar plan Coach (de pago)</h3>
+          <div className="filtros">{DURACIONES.map((d) => <button key={d.dias} className="chip" onClick={() => setAccion({ tipo: 'dar', dias: d.dias, origen: 'pago' })}>{d.etiqueta}</button>)}</div>
+          <h3 className="admin-sub">Regalar plan Coach</h3>
+          <div className="filtros">{DURACIONES.map((d) => <button key={d.dias} className="chip" onClick={() => setAccion({ tipo: 'dar', dias: d.dias, origen: 'regalo' })}>{d.etiqueta}</button>)}</div>
+          <h3 className="admin-sub">Dar prueba</h3>
+          <div className="filtros">{[14, 30].map((d) => <button key={d} className="chip" onClick={() => setAccion({ tipo: 'dar', dias: d, origen: 'prueba' })}>{d} días</button>)}</div>
           <h3 className="admin-sub">Quitar plan</h3>
           <button className="btn peligro" disabled={!c.plan} onClick={() => setAccion({ tipo: 'quitar' })}>Quitar plan</button>
         </>

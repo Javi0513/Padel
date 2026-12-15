@@ -132,6 +132,19 @@ describe('participantes', () => {
   })
 })
 
+describe('chat de grupo de clase', () => {
+  const datos = { abiertos: [], torneos: [], gruposClase: [{ id: 'gc', coach: 'k', miembros: ['a', 'b'] }] }
+  const sala = { tipo: 'c', id: 'gc' } as const
+  it('participan el coach y los miembros; el coach modera', () => {
+    for (const u of ['k', 'a', 'b']) expect(esParticipante(sala, u, datos)).toBe(true)
+    expect(esParticipante(sala, 'z', datos)).toBe(false)
+    expect(esModeradorSala(sala, 'k', datos)).toBe(true)
+    expect(esModeradorSala(sala, 'a', datos)).toBe(false)
+    expect(salaDeRuta('c', 'gc')).toEqual(sala)
+    expect(claveSala(sala)).toBe('c:gc')
+  })
+})
+
 describe('salas y rutas', () => {
   it('clave y ruta', () => {
     expect(claveSala({ tipo: 'p', id: 'abc' })).toBe('p:abc')

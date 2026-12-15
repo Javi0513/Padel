@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  coachesAdminDemo, conPlanCoachDado, etiquetaPlanCoach, filtrarCoaches, resumenCoaches, sinPlanCoach,
   aCsv, celdaCsv, clubesAdminDemo, conPlanClubDado, etiquetaPlanClub, filtrarClubes, resumenClubes, sinPlanClub, type FiltroClubAdmin, conPlanDado, diasHastaFecha, etiquetaPlan, filtrarUsuarios, ingresosMes, lunesDe, resumenDe, semanasDe, sinPlan, usuariosDemo, type UsuarioAdmin,
 } from './admin'
 
@@ -185,5 +186,32 @@ describe('clubes del panel (0014)', () => {
     expect(sin.pruebaUsada).toBe(true)
     expect(etiquetaPlanClub(sin, AHORA)).toBe('Sin plan')
     expect(etiquetaPlanClub(lista.find((c) => c.id === 'demo-c5')!, AHORA)).toBe('Caducado')
+  })
+})
+
+describe('coaches (0015)', () => {
+  const lista = coachesAdminDemo(AHORA)
+  it('filtra por plan, origen y caducidad', () => {
+    expect(filtrarCoaches(lista, '', 'todos', AHORA)).toHaveLength(5)
+    expect(filtrarCoaches(lista, '', 'con_plan', AHORA)).toHaveLength(3)
+    expect(filtrarCoaches(lista, '', 'prueba', AHORA).map((c) => c.id)).toEqual(['demo-k1'])
+    expect(filtrarCoaches(lista, '', 'pago', AHORA)).toHaveLength(1)
+    expect(filtrarCoaches(lista, '', 'regalo', AHORA)).toHaveLength(1)
+    expect(filtrarCoaches(lista, '', 'caducan_7_dias', AHORA).map((c) => c.id)).toEqual(['demo-k1'])
+    expect(filtrarCoaches(lista, 'tres', 'todos', AHORA)).toHaveLength(1)
+  })
+  it('resumen y etiquetas', () => {
+    expect(resumenCoaches(lista, AHORA)).toEqual({ coachesEnPrueba: 1, coachesPago: 1, coachesRegalo: 1, coachesCaducan7: 1 })
+    expect(etiquetaPlanCoach(lista[0], AHORA)).toBe('Coach · Prueba')
+    expect(etiquetaPlanCoach(lista[4], AHORA)).toBe('Sin plan')
+  })
+  it('dar y quitar plan (se suman los días si ya tiene)', () => {
+    const sin = conPlanCoachDado(lista[4], 30, 'regalo', AHORA)
+    expect(sin.plan).toBe(true)
+    expect(sin.diasRestantes).toBe(30)
+    const mas = conPlanCoachDado(lista[0], 30, 'pago', AHORA)
+    expect(mas.diasRestantes).toBe(32)
+    expect(sinPlanCoach(mas)).toMatchObject({ plan: false, origen: null, hasta: null })
+    expect(sinPlanCoach(mas).pruebaUsada).toBe(true)
   })
 })
