@@ -10,12 +10,14 @@ import { InicialClub } from '../components/SelectorClub'
 import { useToast } from '../components/Toast'
 import { TituloSeccion } from '../components/TituloSeccion'
 import { apuntarse } from '../data/acciones'
-import { alternarSeguir, rankingLocal, useClubes, useRankingClub } from '../data/clubes'
+import { alternarSeguir, fijarPatrocinadoresClub, rankingLocal, useClubes, useRankingClub } from '../data/clubes'
 import { useStore } from '../data/store'
 import { useSocial } from '../data/socialEstado'
-import { usePlayerMap, useYo } from '../hooks'
+import { usePlan, usePlayerMap, useYo } from '../hooks'
+import { ApartadoPatrocinadores, EditorPatrocinadores } from '../components/EditorPatrocinadores'
+import { puedePatrocinadores } from '../lib/patrocinadores'
 import {
-  abiertosDelClub, clubIdDe, dominioWeb, enlaceTelefono, enlacesComoLlegar, enlaceWeb, nombreServicio, NOMBRE_TIPO_CLUB, partidosEsteMes, puedeEditarClub,
+  abiertosDelClub, clubIdDe, esGestorClub, type Club, dominioWeb, enlaceTelefono, enlacesComoLlegar, enlaceWeb, nombreServicio, NOMBRE_TIPO_CLUB, partidosEsteMes, puedeEditarClub,
 } from '../lib/clubes'
 import { fechaCorta, hora } from '../lib/formato'
 import { formatoNivel } from '../lib/nivel'
@@ -92,6 +94,8 @@ export function ClubPagina() {
           <Mapa etiqueta={`Mapa de ${club.nombre}`} centro={club} zoom={15} marcadores={[{ id: club.id, lat: club.lat, lng: club.lng, titulo: club.nombre }]} interactivo={false} alto={180} />
         </section>
 
+        {esGestorClub(club, yo.id) && <PatrocinadoresClub club={club} />}
+
         <section className="tarjeta" aria-label="Partidos abiertos en el club">
           <TituloSeccion className="peq">Próximos partidos abiertos</TituloSeccion>
           {proximos.length === 0 && <small>No hay partidos abiertos en este club ahora mismo.</small>}
@@ -166,5 +170,24 @@ export function ClubPagina() {
         )}
       </div>
     </>
+  )
+}
+
+/** Patrocinadores del club (solo su gestor): salen en el directo de sus torneos y partidos, salvo que el torneo ponga los suyos. */
+function PatrocinadoresClub({ club }: { club: Club }) {
+  const { plan } = usePlan()
+  const toast = useToast()
+  const permitido = puedePatrocinadores(plan, club)
+  const guardar = async (l: NonNullable<Club['patrocinadores']>) => {
+    const r = await fijarPatrocinadoresClub(club.id, l)
+    toast(r.ok ? 'Patrocinadores guardados' : r.error)
+  }
+  return (
+    <section className="tarjeta" aria-label="Patrocinadores del club" data-tour="club-patrocinadores">
+      <TituloSeccion className="peq">Patrocinadores</TituloSeccion>
+      <ApartadoPatrocinadores permitido={permitido} ayuda="Hasta 8 logos. Salen como «Patrocinado por» en el directo de los torneos de este club (cada torneo puede poner los suyos).">
+        <EditorPatrocinadores lista={club.patrocinadores ?? []} onChange={(l) => void guardar(l)} />
+      </ApartadoPatrocinadores>
+    </section>
   )
 }

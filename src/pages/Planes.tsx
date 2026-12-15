@@ -92,6 +92,7 @@ export function Planes() {
               <li>Peñas y retos ilimitados</li>
               <li>Grabación de jugadas sin límite</li>
               <li>Estadísticas avanzadas en tu Perfil</li>
+              <li>Logos de patrocinadores en el directo</li>
               <li>Insignia PRO junto a tu nombre</li>
             </ul>
             {botonPro}
@@ -104,6 +105,7 @@ export function Planes() {
             <small className="plan-nota">{periodo === 'mensual' ? 'Cancelas cuando quieras.' : `${equivalenteMensualAnual('club')} al mes · ahorras un ${ahorroAnualPct('club')} %`}</small>
             <ul>
               <li>Los torneos de tu club verificado, sin límite de torneos ni de parejas</li>
+              <li>Logos de patrocinadores en el directo de tu club y sus torneos</li>
               <li>Se contrata por contacto</li>
             </ul>
             <a className="btn sec block" href={mailto('Club')}>Solicitar información</a>

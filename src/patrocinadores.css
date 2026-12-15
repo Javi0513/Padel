@@ -1,0 +1,50 @@
+/* Patrocinadores en el directo (v0.21.0): franja «Patrocinado por» y editor de logos */
+/* .patro-banda marca el espacio disponible (invisible); .patro-caja es la franja visible y se ajusta al contenido */
+.patro-banda { position: absolute; z-index: 2; left: 8px; bottom: 8px; width: min(calc(100% - 120px), 360px); pointer-events: none; display: flex; }
+.patro-caja {
+  display: flex; flex-direction: column; gap: 3px; padding: 5px 8px 6px; border-radius: 10px; width: fit-content; max-width: 100%;
+  background: rgba(5, 6, 5, 0.62); border: 1px solid rgba(255, 255, 255, 0.14); color: #EEF2EE; box-sizing: border-box;
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+}
+.patro-etq { font-size: 9px; line-height: 1; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(238, 242, 238, 0.8); }
+.patro-fila { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--patro-h, 24px); }
+.patro-logo {
+  flex: 0 0 var(--patro-w, 100px); height: var(--patro-h, 24px); display: flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, 0.92); border-radius: 7px; padding: 3px 6px; min-width: 0; box-sizing: border-box;
+}
+.patro-logo img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; user-select: none; }
+.patro-fila.rota { animation-name: patro-ciclo; animation-timing-function: linear; animation-fill-mode: both; animation-iteration-count: 1; }
+@keyframes patro-ciclo { 0% { opacity: 0; } 7%, 91% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .patro-fila.rota { animation: none; } }
+
+/* Espectador en pantalla grande: la franja crece con la pantalla (TV del bar) */
+@media (min-width: 900px) { .patro-banda.ver { left: 12px; bottom: 12px; width: min(55%, 640px); } .patro-banda.ver .patro-caja { padding: 7px 10px 8px; } .patro-etq { font-size: 11px; } }
+@media (min-width: 1600px) { .patro-banda.ver { left: 18px; bottom: 18px; width: min(50%, 920px); } .patro-banda.ver .patro-caja { padding: 10px 14px 12px; border-radius: 14px; } .patro-etq { font-size: 14px; } .patro-logo { border-radius: 10px; padding: 5px 10px; } }
+/* Modo pantalla completa (móvil apaisado): el marcador está abajo a la izquierda; la franja va justo encima, a su ancho */
+@media (orientation: landscape) and ((max-height: 500px) or (pointer: coarse)) and (min-width: 560px) {
+  .patro-banda.ver { left: calc(10px + env(safe-area-inset-left)); bottom: calc(112px + env(safe-area-inset-bottom)); width: clamp(190px, 30vw, 300px); } .patro-banda.ver .patro-caja { padding: 4px 6px 5px; }
+}
+.video-caja:fullscreen .patro-banda.ver { left: 18px; bottom: 18px; }
+
+/* Emisor/anotador: pequeña, sin tapar +PUNTO ni la barra */
+.patro-banda.emisor { left: 8px; bottom: 6px; width: min(calc(100% - 16px), 300px); z-index: 3; }
+.patro-banda.emisor .patro-caja { padding: 3px 6px 4px; gap: 2px; background: rgba(5, 6, 5, 0.55); }
+.patro-banda.emisor .patro-etq { font-size: 8px; }
+@media (orientation: landscape) {
+  .patro-banda.emisor {
+    left: 50%; transform: translateX(-50%); bottom: calc(8px + env(safe-area-inset-bottom)); justify-content: center;
+    width: min(calc(100% - 2 * (clamp(130px, 21vw, 190px) + 24px) - env(safe-area-inset-left) - env(safe-area-inset-right)), 420px);
+  }
+}
+
+/* Editor de logos (club, torneo y Emitir) */
+.patro-editor { display: flex; flex-direction: column; gap: 10px; }
+.patro-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.patro-item { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+.patro-item .patro-miniatura { height: 44px; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.92); border-radius: 8px; padding: 3px 6px; box-sizing: border-box; }
+.patro-item .patro-miniatura img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.patro-item input[type='text'] { min-width: 0; width: 100%; }
+.patro-acciones { display: flex; gap: 4px; }
+.patro-acciones .icono-btn { width: 36px; height: 36px; min-height: 36px; }
+.patro-bloqueado { display: flex; flex-direction: column; gap: 8px; }
+.patro-bloqueado .titulo-candado { display: flex; align-items: center; gap: 8px; font-weight: 700; }

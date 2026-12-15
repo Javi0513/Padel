@@ -237,6 +237,25 @@ select public.directo_cf_uso_mes('<id del club>') / 3600.0 as horas_mes;   -- so
 
 Límites conocidos: el directo Club Pro no admite (todavía) los mandos remotos de un partido programado (anotador y equipo van por el modo normal); si el emisor se cae más de 3 minutos, el directo se da por terminado para los espectadores nuevos.
 
+## Patrocinadores (0012)
+
+Solo hace falta si quieres que los logos de patrocinadores salgan en el directo (función de **Pro** y de los **clubes con plan Club o Club Pro**). Sin esto la app sigue funcionando: el apartado «Patrocinadores» avisa de que aún no está activo en el servidor.
+
+**Paso 1 · Ejecutar el SQL.** SQL Editor → *New query* → pega `supabase/migrations/0012_patrocinadores.sql` → **Run** (después de 0008, 0009 y 0010). Es idempotente. Hace cuatro cosas:
+
+- Crea el **bucket público `patrocinadores`** en Storage (máx. 150 KB por archivo; webp, png o jpeg) y sus políticas en `storage.objects`: cualquiera puede **ver** los logos; solo puedes **subir, cambiar o borrar** dentro de tu carpeta `<tu id de usuario>/`.
+- Añade `clubes.patrocinadores` (lista de hasta 8 logos `{ id, url, nombre? }`; la url debe ser `https` y apuntar a ese bucket). Solo la cambia el **gestor del club** (`clubes.creado_por`, aunque el club esté verificado) con la función `club_fijar_patrocinadores()`, que exige Pro o un club **verificado con plan Club/Club Pro** (error `plan_patrocinadores`). `editar_club` no cambia.
+- Los logos de un **torneo** van dentro de su configuración (`tournaments.config -> 'patrocinadores'`; si no existe, hereda los del club). Mismo formato validado y un trigger que exige Pro del organizador o torneo de un club verificado con plan. El límite de 40 kB de la configuración no cambia (8 logos son unos cientos de bytes).
+- Si tu proyecto no tuviera Storage, el SQL lo avisa y se salta el bucket.
+
+**Paso 2 · Comprobar el bucket.** Supabase → **Storage**: debe aparecer `patrocinadores` marcado como **Public**. No hay que crear nada más ni activar claves.
+
+**Paso 3 · Probar.** Con la cuenta que creó un club con plan (o con una cuenta Pro): Clubes → tu club → **Patrocinadores** → *Añadir logo*. Se redimensiona en el móvil (máx. 400 px y 150 KB) antes de subirlo. Para dar el plan a un club: `update public.clubes set verificado = true, club_plan = 'club' where id = '<id del club>';`.
+
+**Cómo viajan los logos al público.** Por el mismo canal que el marcador: en el directo entre móviles (PeerJS) por el canal de datos; en el directo Club Pro, por el broadcast de Supabase Realtime. Solo se mandan al entrar un espectador y cuando cambian (no con cada punto). En el directo Club Pro solo viajan URLs del servidor (una imagen incrustada no cabe en un mensaje de Realtime).
+
+**Notas.** Al quitar un logo de la lista **no se borra** el archivo del bucket (puede estar copiado en un torneo o en otro directo); los archivos ocupan como mucho 150 KB. Los logos de un club deben estar en la carpeta de su gestor. Los ajustes de «qué logos salen en este directo» se guardan en el dispositivo del emisor.
+
 ## Cuenta (0.20)
 
 Perfil → **Cuenta** permite cambiar la contraseña y el correo. No hay migración SQL: todo va por Supabase Auth. Plan Pro, nivel, partidos, amigos, dispositivos, avisos push e invitaciones están ligados al **id de usuario** (`auth.users.id`), nunca al correo (el correo vive solo en `auth.users` y nada de `public` ni de las funciones lo usa), así que al cambiarlo se conserva todo.

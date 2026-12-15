@@ -217,6 +217,57 @@ export function dibujarMarcador(ctx: CanvasRenderingContext2D, d: DatosMarcador,
   ctx.restore()
 }
 
+/** Imágenes de logos ya cargadas (por URL). Con CORS anónimo para no «manchar» el canvas y poder grabarlo. */
+const imagenesLogo = new Map<string, HTMLImageElement | 'cargando' | 'error'>()
+
+/** Imagen lista para dibujar, o null si aún carga o falló (se pide una sola vez). */
+export function imagenLogo(url: string): HTMLImageElement | null {
+  const g = imagenesLogo.get(url)
+  if (g && g !== 'cargando' && g !== 'error') return g
+  if (g) return null
+  if (typeof Image === 'undefined') return null
+  imagenesLogo.set(url, 'cargando')
+  const img = new Image()
+  if (!url.startsWith('data:')) img.crossOrigin = 'anonymous'
+  img.onload = () => imagenesLogo.set(url, img)
+  img.onerror = () => imagenesLogo.set(url, 'error')
+  img.src = url
+  return null
+}
+
+/** Logo del patrocinador actual en la esquina inferior derecha (sobre fondo oscuro con pastilla clara), sin tapar el marcador. */
+export function dibujarPatrocinador(ctx: CanvasRenderingContext2D, img: CanvasImageSource, tam: { width: number; height: number }, ancho = ANCHO, alto = ALTO) {
+  const k = ancho / ANCHO
+  const maxW = 190 * k
+  const maxH = 56 * k
+  const esc = Math.min(maxW / tam.width, maxH / tam.height, 1)
+  const w = tam.width * esc
+  const h = tam.height * esc
+  const pad = 8 * k
+  const etq = 14 * k
+  const cajaW = Math.max(w + pad * 2 + 12 * k, 120 * k)
+  const cajaH = etq + h + pad * 2 + 10 * k
+  const x0 = ancho - cajaW - 24 * k
+  const y0 = alto - cajaH - 24 * k
+  ctx.save()
+  ctx.fillStyle = 'rgba(5,6,5,0.66)'
+  ctx.beginPath()
+  ctx.roundRect(x0, y0, cajaW, cajaH, 12 * k)
+  ctx.fill()
+  ctx.fillStyle = 'rgba(238,242,238,0.82)'
+  ctx.font = `700 ${10.5 * k}px ${FUENTE}`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText('PATROCINADO POR', x0 + cajaW / 2, y0 + pad + etq / 2 - 1 * k)
+  const cy = y0 + pad + etq + 4 * k
+  ctx.fillStyle = 'rgba(255,255,255,0.93)'
+  ctx.beginPath()
+  ctx.roundRect(x0 + (cajaW - w) / 2 - 6 * k, cy - 3 * k, w + 12 * k, h + 6 * k, 8 * k)
+  ctx.fill()
+  ctx.drawImage(img, x0 + (cajaW - w) / 2, cy, w, h)
+  ctx.restore()
+}
+
 /** Compone vídeo + marcador en un canvas fijo de 1280x720 y lo expone como MediaStream. */
 export class Compositor {
   readonly canvas: HTMLCanvasElement
@@ -224,7 +275,7 @@ export class Compositor {
   private timer: ReturnType<typeof setInterval> | undefined
   private stream: MediaStream | null = null
 
-  constructor(private getVideo: () => HTMLVideoElement | null, private getMarcador: () => DatosMarcador | null) {
+  constructor(private getVideo: () => HTMLVideoElement | null, private getMarcador: () => DatosMarcador | null, private getPatrocinador: () => { url: string } | null = () => null) {
     this.canvas = document.createElement('canvas')
     this.canvas.width = ANCHO
     this.canvas.height = ALTO
@@ -253,6 +304,9 @@ export class Compositor {
     }
     const m = this.getMarcador()
     if (m) dibujarMarcador(ctx, m)
+    const p = this.getPatrocinador()
+    const img = p ? imagenLogo(p.url) : null
+    if (img && img.naturalWidth > 0) dibujarPatrocinador(ctx, img, { width: img.naturalWidth, height: img.naturalHeight })
   }
 
   detener() {
@@ -387,6 +441,8 @@ export interface OpcionesSesion {
   getOrigen: () => MediaStream | null
   getVideo: () => HTMLVideoElement | null
   getMarcador: () => DatosMarcador | null
+  /** Logo actual del patrocinador (null = ninguno); solo se dibuja con marcador incrustado */
+  getPatrocinador?: () => { url: string } | null
   alCambiar: () => void
 }
 
@@ -420,7 +476,7 @@ export class SesionGrabacion {
     this.liberarFuente()
     let nueva: Fuente
     if (this.conMarcador) {
-      const compositor = new Compositor(this.op.getVideo, this.op.getMarcador)
+      const compositor = new Compositor(this.op.getVideo, this.op.getMarcador, this.op.getPatrocinador)
       const lienzo = compositor.iniciar(30)
       nueva = { origen, conMarcador: true, compositor, stream: new MediaStream([...lienzo.getVideoTracks(), ...origen.getAudioTracks()]) }
     } else {

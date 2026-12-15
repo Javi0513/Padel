@@ -5,6 +5,7 @@
  */
 import type { DetallePunto, Golpe, Lado, TipoPunto } from '../data/types'
 import { esGolpe, esTipoPunto } from './golpes'
+import { validarMensajePatro, type MensajePatro } from './patrocinadores'
 
 export const PREFIJO_EMISION = 'palazo-'
 export const MAX_NOMBRE = 60
@@ -68,6 +69,8 @@ export type OrdenDirecto =
 export type MensajeDirecto =
   | ({ t: 'estado' } & EstadoDirecto)
   | { t: 'fin' }
+  /** Host -> espectadores: logos de patrocinadores (se manda al entrar y cuando cambian, no con cada punto) */
+  | MensajePatro
   /** Cliente -> host: rol que pide y, para equipo/anotador, el token del enlace */
   | { t: 'hello'; rol: RolDirecto; token?: string }
   /** Host -> cliente: rol concedido (o rechazado) */
@@ -106,6 +109,7 @@ export function validarMensaje(x: unknown): MensajeDirecto | null {
   if (typeof x !== 'object' || x === null || Array.isArray(x)) return null
   const o = x as Record<string, unknown>
   if (o.t === 'fin') return { t: 'fin' }
+  if (o.t === 'patro') return validarMensajePatro(o)
   if (o.t === 'hello') {
     if (o.rol !== 'espectador' && o.rol !== 'equipo' && o.rol !== 'anotador') return null
     if (o.token === undefined) return { t: 'hello', rol: o.rol }

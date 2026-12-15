@@ -4,6 +4,7 @@
  */
 import type { Match, OpenMatch } from '../data/types'
 import { haversineKm, type Coord } from './distancia'
+import type { Patrocinador } from './patrocinadores'
 
 export type TipoClub = 'indoor' | 'outdoor' | 'mixto'
 export const TIPOS_CLUB: { id: TipoClub; nombre: string }[] = [
@@ -39,9 +40,14 @@ export interface Club {
   verificado: boolean
   /** Plan Club / Club Pro (0009, solo SQL): un club verificado con plan tiene sus torneos sin límite */
   clubPlan?: 'club' | 'club_pro'
+  /** Logos de patrocinadores del club (0012); solo los cambia su gestor (`creadoPor`) */
+  patrocinadores?: Patrocinador[]
 }
 
-export type DatosClub = Omit<Club, 'id' | 'creadoPor' | 'verificado' | 'clubPlan'>
+export type DatosClub = Omit<Club, 'id' | 'creadoPor' | 'verificado' | 'clubPlan' | 'patrocinadores'>
+
+/** ¿Es el gestor del club (quien lo creó)? Gestiona sus patrocinadores aunque el club esté verificado. */
+export const esGestorClub = (club: Pick<Club, 'creadoPor'>, uid: string | null | undefined): boolean => !!uid && club.creadoPor === uid
 
 /** Distancia mínima (km) entre clubes distintos para no considerarlos el mismo sitio. */
 export const RADIO_DUPLICADO_KM = 0.3

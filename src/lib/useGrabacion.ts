@@ -4,6 +4,7 @@ import { usePlanDe } from '../data/planEstado'
 import { useYoOpcional } from '../hooks'
 import { jugadasGuardadas, sumarJugada } from './jugadas'
 import { puedeGuardarJugada } from './planes'
+import { logoActual, type Patrocinador } from './patrocinadores'
 import { MENSAJE_SIN_SOPORTE, SesionGrabacion, guardarArchivo, soportaGrabacion, type DatosMarcador, type ResultadoGrabacion } from './grabacion'
 
 interface Opciones {
@@ -14,12 +15,14 @@ interface Opciones {
   marcador: DatosMarcador | null
   /** Identifica el partido para contar sus jugadas guardadas (límite del plan Gratis). Sin él, no se limita. */
   clavePartido?: string
+  /** Logos visibles: en la grabación con marcador sale el logo actual en una esquina */
+  patrocinadores?: Patrocinador[]
 }
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : 'No se pudo completar la grabación.')
 
 /** Hook de grabación para Emitir y los espectadores. */
-export function useGrabacion({ origen, video, marcador, clavePartido }: Opciones) {
+export function useGrabacion({ origen, video, marcador, clavePartido, patrocinadores }: Opciones) {
   const plan = usePlanDe(useYoOpcional())
   const [guardadas, setGuardadas] = useState(() => (clavePartido ? jugadasGuardadas(clavePartido) : 0))
   const limite = plan.limites.jugadasPorPartido
@@ -31,6 +34,8 @@ export function useGrabacion({ origen, video, marcador, clavePartido }: Opciones
   const [ocupado, setOcupado] = useState(false)
   const origenRef = useRef(origen)
   const marcadorRef = useRef(marcador)
+  const patroRef = useRef(patrocinadores)
+  patroRef.current = patrocinadores
   origenRef.current = origen
   marcadorRef.current = marcador
   const [soportado] = useState(soportaGrabacion)
@@ -38,6 +43,7 @@ export function useGrabacion({ origen, video, marcador, clavePartido }: Opciones
     getOrigen: () => origenRef.current,
     getVideo: () => video.current,
     getMarcador: () => marcadorRef.current,
+    getPatrocinador: () => { const l = patroRef.current; return l && l.length ? logoActual(l, Date.now()) : null },
     alCambiar: redibujar,
   }))
 

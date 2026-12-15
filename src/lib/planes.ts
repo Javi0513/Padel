@@ -33,11 +33,13 @@ export interface LimitesPlan {
   /** Retos activos enviados a la vez (null = sin límite). */
   retosActivos: number | null
   estadisticasAvanzadas: boolean
+  /** Logos de patrocinadores en el directo (v0.21). También lo tienen los clubes verificados con plan Club/Club Pro. */
+  patrocinadores: boolean
 }
 
 export const LIMITES: Record<IdPlan, LimitesPlan> = {
-  gratis: { dispositivos: 2, jugadasPorPartido: 5, torneosActivos: 2, jugadoresPorTorneo: 32, penasCreadas: 1, retosActivos: 3, estadisticasAvanzadas: false },
-  pro: { dispositivos: 5, jugadasPorPartido: null, torneosActivos: null, jugadoresPorTorneo: 128, penasCreadas: null, retosActivos: null, estadisticasAvanzadas: true },
+  gratis: { dispositivos: 2, jugadasPorPartido: 5, torneosActivos: 2, jugadoresPorTorneo: 32, penasCreadas: 1, retosActivos: 3, estadisticasAvanzadas: false, patrocinadores: false },
+  pro: { dispositivos: 5, jugadasPorPartido: null, torneosActivos: null, jugadoresPorTorneo: 128, penasCreadas: null, retosActivos: null, estadisticasAvanzadas: true, patrocinadores: true },
 }
 
 /**
@@ -120,7 +122,7 @@ export const diasRestantes = (info: InfoPlan | null | undefined, ahora: number =
 
 /* ---------- Comprobaciones de límites ---------- */
 
-export type TipoLimite = 'torneos' | 'parejas' | 'penas' | 'retos' | 'jugadas'
+export type TipoLimite = 'torneos' | 'parejas' | 'penas' | 'retos' | 'jugadas' | 'patrocinadores'
 
 /** Hay hueco para otra posición bajo un tope (null = sin tope). */
 const bajoTope = (usados: number, tope: number | null) => tope === null || usados < tope
@@ -152,6 +154,8 @@ export const esRetoActivo = (estado: string) => estado === 'propuesto' || estado
 export interface MensajeLimite {
   titulo: string
   texto: string
+  /** Texto del botón (por defecto «Ver planes») */
+  boton?: string
 }
 
 /** Texto del aviso de límite (el componente único `AvisoLimite` lo muestra con «Ver planes»). */
@@ -168,6 +172,8 @@ export function mensajeLimite(tipo: TipoLimite): MensajeLimite {
       return { titulo: 'Límite de retos', texto: `Con el plan Gratis puedes tener ${g.retosActivos} retos activos enviados a la vez. Espera a que se resuelvan o hazte Pro.` }
     case 'jugadas':
       return { titulo: 'Jugadas guardadas', texto: `Con el plan Gratis puedes guardar ${g.jugadasPorPartido} jugadas por partido. Con Pro, sin límite.` }
+    case 'patrocinadores':
+      return { titulo: 'Patrocinadores en el directo', texto: 'Los logos de patrocinadores en la retransmisión son de Pro y de los clubes con plan Club o Club Pro. Hazte Pro para mostrar hasta 8 logos en tus directos.', boton: 'Hazte Pro' }
   }
 }
 
@@ -218,7 +224,8 @@ export const FILAS_COMPARATIVA: FilaComparativa[] = [
   { etiqueta: 'Retos activos enviados', gratis: String(LIMITES.gratis.retosActivos), pro: SIN },
   { etiqueta: 'Estadísticas básicas', gratis: SI, pro: SI },
   { etiqueta: 'Estadísticas avanzadas (evolución, compañeros, clubes, rachas)', gratis: '—', pro: SI },
+  { etiqueta: 'Logos de patrocinadores en el directo', gratis: '—', pro: SI },
   { etiqueta: 'Insignia PRO junto a tu nombre', gratis: '—', pro: SI },
 ]
 
-export const NOTA_CLUB = `Los planes Club y Club Pro (para clubes) quitan el límite de torneos y de parejas a los torneos de un club verificado, sea cual sea el plan de quien los organiza. Club Pro añade además el directo para muchos espectadores: hasta ${CUPOS_DIRECTO_CF.espectadoresPorDirecto} por directo y ${CUPOS_DIRECTO_CF.horasMes} horas de espectador al mes, para los directos que emite el gestor del club. Se contratan por contacto.`
+export const NOTA_CLUB = `Los planes Club y Club Pro (para clubes) quitan el límite de torneos y de parejas a los torneos de un club verificado, sea cual sea el plan de quien los organiza. Club Pro añade además el directo para muchos espectadores: hasta ${CUPOS_DIRECTO_CF.espectadoresPorDirecto} por directo y ${CUPOS_DIRECTO_CF.horasMes} horas de espectador al mes, para los directos que emite el gestor del club. Los clubes con plan Club o Club Pro también pueden poner los logos de sus patrocinadores en el directo de sus torneos. Se contratan por contacto.`

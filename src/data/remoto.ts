@@ -4,6 +4,7 @@
  */
 import { supabase } from '../lib/supabase'
 import type { OrigenPlan } from '../lib/planes'
+import { normalizarPatrocinadores, type Patrocinador } from '../lib/patrocinadores'
 import type {
   Match, EstadoConfirmacion, OpenMatch, Pareja, PartidoTorneo, Player, Posicion, Mano, RondaSocial, SetScore, Tournament, TipoPartido,
   ConfigSocial, ConfigAbierto, OpcionesTorneo, FormatoTorneo, EstadoTorneo, Lado, Avatar, CategoriaTorneo, HorarioTorneo,
@@ -135,6 +136,8 @@ interface TorneoConfig {
   /** Categorías (v0.18): lo que no son partidos de cada una; sus parejas y cuadros van en `cuadro.categorias` */
   categorias?: ConfigCategoria[]
   horario?: HorarioTorneo
+  /** Patrocinadores del torneo (v0.21): ausente = hereda del club */
+  patrocinadores?: Patrocinador[]
 }
 export interface ConfigCategoria {
   id: string
@@ -385,6 +388,7 @@ export function torneoDesdeFilas(
     nivelMax: Number(f.nivel_max),
     estado,
     creador: f.creador,
+    ...(Array.isArray(config.patrocinadores) ? { patrocinadores: normalizarPatrocinadores(config.patrocinadores, false) } : {}),
   }
   // Torneo con categorías (v0.18): cada una guarda su formato, estado y datos
   if (config.categorias?.length) {
@@ -462,9 +466,11 @@ export function torneoAConfig(t: Tournament): TorneoConfig {
         ...(c.configAbierto ? { configAbierto: c.configAbierto } : {}),
       })),
       ...(t.horario ? { horario: t.horario } : {}),
+      ...(t.patrocinadores ? { patrocinadores: t.patrocinadores } : {}),
     }
   }
   return {
+    ...(t.patrocinadores ? { patrocinadores: t.patrocinadores } : {}),
     ...(t.configSocial ? { configSocial: t.configSocial } : {}),
     ...(t.semillaSocial !== undefined ? { semillaSocial: t.semillaSocial } : {}),
     ...(t.participantesSociales ? { participantesSociales: t.participantesSociales } : {}),

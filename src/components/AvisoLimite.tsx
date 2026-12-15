@@ -11,7 +11,7 @@ export function AvisoLimite({ tipo, onNavegar }: { tipo: TipoLimite; onNavegar?:
     <div className="aviso-limite" role="alert" data-tour="aviso-limite">
       <strong>{m.titulo}</strong>
       <p>{m.texto}</p>
-      <Link className="btn" to="/planes" onClick={onNavegar}>Ver planes</Link>
+      <Link className="btn" to="/planes" onClick={onNavegar}>{m.boton ?? 'Ver planes'}</Link>
     </div>
   )
 }

@@ -12,6 +12,7 @@ import { useEspectador } from '../lib/directoP2P'
 import { useEspectadorCf } from '../lib/directoCf'
 import { cfDeBusqueda, modoVision } from '../lib/directoCfLogica'
 import { modoRemoto } from '../lib/supabase'
+import { BandaPatrocinadores } from '../components/BandaPatrocinadores'
 import { EstadisticasVivo } from '../components/EstadisticasVivo'
 import { useRegistroProgramado } from '../data/registroProgramado'
 import type { EstadoDirecto, RolDirecto } from '../lib/directoMensajes'
@@ -31,7 +32,7 @@ export function VerRemoto({ id, rol = 'espectador', token }: { id: string; rol?:
   const usaCf = modoVision(cf, modoRemoto) === 'cf'
   const vCf = useEspectadorCf(id, cf ?? '', usaCf)
   const p2p = useEspectador(id, { rol, token, activo: !usaCf || vCf.fallo })
-  const { conexion, datos, stream, reintentarAhora, agotado } = usaCf && !vCf.fallo ? vCf : p2p
+  const { conexion, datos, stream, reintentarAhora, agotado, patro } = usaCf && !vCf.fallo ? vCf : p2p
   const bloqueo = usaCf && !vCf.fallo ? vCf.bloqueo : null
   const avisoCf = usaCf && vCf.fallo ? 'No se pudo conectar con el directo Club Pro; probamos con el modo normal.' : ''
   const caja = useRef<HTMLDivElement>(null)
@@ -77,6 +78,7 @@ export function VerRemoto({ id, rol = 'espectador', token }: { id: string; rol?:
     video,
     marcador: estado ? datosMarcador(estado, nA, nB) : null,
     clavePartido: `directo:${id}`,
+    patrocinadores: patro.mostrar ? patro.lista : [],
   })
 
   let mensaje = ''
@@ -101,6 +103,7 @@ export function VerRemoto({ id, rol = 'espectador', token }: { id: string; rol?:
             </div>
           )}
           {estado && <Marcador estado={estado} nombreA={nA} nombreB={nB} overlay />}
+          {!terminado && patro.mostrar && <BandaPatrocinadores lista={patro.lista} />}
           {conexion === 'conectado' && !terminado && <span className="en-vivo video-badge">EN VIVO</span>}
           {conVideo && (
             <div className="video-controles">
