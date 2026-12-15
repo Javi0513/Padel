@@ -1,6 +1,7 @@
 // Utilidades compartidas: navegador, URL real vía context.route, cámara simulada (pista de pádel en canvas) y sesión demo.
 import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 const require = createRequire(import.meta.url)
 export const { chromium } = require('playwright')
 
@@ -86,6 +87,21 @@ export const CAMARA_SIMULADA = `(() => {
     return orig(cons)
   }
 })()`
+
+// Datos de demo para patrocinadores: un club propio (gestor = demo), seguido, y Pro simulado (localStorage; ejecutar con la app abierta).
+export const SEMBRAR_CLUB_PRO = `(() => {
+  const club = { id: 'club-e2e', nombre: 'Club Demo Pista', direccion: 'Calle Falsa 1', municipio: 'Madrid', lat: 40.42, lng: -3.7, pistas: 6, tipo: 'indoor', servicios: [], creadoPor: 'me', verificado: false }
+  localStorage.setItem('palazo-clubes-demo-v1', JSON.stringify({ creados: [club], seguidos: { me: ['club-e2e'] }, propuestos: {}, patro: {} }))
+  localStorage.setItem('palazo-plan-v1', JSON.stringify({ me: { info: { proHasta: new Date(Date.now() + 30 * 864e5).toISOString(), origen: 'regalo', pruebaUsada: true }, avisoPago: false } }))
+})()`
+// Logos FICTICIOS (Bar La Pista, Talleres Ruiz, Frutas Paqui) en dossier/assets/patro-demo/
+export const LOGOS_DEMO = ['bar-la-pista.png', 'talleres-ruiz.png', 'frutas-paqui.png'].map((n) => fileURLToPath(new URL(`../../dossier/assets/patro-demo/${n}`, import.meta.url)))
+// Con la sesión demo ya iniciada: club propio + Pro + los tres logos subidos al club (los usa el directo como patrocinadores).
+export async function sembrarPatro(p, base) {
+  await p.evaluate(SEMBRAR_CLUB_PRO); await p.reload(); await p.waitForTimeout(800)
+  await p.goto(base + '#/clubes/club-e2e'); await p.waitForTimeout(1000)
+  await p.locator('[data-testid=patro-archivo]').setInputFiles(LOGOS_DEMO); await p.waitForTimeout(2500)
+}
 
 export async function entrarDemo(p, base) {
   await p.goto(base + '#/entrar'); await p.waitForTimeout(600)

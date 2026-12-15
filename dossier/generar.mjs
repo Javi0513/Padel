@@ -29,26 +29,32 @@ const esperar = async (u, ms = 20000) => {
 }
 
 if (!args.includes('--sin-capturas')) {
-  let servidor, dist, distTemporal = false
-  let url = opt('url')
+  let servidor, servidorPeer, dist, distTemporal = false, urlEmision = process.env.PALAZO_URL_EMISION
+  let url = opt('url'), peerPuerto = opt('peer') ? Number(opt('peer')) : undefined
   if (!url) {
     dist = opt('dist') ? resolve(opt('dist')) : join(tmpdir(), `palazo-dossier-dist-${process.pid}`)
     if (!opt('dist')) {
       console.log('Compilando la app en modo demo...')
-      const r = spawnSync('npx', ['vite', 'build', '--mode', 'demo', '--outDir', dist, '--emptyOutDir'], { cwd: appDir, stdio: 'ignore' })
+      // Servidor PeerJS local (puerto libre al azar) para el directo: la app se compila apuntando a él, como en portfolio/reel.mjs
+      peerPuerto = await puertoLibre()
+      const r = spawnSync('npx', ['vite', 'build', '--mode', 'demo', '--outDir', dist, '--emptyOutDir'], { cwd: appDir, stdio: 'ignore', env: { ...process.env, VITE_PEER_HOST: '127.0.0.1', VITE_PEER_PORT: String(peerPuerto), VITE_PEER_PATH: '/pj', VITE_PEER_SECURE: 'false' } })
       if (r.status !== 0) throw new Error('Falló "vite build --mode demo"')
       distTemporal = true
     }
     const puerto = await puertoLibre()
     url = `http://localhost:${puerto}/`
     servidor = spawn('npx', ['vite', 'preview', '--outDir', dist, '--port', String(puerto), '--strictPort'], { cwd: appDir, stdio: 'ignore', detached: true })
+    if (peerPuerto) {
+      servidorPeer = spawn('node', ['-e', `require(${JSON.stringify(join(appDir, 'node_modules', 'peer'))}).PeerServer({ port: ${peerPuerto}, path: '/pj', allow_discovery: true, host: '127.0.0.1' })`], { stdio: 'ignore', detached: true })
+      urlEmision = urlEmision ?? url // la copia compilada ya apunta a ese servidor PeerJS: sirve también para las capturas de emisión
+    }
   }
   try {
     if (!(await esperar(url))) throw new Error(`La app no responde en ${url}`)
     console.log(`Sacando capturas en ${url} ...`)
-    await sacarCapturas(url)
+    await sacarCapturas(url, urlEmision)
   } finally {
-    if (servidor) { try { process.kill(-servidor.pid) } catch { servidor.kill() } }
+    for (const x of [servidor, servidorPeer]) if (x) { try { process.kill(-x.pid) } catch { x.kill() } }
     if (distTemporal) rmSync(dist, { recursive: true, force: true })
   }
 }

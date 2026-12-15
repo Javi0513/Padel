@@ -17,7 +17,7 @@ Genera `Dossier-Palazo.pdf`: documento comercial **corto y visual** (A4, 9 pági
 - `plantilla.html` + `estilos-corto.css`: el documento (una `<section class="pagina">` por página; iconos como `<symbol>` SVG al principio). Variables: `{{FECHA}}`, `{{MES}}`, `{{VERSION}}`; `{{CAB}}` y `{{PIE}}` insertan cabecera y pie con numeración.
 - `plantilla-completa.html` + `estilos.css`: el dossier largo anterior (28 páginas, con todo el detalle por versión). Ya no se mantiene; queda como archivo. Se puede generar a mano: `node dossier/generar.mjs --sin-capturas --plantilla=plantilla-completa.html --salida=/tmp/completo.pdf`. No se publica.
 - `capturas.mjs`: saca las capturas de la app con Playwright (móvil 390x844 @2, tema oscuro, usuario demo; ordenador, tableta y móvil horizontal) en `capturas/`. Sigue sacando todas, aunque el dossier corto use pocas.
-- `generar.mjs`: compila la app en modo demo, saca las capturas y genera el PDF.
+- `generar.mjs`: compila la app en modo demo (con un PeerServer local en puerto libre para el directo), saca las capturas y genera el PDF. Las capturas de emisión usan la cámara simulada de pista (`CAMARA_SIMULADA` en `portfolio/lib/comun.mjs`) y los logos ficticios de `assets/patro-demo/`.
 - `assets/`: logo JaviAI e icono de la app.
 
 ## Mantenerlo (no crecer de 9 páginas)

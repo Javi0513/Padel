@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flujoFormatos } from '../portfolio/lib/formatos.mjs'
-import { saltarNovedades, sinAvisos, tarjetaNovedades, registroUbicacion, pantallasConfirmacion, pantallasHistoria, pantallasAvisos, pantallasChat, pantallasSocial, pantallasRetos, pantallasClubes, pantallasTutorial } from '../portfolio/lib/comun.mjs'
+import { CAMARA_SIMULADA, sembrarPatro, saltarNovedades, sinAvisos, tarjetaNovedades, registroUbicacion, pantallasConfirmacion, pantallasHistoria, pantallasAvisos, pantallasChat, pantallasSocial, pantallasRetos, pantallasClubes, pantallasTutorial } from '../portfolio/lib/comun.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
@@ -39,6 +39,8 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
     await c.addInitScript(() => { try { sessionStorage.setItem('palazo.inicio.visto', '1') } catch {} })
     // v0.9.2: versión actual ya vista, para que la tarjeta de novedades no tape las capturas
     await c.addInitScript(saltarNovedades())
+    // Cámara simulada (pista de pádel con jugadores) en vez del vídeo verde de Chromium
+    await c.addInitScript(CAMARA_SIMULADA)
     // La celebración de logros y los avisos tapaban clics; solo se dejan a la vista donde se captura la celebración (browser.conCelebracion).
     if (!browser.conCelebracion) await sinAvisos(c)
     return c
@@ -276,6 +278,7 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
     await q.fill('#email', 'demo@palazo.app'); await q.fill('#password', 'Padel2026')
     await q.click('button[type=submit]'); await q.waitForTimeout(1500)
     await q.addStyleTag({ content: '.toasts{display:none!important}' })
+    await sembrarPatro(q, REAL)
     await q.goto(REAL + '#/directo/emitir'); await q.waitForTimeout(600)
     await q.getByRole('button', { name: 'Empezar partido' }).click(); await q.waitForTimeout(800)
     await q.getByRole('button', { name: 'Empezar a emitir' }).click()
@@ -319,11 +322,32 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
   await pantalla(TAB, base, async (q, b) => { await irP(q, b, 'torneos/t1', 1000); await jpgP(q, 'pantalla-tableta-torneo') })
   // Directo en horizontal con vídeo: necesita la copia con servidor PeerJS local (PALAZO_URL_EMISION)
   if (baseEmision) await pantalla(HOR, REAL, async (q, b) => {
+    await sembrarPatro(q, b)
     await irP(q, b, 'directo/emitir', 800)
     await q.getByRole('button', { name: 'Empezar partido' }).click(); await q.waitForTimeout(800)
     await q.getByRole('button', { name: 'Empezar a emitir' }).click()
     await q.waitForSelector('.emision-video video', { timeout: 15000 }); await q.waitForTimeout(2500)
     await jpgP(q, 'pantalla-movil-horizontal-directo')
+    // Captura ancha de la página 3: marcador, +PUNTO y franja de patrocinadores, con el partido ya en marcha
+    await q.getByRole('button', { name: 'Compartir enlaces y QR' }).click(); await q.waitForTimeout(600)
+    const enlace = await q.locator('input.enlace-directo').first().inputValue()
+    await q.getByRole('button', { name: 'Cerrar' }).first().click().catch(() => {}); await q.waitForTimeout(500)
+    for (const l of ['a', 'a', 'b', 'a']) { await q.locator('.btn-flot.' + l).click(); await q.waitForTimeout(250) }
+    await q.waitForTimeout(1200)
+    await q.locator('[data-testid=banda-patrocinadores]').waitFor({ timeout: 15000 })
+    await jpgP(q, 'emision-controles-horizontal')
+    // Espectador en vertical con la franja «Patrocinado por»
+    const ctxV = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: 'dark', hasTouch: true, serviceWorkers: 'block' })
+    await servirReal(ctxV)
+    const v = await ctxV.newPage()
+    await v.goto(enlace); await v.waitForTimeout(7000)
+    await v.locator('[data-testid=banda-patrocinadores]').waitFor({ timeout: 15000 }); await v.waitForTimeout(800)
+    await v.evaluate(() => window.scrollTo(0, 0)); await v.waitForTimeout(400)
+    // La franja rota con fundidos: se espera a que los logos estén del todo opacos
+    await v.waitForFunction(() => { const b = document.querySelector('[data-testid=banda-patrocinadores]'); const im = [...(b?.querySelectorAll('img') ?? [])]
+      return im.length > 0 && im.every((i) => { let e = i, o = 1; while (e && e !== b.parentElement) { o *= Number(getComputedStyle(e).opacity); e = e.parentElement } return o > 0.99 }) }, null, { timeout: 20000 }).catch(() => {})
+    await jpgP(v, 'directo-patrocinadores')
+    await ctxV.close()
   })
   // Partido programado (v0.7.0): enlaces con QR, equipo con estadísticas, anotador a distancia y emisión con controles flotantes.
   // Necesita la copia con servidor PeerJS local (PALAZO_URL_EMISION). Anotador y equipo entran por enlace, sin cuenta.
@@ -341,6 +365,7 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
       return { ctx, q }
     }
     const { ctx: cC, q: org } = await abrir({ width: 390, height: 844 }, true)
+    await sembrarPatro(org, REAL)
     await org.goto(REAL + '#/directo'); await org.waitForTimeout(400)
     await org.goto(REAL + '#/directo/programar'); await org.waitForTimeout(600)
     for (const i of [1, 2, 3]) await org.getByLabel(['Pareja A · jugador 1', 'Pareja A · jugador 2', 'Pareja B · jugador 1', 'Pareja B · jugador 2'][i]).selectOption({ index: i })
@@ -370,12 +395,11 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
     await anot.getByRole('switch', { name: 'Modo detallado' }).uncheck().catch(() => {})
     await anot.getByRole('button', { name: 'Cerrar' }).click().catch(() => {})
     await pA.click(); await pA.click(); await pB.click(); await pA.click(); await anot.waitForTimeout(1500)
-    await jpgP(anot, 'emision-controles-horizontal')
     await eq.evaluate(() => { const e = [...document.querySelectorAll('h2,h3')].find((x) => /Estadísticas en vivo/i.test(x.textContent)); e?.scrollIntoView({ block: 'start' }); window.scrollBy(0, 15) })
     await eq.addStyleTag({ content: '.cabecera{background:var(--bg)!important}' })
     await eq.waitForTimeout(400); await jpg(eq, 'equipo-estadisticas')
     // Anotador a distancia (mando): otro móvil con el mismo enlace de anotador
-    const { ctx: cM, q: mando } = await abrir({ width: 390, height: 844 }, false)
+    const { ctx: cM, q: mando } = await abrir({ width: 390, height: 600 }, false) // más bajo: cámara y +PUNTO juntos, sin hueco negro
     await mando.goto(enlaces[2]); await mando.getByText(/MANDO · conectado/).waitFor({ timeout: 20000 })
     await mando.waitForTimeout(2500)
     await mando.getByRole('button', { name: 'Grabar', exact: true }).click().catch(() => {})
