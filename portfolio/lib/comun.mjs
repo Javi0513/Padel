@@ -442,3 +442,28 @@ export async function pantallasTutorial(browser, base, guardar, { viewport = { w
   await guardar('guia-paso', p)
   await ctx.close(); await nav.close()
 }
+
+// v0.24.0: apartado Coach en modo demo. «Soy coach» → «Cargar coach de ejemplo» (panel con alumnos, grupos y agenda) y vista «Como alumno» (Mi coach).
+// guardar('panel' | 'mi-coach', página)
+export async function pantallasCoach(browser, base, guardar, { viewport = { width: 390, height: 844 }, dsf = 2 } = {}) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: dsf, colorScheme: 'dark', locale: 'es-ES', timezoneId: 'Europe/Madrid', serviceWorkers: 'block', hasTouch: true })
+  await ctx.addInitScript(SALTAR_INICIO); await ctx.addInitScript(saltarNovedades())
+  await sinAvisos(ctx)
+  const p = await ctx.newPage(); p.setDefaultTimeout(10000)
+  await p.goto(base + '#/entrar'); await p.waitForTimeout(600)
+  await p.fill('#email', DEMO.email); await p.fill('#password', DEMO.password)
+  await p.click('button[type=submit]'); await p.waitForTimeout(1500)
+  await p.goto(base + '#/coach'); await p.waitForTimeout(700)
+  await p.fill('textarea', 'Coach de iniciación y perfeccionamiento. Clases individuales y grupales.')
+  await p.fill('input[placeholder="Ciudad o barrio"]', 'Madrid')
+  await p.getByRole('button', { name: /Activar/ }).click(); await p.waitForTimeout(700)
+  await p.getByRole('button', { name: 'Cargar coach de ejemplo' }).click(); await p.waitForTimeout(900)
+  await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300)
+  await guardar('panel', p)
+  await p.getByRole('button', { name: 'Como alumno' }).click(); await p.waitForTimeout(800)
+  const voy = p.getByRole('button', { name: 'Voy', exact: true }).first()
+  await voy.scrollIntoViewIfNeeded(); await voy.click(); await p.waitForTimeout(400)
+  await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300)
+  await guardar('mi-coach', p)
+  await ctx.close()
+}

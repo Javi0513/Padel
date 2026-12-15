@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flujoFormatos } from '../portfolio/lib/formatos.mjs'
-import { CAMARA_SIMULADA, sembrarPatro, saltarNovedades, sinAvisos, tarjetaNovedades, registroUbicacion, pantallasConfirmacion, pantallasHistoria, pantallasAvisos, pantallasChat, pantallasSocial, pantallasRetos, pantallasClubes, pantallasTutorial } from '../portfolio/lib/comun.mjs'
+import { CAMARA_SIMULADA, sembrarPatro, saltarNovedades, sinAvisos, tarjetaNovedades, registroUbicacion, pantallasConfirmacion, pantallasHistoria, pantallasAvisos, pantallasChat, pantallasSocial, pantallasRetos, pantallasClubes, pantallasTutorial, pantallasCoach } from '../portfolio/lib/comun.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
@@ -91,6 +91,8 @@ export async function sacarCapturas(base = 'http://localhost:4180/', baseEmision
   await pantallasClubes(browser, base, (n, q) => jpg(q, 'clubes-' + n))
   // v0.16.0: tutoriales y guía de uso (oferta, paso de la Bienvenida, novedades, Guía de uso y paso de una guía)
   await pantallasTutorial(browser, base, (n, q) => jpg(q, 'tutorial-' + n))
+  // v0.24.0: Coach (panel de coach con el ejemplo cargado y «Mi coach» del alumno)
+  await pantallasCoach(browser, base, (n, q) => jpg(q, 'coach-' + n))
   await pantallasHistoria(browser, base, (n, q) => jpg(q, 'historia-' + n), (n, d) => d.saveAs(f('historia-' + n + '.png')))
 
   // Con sesión demo
