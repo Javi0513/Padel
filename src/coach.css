@@ -1,0 +1,46 @@
+/* Coach (v0.24) */
+.selector-vista { display: flex; gap: 4px; padding: 4px; background: var(--surface-2, var(--surface)); border: 1px solid var(--border); border-radius: 14px; }
+.selector-vista button { flex: 1; min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font-weight: 600; cursor: pointer; }
+.selector-vista button.activa { background: var(--neon); color: var(--on-neon); }
+.coach-form { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.coach-form textarea, .coach-notas + textarea, .pagina textarea { width: 100%; box-sizing: border-box; font: inherit; border: 1px solid var(--border-strong); border-radius: 12px; padding: 10px; background: var(--surface); color: var(--text); resize: vertical; }
+.coach-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.coach-dos > * { min-width: 0; }
+.coach-nota { font-size: 12.5px; margin: 0; }
+.coach-chips, .chips-fila { display: flex; flex-wrap: wrap; gap: 8px; }
+.coach-check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.coach-check input, .coach-lista-fila input[type='checkbox'] { width: 22px; height: 22px; flex: none; }
+.coach-clase { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.coach-clase:last-child { border-bottom: 0; }
+.coach-clase.cancelada { opacity: 0.55; }
+.coach-clase .fila-texto small, .coach-clase .fila-texto strong { white-space: normal; }
+.coach-plazas { flex: none; font-weight: 600; }
+.coach-dia { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-2); margin: 10px 0 2px; }
+.coach-semana-nav { align-items: center; }
+.coach-semana-nav strong { text-align: center; flex: 1; }
+.coach-alumno-fila { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--border); color: inherit; font-weight: 400; min-height: 44px; }
+.coach-alumno-fila:last-child { border-bottom: 0; }
+.coach-alumno-fila .fila-texto small { white-space: normal; }
+.coach-alumno-datos { display: flex; align-items: center; gap: 10px; color: var(--neon-text, var(--text)); }
+.coach-alumno-datos small { color: var(--text-2); flex: 1; min-width: 0; }
+.mini-grafico { flex: none; color: var(--accent, var(--text)); }
+.coach-grupo-fila { color: inherit; font-weight: 400; min-height: 52px; }
+.coach-lista-fila { cursor: pointer; }
+.coach-lista-estado { width: 54px; text-align: right; font-size: 12.5px; font-weight: 600; flex: none; }
+.coach-notas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.coach-notas li { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.coach-notas li > span { min-width: 0; }
+.coach-notas li .btn { flex: none; }
+.coach-jugada { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; border-top: 1px solid var(--border); min-width: 0; }
+.coach-video { width: 100%; max-height: 320px; border-radius: 12px; background: #000; }
+.coach-comentarios { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; overflow-wrap: anywhere; }
+.coach-seg { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.coach-comentar { display: flex; gap: 6px; align-items: stretch; flex-wrap: wrap; }
+.coach-comentar input { flex: 1 1 140px; min-width: 0; }
+.coach-comentar .coach-seg-input { flex: 0 0 64px; }
+.coach-precio { text-align: right; white-space: normal; min-width: 0; }
+.estadisticas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.chips-periodo { display: flex; gap: 8px; flex-wrap: wrap; }
+.coach-wrap strong, .coach-wrap small, .coach-cab .fila-texto small, .coach-cab .fila-texto strong { white-space: normal; overflow: visible; text-overflow: clip; }
+.coach-solicitud { flex-direction: column; align-items: stretch; gap: 8px; }
+.coach-alumno-fila .coach-cab .fila-texto small { overflow-wrap: anywhere; }

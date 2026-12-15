@@ -7,6 +7,7 @@ import { TarjetasConfirmacion } from '../components/Confirmacion'
 import { InvitarAvisos } from '../components/AvisosMovil'
 import { TarjetaSocial } from '../components/TarjetaSocial'
 import { TarjetaRetos } from '../components/Retos'
+import { TarjetaProximasClases } from '../components/TarjetaCoach'
 import { useSocial } from '../data/socialEstado'
 import { useClubesDisponible } from '../data/clubes'
 import { idsPenasDe, visibleParaMi } from '../lib/penas'
@@ -54,6 +55,7 @@ export function Inicio() {
         <TarjetasConfirmacion />
         <TarjetaSocial />
         <TarjetaRetos />
+        <TarjetaProximasClases />
         <InvitarAvisos />
         <PrimerosPasos />
         {!liga && (

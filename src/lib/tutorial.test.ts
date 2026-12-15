@@ -4,7 +4,7 @@ import {
   pendientes, progresoVacio, textoAviso, tutorialPermitido, tutorialesDeVersiones, type ContextoTutorial, type EntradaPosicion, type Tutorial,
 } from './tutorial'
 
-const ctx: ContextoTutorial = { social: true, clubes: true, iphone: false }
+const ctx: ContextoTutorial = { social: true, clubes: true, coach: true, iphone: false }
 const v = (version: string, requiere?: Tutorial['requiere']): Tutorial => ({ id: `v${version}`, tipo: 'version', version, titulo: version, resumen: '', pasos: ['x'], requiere })
 const TUTS: Tutorial[] = [v('0.16.0'), v('0.15.0', (c) => c.clubes), v('0.14.0'), v('0.13.0'), { id: 'bienvenida', tipo: 'bienvenida', titulo: 'B', resumen: '', pasos: ['x'] }]
 

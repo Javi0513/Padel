@@ -1,4 +1,5 @@
 import { useClubesDisponible } from '../data/clubes'
+import { useCoachDisponible } from '../data/coach'
 import { useCallback, useEffect, useState } from 'react'
 import { Tarjeta } from './Tarjeta'
 import { Interruptor } from './ControlesEmision'
@@ -26,6 +27,7 @@ const TIPOS: { clave: keyof PreferenciasAvisos; titulo: string; ayuda: string }[
   { clave: 'mensajes', titulo: 'Mensajes del chat', ayuda: 'Cuando alguien escribe en el chat de tus partidos y torneos.' },
   { clave: 'amigos', titulo: 'Amigos y peñas', ayuda: 'Solicitudes, invitaciones, mensajes directos y partidos de tus peñas.' },
   { clave: 'clubes', titulo: 'Mis clubes', ayuda: 'Partidos abiertos de tu nivel y torneos nuevos en los clubes que sigues (máx. 3 al día).' },
+  { clave: 'coach', titulo: 'Avisos de mi coach', ayuda: 'Clases nuevas o canceladas, ejercicios, comentarios y avisos de tu coach (o de tus alumnos si eres coach).' },
   { clave: 'retos_logros', titulo: 'Retos y logros', ayuda: 'Retos recibidos, aceptados o confirmados y logros nuevos.' },
 ]
 
@@ -37,6 +39,7 @@ export function AvisosMovil() {
   const chat = useChatDisponible()
   const social = useSocialDisponible()
   const clubesOk = useClubesDisponible()
+  const coachOk = useCoachDisponible()
   const [ocupado, setOcupado] = useState(false)
 
   if (estado.tipo === 'cargando') return null
@@ -77,7 +80,7 @@ export function AvisosMovil() {
     cuerpo = (
       <>
         <Interruptor titulo="Avisos en el móvil" ayuda={estado.simulado ? 'Modo de prueba: se simulan en este dispositivo.' : 'Recibe un aviso aunque no tengas la app abierta.'} valor={activo} onChange={(v) => void cambiarPrincipal(v)} disabled={ocupado} />
-        {activo && TIPOS.filter((t) => (t.clave !== 'mensajes' || chat) && (t.clave !== 'amigos' || social) && (t.clave !== 'retos_logros' || social) && (t.clave !== 'clubes' || clubesOk)).map((t) => (
+        {activo && TIPOS.filter((t) => (t.clave !== 'mensajes' || chat) && (t.clave !== 'amigos' || social) && (t.clave !== 'retos_logros' || social) && (t.clave !== 'clubes' || clubesOk) && (t.clave !== 'coach' || coachOk)).map((t) => (
           <Interruptor key={t.clave} titulo={t.titulo} ayuda={t.ayuda} valor={prefs[t.clave]} onChange={(v) => void cambiarTipo(t.clave, v)} />
         ))}
       </>

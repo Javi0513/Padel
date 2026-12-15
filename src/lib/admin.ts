@@ -52,6 +52,11 @@ export interface ResumenAdmin {
   clubesPago: number
   clubesRegalo: number
   clubesCaducan7: number
+  /** Planes Coach en vigor (0015) */
+  coachesEnPrueba: number
+  coachesPago: number
+  coachesRegalo: number
+  coachesCaducan7: number
 }
 
 export interface SemanaAdmin {
@@ -99,7 +104,7 @@ export function filtrarUsuarios(lista: UsuarioAdmin[], busqueda: string, filtro:
 /** Ingresos estimados al mes: Pro de pago mensual × 4,99 + anual × 39,99 / 12 (sin periodo se cuenta como mensual). */
 export const ingresosMes = (mensual: number, anual: number): number => Math.round((mensual * PRECIOS.proMes + (anual * PRECIOS.proAnio) / 12) * 100) / 100
 
-export function resumenDe(lista: UsuarioAdmin[], ahora: number = Date.now(), clubes: ClubAdmin[] = []): ResumenAdmin {
+export function resumenDe(lista: UsuarioAdmin[], ahora: number = Date.now(), clubes: ClubAdmin[] = [], coaches: CoachAdmin[] = []): ResumenAdmin {
   const d = new Date(ahora)
   const hoy = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
   const cuenta = (f: FiltroAdmin) => filtrarUsuarios(lista, '', f, ahora)
@@ -117,6 +122,7 @@ export function resumenDe(lista: UsuarioAdmin[], ahora: number = Date.now(), clu
     caducan7: cuenta('caducan_7_dias').length,
     ingresosMes: ingresosMes(pago.filter((u) => u.periodo !== 'anual').length, pago.filter((u) => u.periodo === 'anual').length),
     ...resumenClubes(clubes, ahora),
+    ...resumenCoaches(coaches, ahora),
   }
 }
 
@@ -331,5 +337,85 @@ export function clubesAdminDemo(ahora: number = Date.now()): ClubAdmin[] {
     { ...base(5, 'Pádel Costa', 'Málaga', false), pruebaUsada: true, plan: 'club', origen: 'prueba', desde: new Date(ahora - 20 * DIA).toISOString(), hasta: new Date(ahora - 6 * DIA).toISOString() },
     base(6, 'Club La Pista', 'Zaragoza', true),
     base(7, 'Pádel Oeste', 'Valladolid', false),
+  ]
+}
+
+/* ---------- Coaches (0015) ---------- */
+
+export type FiltroCoachAdmin = FiltroClubAdmin
+
+export const FILTROS_COACH_ADMIN: { id: FiltroCoachAdmin; etiqueta: string }[] = FILTROS_CLUB_ADMIN
+
+export interface CoachAdmin {
+  id: string
+  correo: string
+  nombre: string
+  /** Plan Coach propio (prueba, pago o regalo), o null */
+  plan: boolean
+  origen: OrigenPlan | null
+  desde: string | null
+  hasta: string | null
+  /** 0 si no tiene plan en curso */
+  diasRestantes: number
+  alumnos: number
+  pruebaUsada: boolean
+  /** El plan viene de un club con plan (no es propio) */
+  porClub?: boolean
+}
+
+export const coachConPlan = (c: Pick<CoachAdmin, 'plan' | 'hasta'>, ahora: number): boolean => c.plan && !!c.hasta && Date.parse(c.hasta) > ahora
+
+export function filtrarCoaches(lista: CoachAdmin[], busqueda: string, filtro: FiltroCoachAdmin, ahora: number = Date.now()): CoachAdmin[] {
+  const q = norm(busqueda.trim())
+  return lista.filter((c) => {
+    if (q && !norm(c.nombre).includes(q) && !norm(c.correo).includes(q)) return false
+    const activo = coachConPlan(c, ahora)
+    switch (filtro) {
+      case 'todos': return true
+      case 'con_plan': return activo
+      case 'sin_plan': return !activo
+      case 'prueba': return activo && c.origen === 'prueba'
+      case 'pago': return activo && c.origen === 'pago'
+      case 'regalo': return activo && c.origen === 'regalo'
+      case 'caducan_7_dias': return activo && !!c.hasta && Date.parse(c.hasta) <= ahora + 7 * DIA
+    }
+  }).sort((a, b) => Number(coachConPlan(b, ahora)) - Number(coachConPlan(a, ahora)) || (Date.parse(a.hasta ?? '') || Infinity) - (Date.parse(b.hasta ?? '') || Infinity) || a.nombre.localeCompare(b.nombre))
+}
+
+export function resumenCoaches(lista: CoachAdmin[], ahora: number = Date.now()): Pick<ResumenAdmin, 'coachesEnPrueba' | 'coachesPago' | 'coachesRegalo' | 'coachesCaducan7'> {
+  const n = (f: FiltroCoachAdmin) => filtrarCoaches(lista, '', f, ahora).length
+  return { coachesEnPrueba: n('prueba'), coachesPago: n('pago'), coachesRegalo: n('regalo'), coachesCaducan7: n('caducan_7_dias') }
+}
+
+export function etiquetaPlanCoach(c: Pick<CoachAdmin, 'plan' | 'origen' | 'hasta' | 'porClub'>, ahora: number = Date.now()): string {
+  if (!c.plan) return c.porClub ? 'Incluido por club' : 'Sin plan'
+  if (!coachConPlan(c, ahora)) return 'Caducado'
+  return `Coach · ${c.origen === 'prueba' ? 'Prueba' : c.origen === 'regalo' ? 'Regalo' : 'Pago'}`
+}
+
+/** Aplica «dar plan Coach» como `admin_plan_coach`: si ya había uno en curso, se suman los días. */
+export function conPlanCoachDado(c: CoachAdmin, dias: number, origen: OrigenPlan, ahora: number = Date.now()): CoachAdmin {
+  const activo = coachConPlan(c, ahora)
+  const base = activo && c.hasta ? Date.parse(c.hasta) : ahora
+  const hasta = new Date(Math.max(base, ahora) + dias * DIA).toISOString()
+  const desde = activo && c.desde ? c.desde : new Date(ahora).toISOString()
+  return { ...c, plan: true, origen, desde, hasta, diasRestantes: diasRestantesDe(hasta, ahora), pruebaUsada: c.pruebaUsada || origen === 'prueba' }
+}
+
+export const sinPlanCoach = (c: CoachAdmin): CoachAdmin => ({ ...c, plan: false, origen: null, desde: null, hasta: null, diasRestantes: 0 })
+
+/** Coaches inventados para el panel de la demo (correos @ejemplo.com). */
+export function coachesAdminDemo(ahora: number = Date.now()): CoachAdmin[] {
+  const base = (i: number, nombre: string, alumnos: number): CoachAdmin => ({ id: `demo-k${i}`, correo: `coach${i}@ejemplo.com`, nombre, plan: false, origen: null, desde: null, hasta: null, diasRestantes: 0, alumnos, pruebaUsada: false })
+  const con = (c: CoachAdmin, origen: OrigenPlan, desdeDias: number, restan: number): CoachAdmin => {
+    const hasta = new Date(ahora + restan * DIA).toISOString()
+    return { ...c, plan: true, origen, desde: new Date(ahora - desdeDias * DIA).toISOString(), hasta, diasRestantes: diasRestantesDe(hasta, ahora), pruebaUsada: c.pruebaUsada || origen === 'prueba' }
+  }
+  return [
+    con(base(1, 'Coach Ejemplo Uno', 14), 'prueba', 12, 2),
+    con(base(2, 'Coach Ejemplo Dos', 9), 'pago', 60, 305),
+    con(base(3, 'Coach Ejemplo Tres', 7), 'regalo', 10, 20),
+    { ...base(4, 'Coach Ejemplo Cuatro', 5), pruebaUsada: true },
+    base(5, 'Coach Ejemplo Cinco', 3),
   ]
 }

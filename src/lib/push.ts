@@ -19,14 +19,16 @@ export interface PreferenciasAvisos {
   retos_logros: boolean
   /** Mis clubes: partidos y torneos nuevos en clubes que sigo (migración 0008) */
   clubes: boolean
+  /** Avisos de mi coach: clases, ejercicios, comentarios, solicitudes (migración 0015) */
+  coach: boolean
 }
-export const PREFERENCIAS_POR_DEFECTO: PreferenciasAvisos = { confirmaciones: true, partidos: true, torneos: true, mensajes: true, amigos: true, retos_logros: true, clubes: true }
+export const PREFERENCIAS_POR_DEFECTO: PreferenciasAvisos = { confirmaciones: true, partidos: true, torneos: true, mensajes: true, amigos: true, retos_logros: true, clubes: true, coach: true }
 
 /** Normaliza una fila de la base de datos (o nada): lo que falta o no es booleano queda activado. */
 export function normalizarPreferencias(raw: unknown): PreferenciasAvisos {
   const o = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>
   const b = (k: keyof PreferenciasAvisos) => (typeof o[k] === 'boolean' ? (o[k] as boolean) : true)
-  return { confirmaciones: b('confirmaciones'), partidos: b('partidos'), torneos: b('torneos'), mensajes: b('mensajes'), amigos: b('amigos'), retos_logros: b('retos_logros'), clubes: b('clubes') }
+  return { confirmaciones: b('confirmaciones'), partidos: b('partidos'), torneos: b('torneos'), mensajes: b('mensajes'), amigos: b('amigos'), retos_logros: b('retos_logros'), clubes: b('clubes'), coach: b('coach') }
 }
 
 export interface EntornoPush {
@@ -246,7 +248,10 @@ export async function guardarPreferencias(prefs: PreferenciasAvisos, usuarioId: 
     const { error } = await supabase!.from('push_preferencias').upsert(fila, { onConflict: 'usuario' })
     if (!error) return true
     // Sin la migración 0006 falta la columna `amigos`; sin la 0005, también `mensajes`: se reintenta con lo que haya.
-    const { clubes: _c, ...sinClubes } = fila
+    const { coach: _co, ...sinCoach } = fila
+    void _co
+    if (!(await supabase!.from('push_preferencias').upsert(sinCoach, { onConflict: 'usuario' })).error) return true
+    const { clubes: _c, ...sinClubes } = sinCoach
     void _c
     if (!(await supabase!.from('push_preferencias').upsert(sinClubes, { onConflict: 'usuario' })).error) return true
     const { retos_logros: _r, ...sinRetos } = sinClubes

@@ -37,6 +37,11 @@ import { Penas } from './pages/Penas'
 import { PenaPagina, PenaUnirse } from './pages/Pena'
 import { fijarUsuarioSocial } from './data/social'
 import { fijarUsuarioClubes } from './data/clubes'
+import { fijarUsuarioCoach } from './data/coach'
+import { CoachPanel } from './pages/Coach'
+import { CoachAlumno, CoachGrupo } from './pages/CoachDetalle'
+import { CoachPublico, CoachUnirse } from './pages/CoachPublico'
+import { MiCoach } from './pages/MiCoach'
 import { Clubes } from './pages/Clubes'
 import { ClubForm } from './pages/ClubForm'
 import { ClubPagina } from './pages/ClubPagina'
@@ -56,7 +61,7 @@ export function App() {
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   useConfirmacionLocal()
   const playerId = sesion?.playerId ?? null
-  useEffect(() => { fijarUsuarioSocial(playerId); fijarUsuarioClubes(playerId) }, [playerId])
+  useEffect(() => { fijarUsuarioSocial(playerId); fijarUsuarioClubes(playerId); fijarUsuarioCoach(playerId) }, [playerId])
 
   if (modoRemoto) {
     if (!remoto.listo) return <div className="app sin-nav"><main><p className="aviso" role="status">Cargando…</p></main></div>
@@ -140,6 +145,12 @@ export function App() {
           <Route path="/penas" element={<Penas />} />
           <Route path="/pena/unirse/:codigo" element={<PenaUnirse />} />
           <Route path="/pena/:id" element={<PenaPagina />} />
+          <Route path="/coach" element={<CoachPanel />} />
+          <Route path="/coach/unirse/:codigo" element={<CoachUnirse />} />
+          <Route path="/coach/alumno/:id" element={<CoachAlumno />} />
+          <Route path="/coach/grupo/:id" element={<CoachGrupo />} />
+          <Route path="/coach/:id" element={<CoachPublico />} />
+          <Route path="/mi-coach" element={<MiCoach />} />
           <Route path="*" element={<Inicio />} />
         </Routes>
       </main>

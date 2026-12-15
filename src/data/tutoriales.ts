@@ -159,6 +159,17 @@ const lista: PasoTutorial[] = [
   { id: 'planes.stats', ruta: '/perfil', objetivo: sel('perfil-stats-pro'), opcional: true, icono: 'medalla', titulo: 'Estadísticas Pro', texto: 'Con Pro, tu perfil añade la evolución del nivel, el % de victorias por compañero y por club, y tus rachas.' },
   { id: 'planes.limites', ruta: '/planes', posicion: 'centro', icono: 'ajustes', titulo: 'Avisos de límite', texto: 'Si llegas a un límite (torneos, peñas, retos o jugadas guardadas) te lo explicamos y te llevamos a «Ver planes».' },
 
+  // ---------- Coach (0.24) ----------
+  { id: 'coach.activar', ruta: '/perfil', objetivo: sel('perfil-coach'), icono: 'perfil', titulo: 'Soy coach', texto: 'En Perfil activas tu ficha de coach: presentación, niveles, zona, precios orientativos y clubes. Si eres alumno, aquí también entras a «Mi coach».', requiere: (c) => c.coach },
+  { id: 'coach.plan', ruta: '/coach', objetivo: sel('coach-plan'), opcional: true, icono: 'estrella', titulo: 'Gratis hasta 5 alumnos', texto: 'Con el plan Gratis puedes tener hasta 5 alumnos. Con Coach, sin límite: pruébalo 14 días gratis desde aquí o desde Planes.', requiere: (c) => c.coach },
+  { id: 'coach.invitar', ruta: '/coach', objetivo: sel('coach-invitar'), opcional: true, icono: 'compartir', titulo: 'Invita a tus alumnos', texto: 'Comparte tu enlace o tu QR y se unen directamente. También pueden pedirlo desde tu página y tú decides si aceptas.', requiere: (c) => c.coach },
+  { id: 'coach.alumnos', ruta: '/coach', objetivo: sel('coach-alumnos'), opcional: true, icono: 'lista', titulo: 'Tus alumnos', texto: 'Nivel, fiabilidad, partidos del último mes, evolución, última clase y asistencia de cada alumno. Toca uno para ver su ficha, notas y ejercicios.', requiere: (c) => c.coach },
+  { id: 'coach.grupos', ruta: '/coach', objetivo: sel('coach-tab-grupos'), opcional: true, icono: 'chat', titulo: 'Grupos de clase', texto: 'Crea grupos como «Iniciación martes 19:00»: tienen chat, avisos con notificación y puedes crear un americano, torneo o liga con sus miembros.', requiere: (c) => c.coach },
+  { id: 'coach.agenda', ruta: '/coach', objetivo: sel('coach-tab-agenda'), opcional: true, icono: 'reloj', titulo: 'Agenda de clases', texto: 'Crea clases individuales o de grupo, repítelas cada semana, cancela con aviso y pasa lista. Tus alumnos responden «Voy» o «No voy».', requiere: (c) => c.coach },
+  { id: 'coach.mi-coach', ruta: '/mi-coach', objetivo: sel('mi-coach'), opcional: true, icono: 'perfil', titulo: 'Mi coach', texto: 'Si eres alumno: tus próximas clases con «Voy / No voy», ejercicios para marcar como hechos, notas de tu coach y las jugadas que compartes con él.', requiere: (c) => c.coach },
+  { id: 'coach.planes', ruta: '/planes', objetivo: sel('planes-coach'), icono: 'estrella', titulo: 'Plan Coach', texto: 'Coach cuesta 9,99 €/mes o 99 €/año (ahorras 20,88 €) y se prueba 14 días gratis, una vez por usuario. Si un club con plan te añade, lo tienes incluido.', requiere: (c) => c.coach },
+  { id: 'coach.club', ruta: '/clubes', posicion: 'centro', icono: 'pin', titulo: 'Coaches del club', texto: 'En la página de un club ves sus coaches. Si gestionas el club, puedes añadir coaches y tendrán el plan Coach incluido mientras el club tenga plan.', requiere: (c) => c.coach },
+
   // ---------- Prueba gratis para clubes (0.23) ----------
   { id: 'planes.prueba-club', ruta: '/planes', objetivo: sel('planes-boton-club'), icono: 'estrella', titulo: 'Prueba tu club 14 días gratis', texto: 'Si gestionas un club, «Probar 14 días gratis» te deja elegir tu club y activar Club o Club Pro al momento, sin tarjeta. Solo una prueba por club y por persona; si ya la usaste, el botón es «Contratar».' },
   { id: 'planes.club-estado', ruta: '/clubes', posicion: 'centro', icono: 'estrella', titulo: 'El plan de tu club', texto: 'En la página de tu club ves su plan, desde cuándo y hasta cuándo, y los días que quedan. Con 3 días o menos te avisamos y aparece «Contratar»; también lo ves en Perfil → Cuenta.', requiere: (c) => c.clubes },
@@ -209,6 +220,7 @@ export const GUIAS: Tutorial[] = [
   guia('guia-amigos', 'Amigos, mensajes y peñas', 'Añade amigos, escribe mensajes y crea tu peña.', ['amigos.qr', 'amigos.tabs', 'amigos.mensajes', 'amigos.invitar', 'penas.crear', 'penas.codigo'], (c) => c.social),
   guia('guia-retos', 'Retos y logros', 'Reta a tus amigos y colecciona medallas.', ['retos.retar', 'retos.lista', 'retos.flujo', 'logros.rejilla', 'logros.filtros'], (c) => c.social),
   guia('guia-clubes', 'Clubes', 'Catálogo con mapa, favoritos y cómo proponer el tuyo.', ['clubes.buscar', 'clubes.filtros', 'clubes.vista', 'clubes.seguir', 'clubes.proponer', 'clubes.perfil', 'planes.club-estado', 'patro.club'], (c) => c.clubes),
+  guia('guia-coach', 'Coach', 'Ficha de coach, alumnos, grupos, agenda y plan Coach; y la vista de alumno.', ['coach.activar', 'coach.invitar', 'coach.alumnos', 'coach.grupos', 'coach.agenda', 'coach.mi-coach', 'coach.planes'], (c) => c.coach),
   guia('guia-cuenta', 'Tu cuenta', 'Correo, contraseña, cambio de correo y dispositivos.', ['cuenta.privacidad', 'cuenta.correo', 'planes.tu-plan', 'cuenta.seguridad', 'cuenta.dispositivos']),
   guia('guia-planes', 'Planes Gratis y Pro', 'Qué incluye cada plan, las pruebas gratis (7 días Pro, 14 días club) y los límites.', ['planes.cabecera', 'planes.perfil', 'planes.tarjetas', 'planes.periodo', 'planes.club-pro', 'planes.prueba-club', 'planes.tabla', 'planes.tu-plan']),
   guia('guia-chat', 'Chat del partido', 'Habla con los jugadores de tu partido o torneo.', ['chat.abiertos', 'chat.rapidas', 'chat.contador', 'perfil.avisos']),
@@ -218,6 +230,7 @@ export const GUIAS: Tutorial[] = [
 
 /** Tutoriales de novedades, de la más nueva a la más antigua. */
 export const VERSIONES: Tutorial[] = [
+  version('0.24.0', 'Coach', 'Ficha de coach, alumnos, grupos, clases y plan Coach con 14 días gratis.', ['coach.activar', 'coach.plan', 'coach.invitar', 'coach.alumnos', 'coach.grupos', 'coach.agenda', 'coach.mi-coach', 'coach.planes', 'coach.club'], (c) => c.coach),
   version('0.23.0', 'Prueba gratis para clubes', 'Prueba Club o Club Pro 14 días gratis con tu club, y mira su plan.', ['planes.prueba-club', 'planes.club-estado', 'planes.tu-plan'], (c) => c.clubes),
   version('0.22.0', 'Tu plan, con fechas', 'Ves desde cuándo y hasta cuándo tienes tu plan.', ['planes.tu-plan']),
   version('0.21.0', 'Patrocinadores en el directo', 'Logos de patrocinadores en tu club, tus torneos y cada directo.', ['patro.plan', 'patro.club', 'patro.torneo', 'patro.emitir', 'patro.ver']),

@@ -18,6 +18,7 @@ import './styles.css'
 import './planes.css'
 import './admin.css'
 import './categorias.css'
+import './coach.css'
 
 iniciarSplash(iniciarNovedades) // animación de inicio (arranque en frío, una vez por sesión) y, justo después, novedades si hay
 iniciarSync() // no hace nada si la app se compiló sin variables de Supabase

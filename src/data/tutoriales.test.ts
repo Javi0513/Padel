@@ -7,8 +7,8 @@ import { compararVersiones } from '../lib/novedades'
 import { pasosDe, type ContextoTutorial } from '../lib/tutorial'
 
 const SRC = new URL('..', import.meta.url).pathname
-const todos: ContextoTutorial = { social: true, clubes: true, iphone: true }
-const ninguno: ContextoTutorial = { social: false, clubes: false, iphone: false }
+const todos: ContextoTutorial = { social: true, clubes: true, coach: true, iphone: true }
+const ninguno: ContextoTutorial = { social: false, clubes: false, coach: false, iphone: false }
 
 function ficheros(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
