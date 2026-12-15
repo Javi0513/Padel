@@ -1,4 +1,5 @@
 import type { InfoPlan } from '../lib/planes'
+import type { Patrocinador } from '../lib/patrocinadores'
 export type Lado = 'A' | 'B'
 export type Posicion = 'drive' | 'revés' | 'indiferente'
 export type Mano = 'diestro' | 'zurdo'
@@ -252,6 +253,8 @@ export interface Tournament {
   categorias?: CategoriaTorneo[]
   /** Con categorías: pistas y horario compartidos por todas (las opciones de horario de cada categoría se ignoran) */
   horario?: HorarioTorneo
+  /** Logos de patrocinadores del torneo (v0.21). Ausente = hereda los del club; lista (también vacía) = personalizados. */
+  patrocinadores?: Patrocinador[]
 }
 
 /** Una categoría de un torneo: todo lo que depende del formato (parejas, cuadro, clasificación, campeón). */

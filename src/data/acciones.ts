@@ -26,6 +26,7 @@ import { mostrarLimite } from './limites'
 import { infoPlanDe, planActual } from './planEstado'
 import { planDe, puedeInscribir } from '../lib/planes'
 import { clubExentoDePlan } from '../lib/clubes'
+import { normalizarPatrocinadores, type Patrocinador } from '../lib/patrocinadores'
 import {
   aplicarVista, cabeEnCategoria, categoriasDe, errorIniciarCategoria, estadoAgregado, jugadoresDeTorneo, moverInscrito, separarId, vistaCategoria, eliminarCategoriaVacia,
 } from '../lib/categorias'
@@ -533,6 +534,17 @@ export function moverInscritoTorneo(torneoId: string, quien: string, desde: stri
 /** Quita una categoría sin inscritos (solo en inscripción y si queda más de una). */
 export function quitarCategoriaVacia(torneoId: string, catId: string) {
   setState((s) => ({ ...s, torneos: s.torneos.map((t) => (t.id === torneoId ? eliminarCategoriaVacia(t, catId) : t)) }))
+  subirTorneo(torneoId)
+}
+
+/** Patrocinadores del torneo (solo su organizador). `undefined` = vuelve a heredar los del club. */
+export function fijarPatrocinadoresTorneo(torneoId: string, lista: Patrocinador[] | undefined) {
+  setState((s) => ({ ...s, torneos: s.torneos.map((t) => {
+    if (t.id !== torneoId) return t
+    const { patrocinadores: _p, ...resto } = t
+    void _p
+    return lista ? { ...resto, patrocinadores: normalizarPatrocinadores(lista, !modoRemoto) } : resto
+  }) }))
   subirTorneo(torneoId)
 }
 

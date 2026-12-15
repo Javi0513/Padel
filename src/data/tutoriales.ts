@@ -159,6 +159,13 @@ const lista: PasoTutorial[] = [
   { id: 'planes.stats', ruta: '/perfil', objetivo: sel('perfil-stats-pro'), opcional: true, icono: 'medalla', titulo: 'Estadísticas Pro', texto: 'Con Pro, tu perfil añade la evolución del nivel, el % de victorias por compañero y por club, y tus rachas.' },
   { id: 'planes.limites', ruta: '/planes', posicion: 'centro', icono: 'ajustes', titulo: 'Avisos de límite', texto: 'Si llegas a un límite (torneos, peñas, retos o jugadas guardadas) te lo explicamos y te llevamos a «Ver planes».' },
 
+  // ---------- Patrocinadores en el directo (0.21) ----------
+  { id: 'patro.plan', ruta: '/planes', objetivo: sel('planes-tabla'), icono: 'patro', titulo: 'Patrocinadores en el directo', texto: 'Los logos de patrocinadores son de Pro y de los clubes con plan Club o Club Pro. En Gratis ves el apartado con candado y «Hazte Pro».' },
+  { id: 'patro.club', ruta: '/clubes', posicion: 'centro', icono: 'patro', titulo: 'Los logos de tu club', texto: 'Si gestionas un club, en su página añades hasta 8 logos, con nombre opcional y en el orden que quieras. Sus torneos los heredan.', requiere: (c) => c.clubes },
+  { id: 'patro.torneo', ruta: '/torneos', posicion: 'centro', icono: 'patro', titulo: 'Patrocinadores del torneo', texto: 'En un torneo que organizas, la tarjeta «Patrocinadores del torneo» usa los del club. Con «Personalizar» pones otros hasta 8.' },
+  { id: 'patro.emitir', ruta: '/directo/emitir', objetivo: sel('emitir-patro'), icono: 'patro', titulo: 'Logos de este directo', texto: 'Elige los del club, los de un torneo tuyo o sube logos solo para este directo, y enciende o apaga «Mostrar patrocinadores». También está en Ajustes durante el partido.' },
+  { id: 'patro.ver', ruta: '/directo', objetivo: sel('directo-enlace'), icono: 'directo', titulo: 'Así lo ve el público', texto: 'Quien abre el enlace ve los logos en una franja «Patrocinado por» que rota cada pocos segundos, también en pantalla completa y en la tele. Si graban con marcador, sale en la esquina.' },
+
   // ---------- Nueva guía (0.16) ----------
   { id: 'guia.novedad', ruta: '/', posicion: 'centro', icono: 'lista', titulo: 'Nueva guía de uso', texto: 'Ahora cada apartado tiene su tutorial paso a paso, y cada novedad que llegue traerá el suyo.' },
   { id: 'guia.ayuda', ruta: '/', objetivo: sel('inicio-ayuda'), icono: 'lista', titulo: 'El botón «?»', texto: 'Desde Inicio, este botón abre la Guía de uso en cualquier momento.' },
@@ -191,10 +198,10 @@ export const GUIAS: Tutorial[] = [
   guia('guia-partidos', 'Encontrar y crear partidos', 'Jugadores cerca, partidos abiertos y cómo publicar el tuyo.', ['jugar.cerca', 'jugar.lista', 'jugar.abiertos', 'jugar.crear', 'jugar.crear-nivel', 'jugar.crear-publicar', 'jugar.emparejar']),
   guia('guia-resultados', 'Registrar un resultado y confirmación del rival', 'Anota el partido y deja que la otra pareja lo confirme.', ['jugar.emparejar', 'jugar.registrar', 'jugar.tipo', 'inicio.confirmar', 'resultado.plazo']),
   guia('guia-torneos', 'Torneos', 'Crear un torneo, elegir formato, varias categorías e inscribirse.', ['torneos.lista', 'torneos.crear', 'torneos.formato', 'torneos.fecha', 'categorias.activar', 'categorias.editor', 'categorias.detalle', 'torneos.inscribirse']),
-  guia('guia-directo', 'Directo y grabación', 'Programar, enlaces, anotador sin cuenta, emitir y grabar clips.', ['directo.programar', 'directo.enlaces', 'directo.anotador', 'directo.proximo', 'directo.enlace', 'directo.emitir', 'directo.emitir-config', 'directo.grabar']),
+  guia('guia-directo', 'Directo y grabación', 'Programar, enlaces, anotador sin cuenta, emitir y grabar clips.', ['directo.programar', 'directo.enlaces', 'directo.anotador', 'directo.enlace', 'directo.emitir', 'directo.emitir-config', 'patro.emitir', 'directo.grabar']),
   guia('guia-amigos', 'Amigos, mensajes y peñas', 'Añade amigos, escribe mensajes y crea tu peña.', ['amigos.qr', 'amigos.tabs', 'amigos.mensajes', 'amigos.invitar', 'penas.crear', 'penas.codigo'], (c) => c.social),
   guia('guia-retos', 'Retos y logros', 'Reta a tus amigos y colecciona medallas.', ['retos.retar', 'retos.lista', 'retos.flujo', 'logros.rejilla', 'logros.filtros'], (c) => c.social),
-  guia('guia-clubes', 'Clubes', 'Catálogo con mapa, favoritos y cómo proponer el tuyo.', ['clubes.buscar', 'clubes.filtros', 'clubes.vista', 'clubes.seguir', 'clubes.proponer', 'clubes.perfil'], (c) => c.clubes),
+  guia('guia-clubes', 'Clubes', 'Catálogo con mapa, favoritos y cómo proponer el tuyo.', ['clubes.buscar', 'clubes.filtros', 'clubes.vista', 'clubes.seguir', 'clubes.proponer', 'clubes.perfil', 'patro.club'], (c) => c.clubes),
   guia('guia-cuenta', 'Tu cuenta', 'Correo, contraseña, cambio de correo y dispositivos.', ['cuenta.privacidad', 'cuenta.correo', 'cuenta.seguridad', 'cuenta.dispositivos']),
   guia('guia-planes', 'Planes Gratis y Pro', 'Qué incluye cada plan, la prueba de 7 días y los límites.', ['planes.cabecera', 'planes.perfil', 'planes.tarjetas', 'planes.periodo', 'planes.club-pro', 'planes.tabla', 'planes.dispositivos']),
   guia('guia-chat', 'Chat del partido', 'Habla con los jugadores de tu partido o torneo.', ['chat.abiertos', 'chat.rapidas', 'chat.contador', 'perfil.avisos']),
@@ -204,6 +211,7 @@ export const GUIAS: Tutorial[] = [
 
 /** Tutoriales de novedades, de la más nueva a la más antigua. */
 export const VERSIONES: Tutorial[] = [
+  version('0.21.0', 'Patrocinadores en el directo', 'Logos de patrocinadores en tu club, tus torneos y cada directo.', ['patro.plan', 'patro.club', 'patro.torneo', 'patro.emitir', 'patro.ver']),
   version('0.20.0', 'Tu cuenta', 'Cambia tu contraseña y tu correo sin perder tu plan ni tu historial.', ['cuenta.privacidad', 'cuenta.correo', 'cuenta.seguridad', 'cuenta.dispositivos']),
   version('0.19.0', 'Directo para muchos espectadores y precios anuales de club', 'Plan anual de Club y Club Pro, y directo Club Pro con hasta 300 espectadores.', ['planes.periodo', 'planes.club-pro', 'directo.emitir']),
   version('0.18.0', 'Categorías en un mismo torneo', 'Masculino, Femenino, Mixto y niveles en un solo torneo.', ['categorias.activar', 'categorias.editor', 'categorias.detalle', 'categorias.calendario', 'categorias.inscripcion']),

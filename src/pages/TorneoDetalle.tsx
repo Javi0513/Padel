@@ -29,6 +29,12 @@ import { ChipCategoria, SelectorCategoria, detalleOcupacion } from '../component
 import {
   categoriaActiva, categoriasDe, categoriasDeJugador, cabeEnCategoria, errorIniciarCategoria, idCompuesto, jugadoresDeTorneo, separarId, textoPlazas, variasCategorias, vistaCategoria, vistasDe,
 } from '../lib/categorias'
+import { useClubes } from '../data/clubes'
+import { clubIdDe } from '../lib/clubes'
+import { ApartadoPatrocinadores, EditorPatrocinadores } from '../components/EditorPatrocinadores'
+import { puedePatrocinadores, patrocinadoresEfectivos } from '../lib/patrocinadores'
+import { fijarPatrocinadoresTorneo } from '../data/acciones'
+import { usePlan } from '../hooks'
 import { esReal, type CategoriaTorneo, type PartidoTorneo, type Player, type Tournament } from '../data/types'
 
 const SIN_PROGRAMA = new Map<string, Programacion>()
@@ -122,6 +128,7 @@ function TorneoVista({ id }: { id?: string }) {
     <>
       <Cabecera titulo={tFull.nombre} atras="/torneos" />
       <div className="pagina detalle">
+        {tFull.creador === yo.id && <PatrocinadoresTorneo t={tFull} />}
         {multi && (
           <>
             <Tarjeta className="ancha">
@@ -559,5 +566,40 @@ function Calendario({ t, programa, puedeGestionar, onElegir }: { t: Tournament; 
       })}
       {!visibles.length && <Vacio>Todavía no hay partidos.</Vacio>}
     </>
+  )
+}
+
+/**
+ * Patrocinadores del torneo (organizador). Por defecto hereda los del club del torneo; «Personalizar» los copia para editarlos
+ * (también se puede dejar la lista vacía) y «Volver a los del club» los hereda otra vez.
+ */
+function PatrocinadoresTorneo({ t }: { t: Tournament }) {
+  const { plan } = usePlan()
+  const { clubes } = useClubes()
+  const club = clubes.find((c) => c.id === clubIdDe(t, clubes))
+  const permitido = puedePatrocinadores(plan, club)
+  const heredados = patrocinadoresEfectivos({ club: club?.patrocinadores })
+  const propios = t.patrocinadores
+  return (
+    <Tarjeta titulo="Patrocinadores del torneo" tour="torneo-patrocinadores">
+      <ApartadoPatrocinadores permitido={permitido} ayuda="Hasta 8 logos que salen como «Patrocinado por» en el directo.">
+        {propios === undefined ? (
+          <>
+            <small>{heredados.length ? `Usa los ${heredados.length} ${heredados.length === 1 ? 'logo' : 'logos'} de ${club?.nombre ?? 'tu club'}.` : club ? `Tu club (${club.nombre}) aún no tiene patrocinadores.` : 'Este torneo no tiene club del catálogo: añade tus propios logos.'}</small>
+            {heredados.length > 0 && (
+              <ul className="patro-lista" aria-label="Logos heredados del club">
+                {heredados.map((p) => <li key={p.id} className="patro-item"><span className="patro-miniatura"><img src={p.url} alt={p.nombre ?? 'Logo'} /></span><span>{p.nombre ?? ''}</span></li>)}
+              </ul>
+            )}
+            <button type="button" className="btn sec" data-tour="torneo-patro-personalizar" onClick={() => fijarPatrocinadoresTorneo(t.id, heredados)}>Personalizar para este torneo</button>
+          </>
+        ) : (
+          <>
+            <EditorPatrocinadores lista={propios} onChange={(l) => fijarPatrocinadoresTorneo(t.id, l)} />
+            {club && <button type="button" className="btn sec" onClick={() => fijarPatrocinadoresTorneo(t.id, undefined)}>Volver a los del club</button>}
+          </>
+        )}
+      </ApartadoPatrocinadores>
+    </Tarjeta>
   )
 }

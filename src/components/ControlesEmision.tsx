@@ -16,6 +16,8 @@ interface PropsPantalla {
   vacio: ReactNode
   marcador: ReactNode
   insignia?: ReactNode
+  /** Franja de patrocinadores (pequeña, abajo en el vídeo) */
+  patrocinadores?: ReactNode
   /** Nombres cortos de cada pareja para los botones */
   cortoA: string
   cortoB: string
@@ -25,7 +27,7 @@ interface PropsPantalla {
   children?: ReactNode
 }
 
-export function PantallaEmision({ video, vacio, marcador, insignia, cortoA, cortoB, puntosDeshabilitados, onPunto, barra, children }: PropsPantalla) {
+export function PantallaEmision({ video, vacio, marcador, insignia, patrocinadores, cortoA, cortoB, puntosDeshabilitados, onPunto, barra, children }: PropsPantalla) {
   const [visibles, setVisibles] = useState(true)
   return (
     <div className={`emision${visibles ? '' : ' ocultos'}`}>
@@ -34,6 +36,7 @@ export function PantallaEmision({ video, vacio, marcador, insignia, cortoA, cort
         {!video && <div className="emision-vacio">{vacio}</div>}
         <div className="emision-marcador">{marcador}</div>
         {insignia && <div className="emision-insignia">{insignia}</div>}
+        {patrocinadores}
       </div>
       <div className="emision-resto">
         {visibles ? (

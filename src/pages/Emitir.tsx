@@ -10,6 +10,10 @@ import { SelectorTipo } from '../components/SelectorTipo'
 import { Tarjeta } from '../components/Tarjeta'
 import { datosMarcador, guardarArchivo, formatoTiempo, tamanoLegible } from '../lib/grabacion'
 import { useGrabacion } from '../lib/useGrabacion'
+import { BandaPatrocinadores } from '../components/BandaPatrocinadores'
+import { SeccionPatroDirecto } from '../components/SeccionPatroDirecto'
+import { AJUSTES_PATRO_INICIALES, guardarAjustesPatro, type AjustesPatroDirecto } from '../data/patrocinadores'
+import { calcularPatroDirecto, usePatroDirecto } from '../lib/usePatroDirecto'
 import { useToast } from '../components/Toast'
 import { esReal, type DetallePunto, type Lado } from '../data/types'
 import { crearDirecto, marcarHito, deshacerPuntoDirecto, eliminarDirecto, finalizarDirecto, fijarTipoDirecto, sumarPuntoDirecto } from '../data/acciones'
@@ -19,7 +23,7 @@ import { detallesParaRed, enlaceDirecto, type AccionRec } from '../lib/directoMe
 import { useEmision } from '../lib/directoP2P'
 import { enlaceDirectoCf, textoUsoMes } from '../lib/directoCfLogica'
 import { reproducir } from '../lib/puntuacion'
-import { useUbicacion, useYo } from '../hooks'
+import { usePlan, useUbicacion, useYo } from '../hooks'
 import { useClubes } from '../data/clubes'
 import { resolverValorClub, SelectorClub, SIN_CLUB, type ValorClub } from '../components/SelectorClub'
 
@@ -33,6 +37,11 @@ export function EmitirConfig() {
   const { ubicacion } = useUbicacion()
   const [club, setClub] = useState<ValorClub>(() => { const c = clubes.find((x) => x.id === seguidos[0]); return c ? { clubId: c.id, texto: c.nombre } : SIN_CLUB })
   const unicos = new Set(sel).size === 4
+  const { torneos } = useStore()
+  const { plan } = usePlan()
+  const [patro, setPatro] = useState<AjustesPatroDirecto>(AJUSTES_PATRO_INICIALES)
+  const clubElegido = resolverValorClub(club, clubes).club || undefined
+  const calc = calcularPatroDirecto({ ajustes: patro, clubes, torneos, uid: yo.id, plan, clubTexto: clubElegido })
   const etiquetas = ['Pareja A · jugador 1', 'Pareja A · jugador 2', 'Pareja B · jugador 1', 'Pareja B · jugador 2']
   return (
     <>
@@ -50,9 +59,11 @@ export function EmitirConfig() {
             <span><strong>Punto de oro</strong><br /><small>A 40-40 el siguiente punto decide el juego</small></span>
             <input type="checkbox" checked={oro} onChange={(e) => setOro(e.target.checked)} style={{ width: 22, minHeight: 22 }} />
           </label>
+          <SeccionPatroDirecto ajustes={patro} onChange={setPatro} permitido={calc.permitido} club={calc.club} torneos={calc.torneos} efectivos={calc.efectivos} />
           {!unicos && <small role="alert" style={{ color: 'var(--peligro)' }}>Elige cuatro jugadores distintos.</small>}
           <button className="btn" disabled={!unicos} onClick={() => {
-            const m = crearDirecto([sel[0], sel[1]], [sel[2], sel[3]], oro, resolverValorClub(club, clubes).club || undefined)
+            const m = crearDirecto([sel[0], sel[1]], [sel[2], sel[3]], oro, clubElegido)
+            guardarAjustesPatro(m.id, patro)
             nav(`/directo/${m.id}/emitir`, { replace: true })
           }} data-tour="emitir-empezar">Empezar partido</button>
         </Tarjeta>
@@ -78,10 +89,11 @@ export function EmitirPartido() {
   const ids = m ? [...m.parejaA, ...m.parejaB] : []
   const puntos = m?.directo?.puntos ?? []
   const detalles = detallesParaRed(ids, m?.directo?.detalles, puntos.length)
+  const patro = usePatroDirecto(m?.id ?? '', m?.club, m?.clubId)
   const em = useEmision({
     nombreA: nA || '-', nombreB: nB || '-', puntoOro: m?.directo?.puntoOro ?? false, puntos,
     ...(detalles ? { jugadores: ids.map((i) => nombreAbreviado(players.find((p) => p.id === i))), detalles } : {}),
-  })
+  }, { patrocinadores: patro.emitir })
 
   useEffect(() => {
     if (videoRef.current) videoRef.current.srcObject = em.stream
@@ -94,6 +106,7 @@ export function EmitirPartido() {
     video: videoRef,
     marcador: estadoMarcador ? datosMarcador(estadoMarcador, nA, nB) : null,
     clavePartido: m?.id ? `partido:${m.id}` : undefined,
+    patrocinadores: patro.emitir.lista,
   })
   useEffect(() => { if (em.fase === 'emitiendo') marcarHito('emitido') }, [em.fase])
   useEffect(() => { if (g.aviso) toast(g.aviso) }, [g.aviso, toast])
@@ -158,6 +171,7 @@ export function EmitirPartido() {
         </>
       )}
       marcador={<Marcador estado={estado} nombreA={nA} nombreB={nB} overlay />}
+      patrocinadores={patro.emitir.lista.length ? <BandaPatrocinadores lista={patro.emitir.lista} variante="emisor" /> : null}
       insignia={(
         <>
           <span className="en-vivo">{emitiendo ? 'EMITIENDO' : 'EN VIVO'}</span>
@@ -191,6 +205,7 @@ export function EmitirPartido() {
         <Hoja titulo="Ajustes del partido" onCerrar={() => setAjustes(false)}>
           <Interruptor titulo="Modo detallado" ayuda="Al sumar un punto, anota quién y con qué golpe" valor={detallado} onChange={setDetallado} />
           <SelectorTipo valor={m.tipo ?? 'competitivo'} onChange={(t) => fijarTipoDirecto(m.id, t)} />
+          <SeccionPatroDirecto ajustes={patro.ajustes} onChange={patro.setAjustes} permitido={patro.permitido} club={patro.club} torneos={patro.torneos} efectivos={patro.efectivos} />
           {conVideo && (
             <>
               <Interruptor titulo="Jugadas de 15 s" ayuda="Mantiene en memoria los últimos segundos para guardar una jugada" valor={g.clipsActivos} onChange={g.activarClips} />

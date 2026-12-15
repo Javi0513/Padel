@@ -10,6 +10,7 @@ import {
   limpiarDatosClub, MAX_CLUBES_POR_DIA, MAX_CLUBES_SEGUIDOS, puedeEditarClub, rankingDelClub, esDuplicadoExacto, traducirErrorClub, validarClub,
   type Club, type DatosClub, type FilaRankingClub,
 } from '../lib/clubes'
+import { normalizarPatrocinadores, type Patrocinador } from '../lib/patrocinadores'
 import { CLUBES_DEMO } from './clubesDemo'
 import { getState } from './store'
 import { DEMO_ID } from './types'
@@ -48,14 +49,14 @@ const recordar = (v: boolean) => { try { if (v) localStorage.setItem(CLAVE_OK, '
 
 /* ---------------------------- Modo demo ---------------------------- */
 
-interface DatosDemo { creados: Club[]; seguidos: Record<string, string[]>; propuestos: Record<string, number[]> }
+interface DatosDemo { creados: Club[]; seguidos: Record<string, string[]>; propuestos: Record<string, number[]>; patro?: Record<string, Patrocinador[]> }
 let demo: DatosDemo | null = null
 
 function leerDemo(): DatosDemo {
   if (demo) return demo
   try {
     const raw = JSON.parse(localStorage.getItem(CLAVE_DEMO) ?? 'null') as Partial<DatosDemo> | null
-    if (raw && typeof raw === 'object') demo = { creados: raw.creados ?? [], seguidos: raw.seguidos ?? {}, propuestos: raw.propuestos ?? {} }
+    if (raw && typeof raw === 'object') demo = { creados: raw.creados ?? [], seguidos: raw.seguidos ?? {}, propuestos: raw.propuestos ?? {}, patro: raw.patro ?? {} }
   } catch { /* se siembra de nuevo */ }
   return (demo ??= { creados: [], seguidos: {}, propuestos: {} })
 }
@@ -67,7 +68,9 @@ const SEGUIDOS_DEMO = ['club-1', 'club-2']
 function publicarDemo() {
   const d = leerDemo()
   const yo = estado.yo ?? ''
-  poner((e) => ({ ...e, clubes: [...CLUBES_DEMO, ...d.creados], seguidos: d.seguidos[yo] ?? (yo === DEMO_ID ? SEGUIDOS_DEMO : []), disponible: true, cargado: true }))
+  const patro = d.patro ?? {}
+  const conLogos = (c: Club): Club => (patro[c.id] ? { ...c, patrocinadores: normalizarPatrocinadores(patro[c.id]) } : c)
+  poner((e) => ({ ...e, clubes: [...CLUBES_DEMO, ...d.creados].map(conLogos), seguidos: d.seguidos[yo] ?? (yo === DEMO_ID ? SEGUIDOS_DEMO : []), disponible: true, cargado: true }))
 }
 
 /* ---------------------------- Servidor ---------------------------- */
@@ -123,11 +126,17 @@ export async function refrescarClubes(): Promise<void> {
         const pl = await sb.from('clubes').select('id, club_plan').not('club_plan', 'is', null)
         if (!pl.error) for (const f of (pl.data ?? []) as { id: string; club_plan: 'club' | 'club_pro' }[]) planes.set(f.id, f.club_plan)
       } catch { /* sin migración 0009 */ }
+      // Patrocinadores (0012): consulta aparte, igual que los planes
+      const logos = new Map<string, Patrocinador[]>()
+      try {
+        const pt = await sb.from('clubes').select('id, patrocinadores').limit(3000)
+        if (!pt.error) for (const f of (pt.data ?? []) as { id: string; patrocinadores: unknown }[]) { const l = normalizarPatrocinadores(f.patrocinadores, false); if (l.length) logos.set(f.id, l) }
+      } catch { /* sin migración 0012 */ }
       if (usuario !== yo) return
       recordar(true)
       poner((e) => ({
         ...e, disponible: true, cargado: true,
-        clubes: ((c.data ?? []) as FilaClub[]).map((f) => { const k = clubDesdeFila(f); const pl = planes.get(k.id); return pl ? { ...k, clubPlan: pl } : k }),
+        clubes: ((c.data ?? []) as FilaClub[]).map((f) => { const k = clubDesdeFila(f); const pl = planes.get(k.id); const lg = logos.get(k.id); return { ...k, ...(pl ? { clubPlan: pl } : {}), ...(lg ? { patrocinadores: lg } : {}) } }),
         seguidos: ((s.data ?? []) as { club_id: string }[]).map((x) => x.club_id),
       }))
     } catch (e) {
@@ -184,6 +193,31 @@ export async function editarClub(id: string, datos: DatosClub): Promise<Res> {
   const r = await supabase.rpc('editar_club', { p_id: id, ...parametros(d) })
   if (r.error) return mal(traducirErrorClub(`${r.error.message} ${r.error.code ?? ''}`))
   await refrescarClubes()
+  return bien(undefined)
+}
+
+/**
+ * Guarda los patrocinadores de un club (solo su gestor; el servidor lo comprueba en `club_fijar_patrocinadores` y exige
+ * Pro o plan Club/Club Pro). Sin servidor se guardan en el dispositivo.
+ */
+export async function fijarPatrocinadoresClub(id: string, lista: Patrocinador[]): Promise<Res> {
+  const club = estado.clubes.find((c) => c.id === id)
+  if (!club || !usuario || club.creadoPor !== usuario) return mal('Solo el gestor del club puede cambiar sus patrocinadores.')
+  const limpia = normalizarPatrocinadores(lista, !modoRemoto)
+  if (!modoRemoto || !supabase) {
+    const dm = leerDemo()
+    dm.patro = { ...(dm.patro ?? {}), [id]: limpia }
+    guardarDemo(); publicarDemo()
+    return bien(undefined)
+  }
+  const r = await supabase.rpc('club_fijar_patrocinadores', { p_club: id, p_lista: limpia })
+  if (r.error) {
+    const m = `${r.error.message} ${r.error.code ?? ''}`
+    if (m.includes('plan_patrocinadores')) return mal('Los patrocinadores son de Pro y de los clubes con plan Club o Club Pro.')
+    if (/could not find the function|does not exist|PGRST202|42883/i.test(m)) return mal('Los patrocinadores aún no están activos en el servidor.')
+    return mal('No se pudieron guardar los patrocinadores.')
+  }
+  poner((e) => ({ ...e, clubes: e.clubes.map((c) => (c.id === id ? { ...c, patrocinadores: limpia } : c)) }))
   return bien(undefined)
 }
 

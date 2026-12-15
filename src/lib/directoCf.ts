@@ -12,6 +12,7 @@ import {
   mensajeBloqueoCf, REINTENTOS_CF_MAX, type CodigoCf, type RespuestaFuncion,
 } from './directoCfLogica'
 import { supabase } from './supabase'
+import { clavePatro, crearMensajePatro, datosDeMensajePatro, paraCanalCf, SIN_PATRO, validarMensajePatro, type DatosPatro } from './patrocinadores'
 
 const ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }]
 const SONDEO_ESTADO_MS = 15_000
@@ -84,6 +85,7 @@ interface OpcionesEmisorCf {
   /** Código palazo-xxxx del directo (nombre del canal del marcador y ruta del enlace). */
   idPalazo: string
   estadoInicial: EstadoDirecto
+  patroInicial?: DatosPatro
   onResumen(r: ResumenCf): void
   onError(mensaje: string): void
 }
@@ -110,6 +112,7 @@ export async function iniciarEmisorCf(op: OpcionesEmisorCf): Promise<EmisorCf> {
   let cfId = ''
   let cerrado = false
   let estado = op.estadoInicial
+  let patro: DatosPatro = paraCanalCf(op.patroInicial ?? SIN_PATRO)
   let reconectando = false
   const canal: RealtimeChannel = supabase.channel(canalDirectoCf(op.idPalazo), { config: { broadcast: { self: false } } })
 
@@ -173,8 +176,12 @@ export async function iniciarEmisorCf(op: OpcionesEmisorCf): Promise<EmisorCf> {
   }
 
   const enviarEstado = () => { void canal.send({ type: 'broadcast', event: 'estado', payload: crearMensajeEstado(estado) }) }
+  // Logos: por el broadcast solo viajan URLs (las data URLs no caben). Al cambiar se envían enseguida; el reenvío periódico
+  // (para quien entra tarde) los repite solo si hay lista, y son unos cientos de bytes.
+  const enviarPatro = () => { void canal.send({ type: 'broadcast', event: 'patro', payload: crearMensajePatro(patro) }) }
   enviarEstado()
-  const reenvio = setInterval(enviarEstado, REENVIO_ESTADO_MS) // quien entra tarde recibe el marcador en segundos
+  if (clavePatro(patro)) enviarPatro()
+  const reenvio = setInterval(() => { enviarEstado(); if (clavePatro(patro)) enviarPatro() }, REENVIO_ESTADO_MS) // quien entra tarde recibe el marcador en segundos
   const sondeo = setInterval(() => {
     void llamarDirecto({ accion: 'estado', directo: cfId }).then((r) => {
       const n = (k: string) => (typeof r[k] === 'number' ? (r[k] as number) : 0)
@@ -191,6 +198,12 @@ export async function iniciarEmisorCf(op: OpcionesEmisorCf): Promise<EmisorCf> {
     id: op.idPalazo,
     cfId,
     publicar(e) { estado = e; enviarEstado() },
+    publicarPatro(p) {
+      const nuevo = paraCanalCf(p)
+      if (clavePatro(nuevo) === clavePatro(patro) && nuevo.mostrar === patro.mostrar) return
+      patro = nuevo
+      enviarPatro() // incluso vacío/oculto: los espectadores deben dejar de mostrarlos
+    },
     publicarRec() { /* sin mandos remotos en modo Cloudflare */ },
     cerrar(final = true) {
       if (cerrado) return
@@ -216,6 +229,7 @@ export function useEspectadorCf(idPalazo: string, cfId: string, activo: boolean)
   const [stream, setStream] = useState<MediaStream | null>(null)
   const [bloqueo, setBloqueo] = useState<string | null>(null)
   const [fallo, setFallo] = useState(false)
+  const [patro, setPatro] = useState<DatosPatro>(SIN_PATRO)
   const [agotado, setAgotado] = useState(false)
   const [ronda, setRonda] = useState(0)
   const intentos = useRef(0)
@@ -235,6 +249,12 @@ export function useEspectadorCf(idPalazo: string, cfId: string, activo: boolean)
       const m = validarMensaje(payload)
       if (!m || m.t !== 'estado' || !vivo) return
       setDatos({ v: m.v, terminado: m.terminado, nombreA: m.nombreA, nombreB: m.nombreB, puntoOro: m.puntoOro, puntos: m.puntos, jugadores: m.jugadores, detalles: m.detalles })
+    })
+    canal.on('broadcast', { event: 'patro' }, ({ payload }) => {
+      const m = validarMensajePatro(payload)
+      if (!m || !vivo) return
+      const d = datosDeMensajePatro(m)
+      setPatro((a) => (clavePatro(a) === clavePatro(d) && a.mostrar === d.mostrar ? a : d))
     })
     canal.on('broadcast', { event: 'fin' }, () => { if (!vivo) return; fin = true; setConexion('fin') })
     canal.subscribe()
@@ -306,5 +326,5 @@ export function useEspectadorCf(idPalazo: string, cfId: string, activo: boolean)
     setRonda((r) => r + 1)
   }, [])
 
-  return { conexion, datos, stream, reintentarAhora, agotado, bloqueo, fallo }
+  return { conexion, datos, stream, reintentarAhora, agotado, bloqueo, fallo, patro }
 }

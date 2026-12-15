@@ -13,6 +13,7 @@ import { concederRol, type HashesRol } from './partidoProgramado'
 import { avisoFallbackEmisor, modoEmision, type ModoDirecto } from './directoCfLogica'
 import { elegibleCf, ErrorDirectoCf, iniciarEmisorCf, type ResumenCf } from './directoCf'
 import { modoRemoto } from './supabase'
+import { clavePatro, crearMensajePatro, datosDeMensajePatro, SIN_PATRO, type DatosPatro } from './patrocinadores'
 
 import { MAX_ESPECTADORES } from './planes'
 export { MAX_ESPECTADORES }
@@ -39,6 +40,8 @@ export interface Emisor {
   publicar(estado: EstadoDirecto): void
   /** Estado de la grabación del host, para los mandos (anotadores) */
   publicarRec(estado: EstadoRec, ms: number): void
+  /** Logos de patrocinadores: solo se reenvían si han cambiado */
+  publicarPatro(p: DatosPatro): void
   /** `final`: el partido ha terminado (los clientes dejan de reintentar). Si no, solo se corta la emisión. */
   cerrar(final?: boolean): void
 }
@@ -47,6 +50,7 @@ interface OpcionesEmisor {
   /** Cámara; null = anotar sin vídeo (solo marcador) */
   stream: MediaStream | null
   estadoInicial: EstadoDirecto
+  patroInicial?: DatosPatro
   /** Peer id fijo (partido programado). Sin él se genera uno aleatorio. */
   idFijo?: string
   /** Hashes de los tokens de equipo y anotador. Sin ellos, todos son espectadores y se rechaza cualquier otro rol. */
@@ -75,6 +79,8 @@ export function iniciarEmisor(op: OpcionesEmisor): Promise<Emisor> {
   return new Promise((resolve, reject) => {
     let intentos = 0
     let estado = op.estadoInicial
+    let patro: DatosPatro = op.patroInicial ?? SIN_PATRO
+    let clavePatroEnviada = clavePatro(patro)
     let rec: { estado: EstadoRec; ms: number } = { estado: 'inactivo', ms: 0 }
     const clientes = new Map<string, Cliente>()
     const llamadas = new Map<string, MediaConnection>()
@@ -104,6 +110,14 @@ export function iniciarEmisor(op: OpcionesEmisor): Promise<Emisor> {
       publicar(e) {
         estado = e
         clientes.forEach((c) => { if (c.conn.open && c.rol && c.rol !== 'rechazado') c.conn.send(estadoPara(c.rol)) })
+      },
+      publicarPatro(p) {
+        patro = p
+        const k = clavePatro(p)
+        if (k === clavePatroEnviada) return // misma lista: no se reenvía
+        clavePatroEnviada = k
+        const m = crearMensajePatro(p)
+        clientes.forEach((c) => { if (c.conn.open && c.rol && c.rol !== 'rechazado') c.conn.send(m) })
       },
       publicarRec(r, ms) {
         rec = { estado: r, ms: Math.max(0, Math.min(MAX_REC_MS, Math.round(ms))) }
@@ -142,6 +156,7 @@ export function iniciarEmisor(op: OpcionesEmisor): Promise<Emisor> {
       c.rol = rol
       conn.send({ t: 'rol', rol } satisfies MensajeDirecto)
       conn.send(estadoPara(rol))
+      if (clavePatro(patro)) conn.send(crearMensajePatro(patro))
       if (rol === 'anotador') conn.send({ t: 'rec', ...rec } satisfies MensajeDirecto)
       if (op.stream) {
         const l = peer.call(conn.peer, op.stream)
@@ -250,6 +265,8 @@ export interface OpcionesEmision {
   roles?: HashesRol
   alOrden?(orden: OrdenDirecto): void
   alEstadoRemoto?(estado: EstadoDirecto): void
+  /** Logos de patrocinadores y si se muestran */
+  patrocinadores?: DatosPatro
 }
 
 /** Hook del emisor: cámara + peer + difusión del marcador. */
@@ -269,6 +286,9 @@ export function useEmision(estado: EstadoDirecto, opciones: OpcionesEmision = {}
   estadoRef.current = estado
   const opcionesRef = useRef(opciones)
   opcionesRef.current = opciones
+  const patroActual = opciones.patrocinadores ?? SIN_PATRO
+  const patroRef = useRef(patroActual)
+  patroRef.current = patroActual
 
   const parar = useCallback((final = true) => {
     emisorRef.current?.cerrar(final)
@@ -319,6 +339,7 @@ export function useEmision(estado: EstadoDirecto, opciones: OpcionesEmision = {}
             stream: s,
             idPalazo: generarIdEmision(aleatorio),
             estadoInicial: estadoRef.current,
+            patroInicial: patroRef.current,
             onResumen: (r) => { setResumenCf(r); setEspectadores(r.espectadores) },
             onError: (m) => setError(m),
           })
@@ -337,6 +358,7 @@ export function useEmision(estado: EstadoDirecto, opciones: OpcionesEmision = {}
       const e = await iniciarEmisor({
         stream: s,
         estadoInicial: estadoRef.current,
+        patroInicial: patroRef.current,
         idFijo: opcionesRef.current.idFijo,
         roles: opcionesRef.current.roles,
         alOrden: (o) => opcionesRef.current.alOrden?.(o),
@@ -358,6 +380,8 @@ export function useEmision(estado: EstadoDirecto, opciones: OpcionesEmision = {}
 
   const clave = JSON.stringify(estado)
   useEffect(() => { emisorRef.current?.publicar(estadoRef.current) }, [clave])
+  const clavePatroDatos = JSON.stringify(patroActual)
+  useEffect(() => { emisorRef.current?.publicarPatro(patroRef.current) }, [clavePatroDatos, fase])
   useEffect(() => () => {
     emisorRef.current?.cerrar(false)
     streamRef.current?.getTracks().forEach((t) => t.stop())
@@ -393,6 +417,7 @@ export function useEspectador(idEmisor: string, opciones: OpcionesEspectador = {
   const [stream, setStream] = useState<MediaStream | null>(null)
   const [rolConcedido, setRolConcedido] = useState<RolConcedido | null>(null)
   const [rec, setRec] = useState<{ estado: EstadoRec; ms: number }>({ estado: 'inactivo', ms: 0 })
+  const [patro, setPatro] = useState<DatosPatro>(SIN_PATRO)
   const [ronda, setRonda] = useState(0)
   const [agotado, setAgotado] = useState(false)
   const intentos = useRef(0)
@@ -405,6 +430,7 @@ export function useEspectador(idEmisor: string, opciones: OpcionesEspectador = {
       setConexion('conectando')
       setStream(null)
       setDatos(null)
+      setPatro(SIN_PATRO)
       return
     }
     let vivo = true
@@ -440,6 +466,7 @@ export function useEspectador(idEmisor: string, opciones: OpcionesEspectador = {
           return
         }
         if (m.t === 'rec') { setRec({ estado: m.estado, ms: m.ms }); return }
+        if (m.t === 'patro') { const d = datosDeMensajePatro(m); setPatro((a) => (clavePatro(a) === clavePatro(d) && a.mostrar === d.mostrar ? a : d)); return }
         if (m.t !== 'estado') return
         setDatos({ v: m.v, terminado: m.terminado, nombreA: m.nombreA, nombreB: m.nombreB, puntoOro: m.puntoOro, puntos: m.puntos, jugadores: m.jugadores, detalles: m.detalles })
       })
@@ -485,5 +512,5 @@ export function useEspectador(idEmisor: string, opciones: OpcionesEspectador = {
     return true
   }, [])
 
-  return { conexion, datos, stream, reintentarAhora, agotado, rolConcedido, rec, enviar }
+  return { conexion, datos, stream, reintentarAhora, agotado, rolConcedido, rec, enviar, patro }
 }

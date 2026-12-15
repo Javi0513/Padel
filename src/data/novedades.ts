@@ -13,6 +13,17 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    version: '0.21.0',
+    fecha: '2026-12-15',
+    titulo: 'Patrocinadores en el directo',
+    puntos: [
+      'Sube hasta 8 logos de patrocinadores y salen como «Patrocinado por» en tu directo, en rotación y sin tapar el marcador ni los botones.',
+      'Los clubes ponen los suyos en la página del club; cada torneo los hereda y puede personalizarlos. En Emitir eliges qué logos salen en ese directo.',
+      'Los ven los espectadores, la pantalla completa y la tele del bar, y salen en la esquina de las grabaciones con marcador.',
+      'Es una función de Pro y de los clubes con plan Club o Club Pro.',
+    ],
+  },
+  {
     version: '0.20.0',
     fecha: '2026-12-14',
     titulo: 'Tu cuenta',
