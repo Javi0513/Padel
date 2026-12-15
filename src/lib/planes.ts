@@ -69,6 +69,8 @@ const PRECIO_PLAN: Record<PlanDePago, { mes: number; anio: number }> = {
 /** Precio de un plan de pago en el periodo elegido. */
 export const precioDe = (plan: PlanDePago, periodo: Periodo): number => PRECIO_PLAN[plan][periodo === 'anual' ? 'anio' : 'mes']
 export const PRUEBA_DIAS = 7
+/** Prueba gratis de un plan de club (v0.23): una por club y una por usuario. El servidor repite los 14 días en 0014_prueba_club.sql. */
+export const PRUEBA_CLUB_DIAS = 14
 export const COMPARATIVA = { playtomicPremium: 9.99, mediaSector: 9, consulta: 'diciembre de 2026' } as const
 
 /** «4,99 €» / «39,99 €» / «29 €» */
@@ -95,6 +97,34 @@ export function esProAhora(info: InfoPlan | null | undefined, ahora: number = Da
 }
 
 export const planDe = (info: InfoPlan | null | undefined, ahora: number = Date.now()): IdPlan => (esProAhora(info, ahora) ? 'pro' : 'gratis')
+
+/* ---------- Plan de club con caducidad (0014) ---------- */
+
+export type PlanClub = 'club' | 'club_pro'
+export const NOMBRE_PLAN_CLUB: Record<PlanClub, string> = { club: 'Club', club_pro: 'Club Pro' }
+
+/** Lo que hace falta de un club para saber su plan (la `Club` de lib/clubes.ts lo cumple). */
+export interface InfoPlanClub {
+  verificado: boolean
+  clubPlan?: PlanClub
+  /** Fin del plan; ausente/null = sin fecha de fin (planes puestos a mano por SQL antes de 0014). */
+  planHasta?: string | null
+  planDesde?: string | null
+  planOrigen?: OrigenPlan | null
+}
+
+/**
+ * Plan de club que vale AHORA (igual que `club_plan_vigente` del servidor): el plan, si no ha caducado y el club está verificado
+ * o el plan es una prueba (la prueba funciona aunque el club no esté verificado; pago y regalo exigen verificado).
+ */
+export function clubPlanVigente(c: InfoPlanClub | null | undefined, ahora: number = Date.now()): PlanClub | null {
+  if (!c?.clubPlan) return null
+  if (c.planHasta) {
+    const t = Date.parse(c.planHasta)
+    if (Number.isFinite(t) && t <= ahora) return null
+  }
+  return c.verificado || c.planOrigen === 'prueba' ? c.clubPlan : null
+}
 
 /** Fecha de fin de una prueba que empieza ahora. */
 export const calcularProHasta = (ahora: number, dias: number = PRUEBA_DIAS): string => new Date(ahora + dias * 86400000).toISOString()
@@ -232,4 +262,4 @@ export const FILAS_COMPARATIVA: FilaComparativa[] = [
   { etiqueta: 'Insignia PRO junto a tu nombre', gratis: '—', pro: SI },
 ]
 
-export const NOTA_CLUB = `Los planes Club y Club Pro (para clubes) quitan el límite de torneos y de parejas a los torneos de un club verificado, sea cual sea el plan de quien los organiza. Club Pro añade además el directo para muchos espectadores: hasta ${CUPOS_DIRECTO_CF.espectadoresPorDirecto} por directo y ${CUPOS_DIRECTO_CF.horasMes} horas de espectador al mes, para los directos que emite el gestor del club. Los clubes con plan Club o Club Pro también pueden poner los logos de sus patrocinadores en el directo de sus torneos. Se contratan por contacto.`
+export const NOTA_CLUB = `Los planes Club y Club Pro (para clubes) quitan el límite de torneos y de parejas a los torneos de un club con plan en vigor, sea cual sea el plan de quien los organiza. Club Pro añade además el directo para muchos espectadores: hasta ${CUPOS_DIRECTO_CF.espectadoresPorDirecto} por directo y ${CUPOS_DIRECTO_CF.horasMes} horas de espectador al mes, para los directos que emite el gestor del club. Los clubes con plan Club o Club Pro también pueden poner los logos de sus patrocinadores en el directo de sus torneos. Puedes probarlos ${PRUEBA_CLUB_DIAS} días gratis con un club tuyo (una vez por club y por usuario); después se contratan por contacto.`

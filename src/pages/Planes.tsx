@@ -4,19 +4,18 @@ import { TuPlan } from '../components/TuPlan'
 import { cuentaActual, useAuth } from '../data/authStore'
 import { Interruptor } from '../components/ControlesEmision'
 import { Tarjeta } from '../components/Tarjeta'
+import { PruebaClub } from '../components/PruebaClub'
+import { reiniciarPruebaClubDemo, useClubes } from '../data/clubes'
 import { useToast } from '../components/Toast'
-import { CONTACTO } from '../brand'
 import { fijarAvisoPago, empezarPrueba, reiniciarPlanDemo, simularPro } from '../data/planEstado'
 import { simularLimiteDemo, useDispositivos } from '../data/dispositivos'
 import { usePlan } from '../hooks'
 import { modoRemoto } from '../lib/supabase'
+import { modoBotonClub } from '../lib/pruebaClub'
 import {
-  COMPARATIVA, FILAS_COMPARATIVA, LIMITES, NOTA_CLUB, PRECIOS, PRUEBA_DIAS, TEXTO_DIRECTO_CLUB_PRO, ahorroAnualPct, diaCorto, equivalenteMensualAnual, euros, parejasPorTorneo, precioDe,
-  type Periodo,
+  COMPARATIVA, FILAS_COMPARATIVA, LIMITES, NOTA_CLUB, PRECIOS, PRUEBA_CLUB_DIAS, PRUEBA_DIAS, TEXTO_DIRECTO_CLUB_PRO, ahorroAnualPct, diaCorto, equivalenteMensualAnual, euros, parejasPorTorneo, precioDe,
+  type Periodo, type PlanClub,
 } from '../lib/planes'
-
-const mailto = (plan: string) =>
-  `mailto:${CONTACTO}?subject=${encodeURIComponent(`Palazo ${plan}: solicitar información`)}&body=${encodeURIComponent(`Hola, me gustaría recibir información sobre el plan ${plan} de Palazo para mi club.\n\nNombre del club:\nCiudad:\nTeléfono de contacto:\n`)}`
 
 /** #/planes: tarjetas Gratis / Pro / Club / Club Pro, tabla comparativa y estado del plan del usuario. */
 export function Planes() {
@@ -26,8 +25,20 @@ export function Planes() {
   const [periodo, setPeriodo] = useState<Periodo>('mensual')
   const [ocupado, setOcupado] = useState(false)
   const [hojaPago, setHojaPago] = useState(false)
+  const [hojaClub, setHojaClub] = useState<{ plan: PlanClub; modo: 'probar' | 'contratar' } | null>(null)
+  const clubes = useClubes()
   const g = LIMITES.gratis
-  const creada = cuentaActual(useAuth())?.creada ?? ''
+  const cuenta = cuentaActual(useAuth())
+  const creada = cuenta?.creada ?? ''
+  const modoClub = modoBotonClub(clubes.clubes, cuenta?.playerId, clubes.pruebaClubUsada)
+  const botonClub = (plan: PlanClub) => (
+    <button className="btn sec block" onClick={() => setHojaClub({ plan, modo: modoClub })} data-testid={`boton-club-${plan}`}>
+      {modoClub === 'probar' ? `Probar ${PRUEBA_CLUB_DIAS} días gratis` : 'Contratar'}
+    </button>
+  )
+  const notaClub = modoClub === 'probar'
+    ? <small className="plan-nota">Con un club tuyo, sin tarjeta. Al terminar vuelve al plan gratuito, sin cobro.</small>
+    : <small className="plan-nota">El pago con tarjeta llega muy pronto.</small>
 
   const prueba = async () => {
     setOcupado(true)
@@ -110,9 +121,10 @@ export function Planes() {
             <ul>
               <li>Los torneos de tu club verificado, sin límite de torneos ni de parejas</li>
               <li>Logos de patrocinadores en el directo de tu club y sus torneos</li>
-              <li>Se contrata por contacto</li>
+              <li>Pruébalo {PRUEBA_CLUB_DIAS} días gratis</li>
             </ul>
-            <a className="btn sec block" href={mailto('Club')}>Solicitar información</a>
+            <div data-tour="planes-boton-club" className="plan-boton">{botonClub('club')}</div>
+            {notaClub}
           </section>
 
           <section className="plan-card" aria-label="Plan Club Pro" data-tour="planes-club-pro">
@@ -122,9 +134,10 @@ export function Planes() {
             <ul>
               <li>Todo lo del plan Club</li>
               <li>{TEXTO_DIRECTO_CLUB_PRO}</li>
-              <li>Se contrata por contacto</li>
+              <li>Pruébalo {PRUEBA_CLUB_DIAS} días gratis</li>
             </ul>
-            <a className="btn sec block" href={mailto('Club Pro')}>Solicitar información</a>
+            {botonClub('club_pro')}
+            {notaClub}
           </section>
         </div>
 
@@ -151,11 +164,13 @@ export function Planes() {
             <Interruptor titulo="Simular Pro" ayuda="Activa o quita Pro en este dispositivo." valor={p.pro} onChange={(v) => simularPro(v)} />
             <div className="fila-botones">
               <button className="btn sec peq" onClick={() => simularLimiteDemo(p.limites.dispositivos)}>Simular cuenta abierta en {p.limites.dispositivos} dispositivos</button>
-              <button className="btn sec peq" onClick={() => reiniciarPlanDemo()}>Reiniciar plan y prueba</button>
+              <button className="btn sec peq" onClick={() => { reiniciarPlanDemo(); reiniciarPruebaClubDemo() }}>Reiniciar plan y pruebas (también la de club)</button>
             </div>
           </Tarjeta>
         )}
       </div>
+
+      {hojaClub && <PruebaClub plan={hojaClub.plan} periodo={periodo} modo={hojaClub.modo} onCerrar={() => setHojaClub(null)} />}
 
       {hojaPago && (
         <Hoja titulo="Hazte Pro" onCerrar={() => setHojaPago(false)}>

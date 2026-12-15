@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  aCsv, celdaCsv, conPlanDado, diasHastaFecha, etiquetaPlan, filtrarUsuarios, ingresosMes, lunesDe, resumenDe, semanasDe, sinPlan, usuariosDemo, type UsuarioAdmin,
+  aCsv, celdaCsv, clubesAdminDemo, conPlanClubDado, etiquetaPlanClub, filtrarClubes, resumenClubes, sinPlanClub, type FiltroClubAdmin, conPlanDado, diasHastaFecha, etiquetaPlan, filtrarUsuarios, ingresosMes, lunesDe, resumenDe, semanasDe, sinPlan, usuariosDemo, type UsuarioAdmin,
 } from './admin'
 
 const AHORA = Date.parse('2026-12-16T10:00:00') // miércoles
@@ -143,5 +143,47 @@ describe('datos de ejemplo', () => {
     expect(d.every((x) => x.correo.endsWith('@ejemplo.com'))).toBe(true)
     expect(new Set(d.map((x) => x.id)).size).toBe(26)
     expect(new Set(d.map((x) => etiquetaPlan(x)))).toEqual(new Set(['Gratis', 'Pro pago', 'Prueba', 'Regalo']))
+  })
+})
+
+describe('clubes del panel (0014)', () => {
+  const AHORA = Date.parse('2026-12-15T10:00:00Z')
+  const lista = clubesAdminDemo(AHORA)
+  const ids = (f: FiltroClubAdmin, q = '') => filtrarClubes(lista, q, f, AHORA).map((c) => c.id)
+  it('filtra por estado del plan', () => {
+    expect(ids('prueba')).toEqual(['demo-c1', 'demo-c2'])
+    expect(ids('pago')).toEqual(['demo-c3'])
+    expect(ids('regalo')).toEqual(['demo-c4'])
+    expect(ids('caducan_7_dias')).toEqual(['demo-c1'])
+    expect(ids('con_plan')).toHaveLength(4)
+    expect(ids('sin_plan').sort()).toEqual(['demo-c5', 'demo-c6', 'demo-c7'])
+    expect(ids('todos')).toHaveLength(7)
+  })
+  it('busca por club, municipio o correo del gestor sin acentos', () => {
+    expect(ids('todos', 'malaga')).toEqual(['demo-c5'])
+    expect(ids('todos', 'GESTOR3@')).toEqual(['demo-c3'])
+  })
+  it('resumen de clubes', () => {
+    expect(resumenClubes(lista, AHORA)).toEqual({ clubesEnPrueba: 2, clubesPago: 1, clubesRegalo: 1, clubesCaducan7: 1 })
+    expect(resumenDe([], AHORA, lista).clubesEnPrueba).toBe(2)
+    expect(resumenDe([], AHORA).clubesEnPrueba).toBe(0)
+  })
+  it('vigente: la prueba vale sin verificar; pago sin verificar no', () => {
+    expect(lista.find((c) => c.id === 'demo-c1')!.vigente).toBe(true)
+    const sinVerificar = conPlanClubDado(lista.find((c) => c.id === 'demo-c7')!, 'club', 30, 'pago', AHORA)
+    expect(sinVerificar.vigente).toBe(false)
+    expect(etiquetaPlanClub(sinVerificar, AHORA)).toBe('Club · Pago')
+  })
+  it('dar plan suma días al plan en curso; quitar lo limpia pero conserva la prueba usada', () => {
+    const c1 = lista.find((c) => c.id === 'demo-c1')!
+    const mas = conPlanClubDado(c1, 'club_pro', 30, 'regalo', AHORA)
+    expect(mas.diasRestantes).toBe(32)
+    expect(mas.origen).toBe('regalo')
+    expect(mas.desde).toBe(c1.desde)
+    const sin = sinPlanClub(c1)
+    expect(sin.plan).toBeNull()
+    expect(sin.pruebaUsada).toBe(true)
+    expect(etiquetaPlanClub(sin, AHORA)).toBe('Sin plan')
+    expect(etiquetaPlanClub(lista.find((c) => c.id === 'demo-c5')!, AHORA)).toBe('Caducado')
   })
 })

@@ -1,5 +1,5 @@
 import '../clubes.css'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Avatar } from '../components/Avatar'
 import { Cabecera, EstadoVacio } from '../components/Comunes'
@@ -14,6 +14,8 @@ import { alternarSeguir, fijarPatrocinadoresClub, rankingLocal, useClubes, useRa
 import { useStore } from '../data/store'
 import { useSocial } from '../data/socialEstado'
 import { usePlan, usePlayerMap, useYo } from '../hooks'
+import { PruebaClub } from '../components/PruebaClub'
+import { tuPlanClub } from '../lib/pruebaClub'
 import { ApartadoPatrocinadores, EditorPatrocinadores } from '../components/EditorPatrocinadores'
 import { puedePatrocinadores } from '../lib/patrocinadores'
 import {
@@ -94,6 +96,7 @@ export function ClubPagina() {
           <Mapa etiqueta={`Mapa de ${club.nombre}`} centro={club} zoom={15} marcadores={[{ id: club.id, lat: club.lat, lng: club.lng, titulo: club.nombre }]} interactivo={false} alto={180} />
         </section>
 
+        {esGestorClub(club, yo.id) && <PlanDelClub club={club} />}
         {esGestorClub(club, yo.id) && <PatrocinadoresClub club={club} />}
 
         <section className="tarjeta" aria-label="Partidos abiertos en el club">
@@ -188,6 +191,24 @@ function PatrocinadoresClub({ club }: { club: Club }) {
       <ApartadoPatrocinadores permitido={permitido} ayuda="Hasta 8 logos. Salen como «Patrocinado por» en el directo de los torneos de este club (cada torneo puede poner los suyos).">
         <EditorPatrocinadores lista={club.patrocinadores ?? []} onChange={(l) => void guardar(l)} />
       </ApartadoPatrocinadores>
+    </section>
+  )
+}
+
+/** Plan del club (solo su gestor): «Club Pro de prueba desde … hasta … · quedan N días», aviso cuando quedan 3 días o menos y «Contratar». */
+function PlanDelClub({ club }: { club: Club }) {
+  const t = tuPlanClub(club)
+  const [contratar, setContratar] = useState(false)
+  return (
+    <section className="tarjeta" aria-label="Plan del club" data-tour="club-plan" data-estado={t.estado}>
+      <TituloSeccion className="peq">Plan del club</TituloSeccion>
+      <strong data-testid="plan-club-texto">{t.texto}</strong>
+      {t.aviso && <p className="aviso" role="status">{t.aviso}</p>}
+      <div className="fila-botones">
+        {t.contratar && <button className="btn" onClick={() => setContratar(true)}>Contratar</button>}
+        {(t.estado === 'sin_plan' || t.estado === 'caducado') && <Link className={t.estado === 'sin_plan' ? 'btn' : 'btn sec'} to="/planes">{t.estado === 'sin_plan' ? 'Ver planes y probar' : 'Ver planes'}</Link>}
+      </div>
+      {contratar && <PruebaClub plan={t.plan ?? 'club'} periodo="mensual" modo="contratar" clubInicial={club.id} onCerrar={() => setContratar(false)} />}
     </section>
   )
 }

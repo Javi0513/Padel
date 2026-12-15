@@ -150,7 +150,7 @@ const lista: PasoTutorial[] = [
   // ---------- Planes (0.17) ----------
   { id: 'planes.cabecera', ruta: '/', objetivo: sel('cabecera-pro'), icono: 'estrella', titulo: 'El botón PRO', texto: 'Desde la cabecera de Inicio llegas a los planes en cualquier momento. Si ya eres Pro, aquí brilla.' },
   { id: 'planes.perfil', ruta: '/perfil', objetivo: sel('perfil-plan'), icono: 'perfil', titulo: 'Tu plan', texto: 'En Perfil ves si estás en Gratis o en Pro y hasta cuándo. Desde aquí abres la pantalla de planes.' },
-  { id: 'planes.tarjetas', ruta: '/planes', objetivo: sel('planes-tarjetas'), icono: 'lista', titulo: 'Gratis, Pro y Club', texto: 'Gratis incluye todo lo social y de juego con algunos límites; Pro los quita por 4,99 €/mes o 39,99 €/año. Club (29 €/mes o 290 €/año) y Club Pro (49 €/mes o 490 €/año) son para clubes y se piden por contacto.' },
+  { id: 'planes.tarjetas', ruta: '/planes', objetivo: sel('planes-tarjetas'), icono: 'lista', titulo: 'Gratis, Pro y Club', texto: 'Gratis incluye todo lo social y de juego con algunos límites; Pro los quita por 4,99 €/mes o 39,99 €/año. Club (29 €/mes o 290 €/año) y Club Pro (49 €/mes o 490 €/año) son para clubes: se prueban 14 días gratis y después se contratan.' },
   { id: 'planes.periodo', ruta: '/planes', objetivo: sel('planes-periodo'), icono: 'ajustes', titulo: 'Mensual o anual', texto: 'Cambia entre pago mensual y anual: los precios de Pro, Club y Club Pro se actualizan al momento. Con el anual ahorras un 33 % en Pro y un 17 % en Club y Club Pro.' },
   { id: 'planes.club-pro', ruta: '/planes', objetivo: sel('planes-club-pro'), icono: 'directo', titulo: 'Directo Club Pro', texto: 'Club Pro cuesta 49 €/mes o 490 €/año e incluye directo para muchos espectadores: hasta 300 por directo y 600 horas de espectador al mes. El gestor del club emite como siempre y el enlace funciona igual.' },
   { id: 'planes.prueba', ruta: '/planes', objetivo: sel('planes-boton-pro'), icono: 'fin', titulo: '7 días gratis', texto: 'Pruébalo sin tarjeta. Al terminar vuelves a Gratis automáticamente, sin ningún cobro.' },
@@ -158,6 +158,10 @@ const lista: PasoTutorial[] = [
   { id: 'planes.dispositivos', ruta: '/perfil', objetivo: sel('perfil-dispositivos'), opcional: true, icono: 'perfil', titulo: 'Tus dispositivos', texto: 'Con Gratis puedes tener la cuenta abierta en 2 dispositivos a la vez; con Pro, en 5. Aquí cierras la sesión en los demás.' },
   { id: 'planes.stats', ruta: '/perfil', objetivo: sel('perfil-stats-pro'), opcional: true, icono: 'medalla', titulo: 'Estadísticas Pro', texto: 'Con Pro, tu perfil añade la evolución del nivel, el % de victorias por compañero y por club, y tus rachas.' },
   { id: 'planes.limites', ruta: '/planes', posicion: 'centro', icono: 'ajustes', titulo: 'Avisos de límite', texto: 'Si llegas a un límite (torneos, peñas, retos o jugadas guardadas) te lo explicamos y te llevamos a «Ver planes».' },
+
+  // ---------- Prueba gratis para clubes (0.23) ----------
+  { id: 'planes.prueba-club', ruta: '/planes', objetivo: sel('planes-boton-club'), icono: 'estrella', titulo: 'Prueba tu club 14 días gratis', texto: 'Si gestionas un club, «Probar 14 días gratis» te deja elegir tu club y activar Club o Club Pro al momento, sin tarjeta. Solo una prueba por club y por persona; si ya la usaste, el botón es «Contratar».' },
+  { id: 'planes.club-estado', ruta: '/clubes', posicion: 'centro', icono: 'estrella', titulo: 'El plan de tu club', texto: 'En la página de tu club ves su plan, desde cuándo y hasta cuándo, y los días que quedan. Con 3 días o menos te avisamos y aparece «Contratar»; también lo ves en Perfil → Cuenta.', requiere: (c) => c.clubes },
 
   // ---------- Tu plan (0.22) ----------
   { id: 'planes.tu-plan', ruta: '/perfil', objetivo: sel('perfil-tu-plan'), icono: 'perfil', titulo: 'Tu plan, con fechas', texto: 'En Perfil → Cuenta ves cuándo creaste la cuenta y desde cuándo y hasta cuándo tienes tu plan, con los días que quedan. También en la pantalla de planes.' },
@@ -204,9 +208,9 @@ export const GUIAS: Tutorial[] = [
   guia('guia-directo', 'Directo y grabación', 'Programar, enlaces, anotador sin cuenta, emitir y grabar clips.', ['directo.programar', 'directo.enlaces', 'directo.anotador', 'directo.enlace', 'directo.emitir', 'directo.emitir-config', 'patro.emitir', 'directo.grabar']),
   guia('guia-amigos', 'Amigos, mensajes y peñas', 'Añade amigos, escribe mensajes y crea tu peña.', ['amigos.qr', 'amigos.tabs', 'amigos.mensajes', 'amigos.invitar', 'penas.crear', 'penas.codigo'], (c) => c.social),
   guia('guia-retos', 'Retos y logros', 'Reta a tus amigos y colecciona medallas.', ['retos.retar', 'retos.lista', 'retos.flujo', 'logros.rejilla', 'logros.filtros'], (c) => c.social),
-  guia('guia-clubes', 'Clubes', 'Catálogo con mapa, favoritos y cómo proponer el tuyo.', ['clubes.buscar', 'clubes.filtros', 'clubes.vista', 'clubes.seguir', 'clubes.proponer', 'clubes.perfil', 'patro.club'], (c) => c.clubes),
+  guia('guia-clubes', 'Clubes', 'Catálogo con mapa, favoritos y cómo proponer el tuyo.', ['clubes.buscar', 'clubes.filtros', 'clubes.vista', 'clubes.seguir', 'clubes.proponer', 'clubes.perfil', 'planes.club-estado', 'patro.club'], (c) => c.clubes),
   guia('guia-cuenta', 'Tu cuenta', 'Correo, contraseña, cambio de correo y dispositivos.', ['cuenta.privacidad', 'cuenta.correo', 'planes.tu-plan', 'cuenta.seguridad', 'cuenta.dispositivos']),
-  guia('guia-planes', 'Planes Gratis y Pro', 'Qué incluye cada plan, la prueba de 7 días y los límites.', ['planes.cabecera', 'planes.perfil', 'planes.tarjetas', 'planes.periodo', 'planes.club-pro', 'planes.tabla', 'planes.tu-plan', 'planes.dispositivos']),
+  guia('guia-planes', 'Planes Gratis y Pro', 'Qué incluye cada plan, las pruebas gratis (7 días Pro, 14 días club) y los límites.', ['planes.cabecera', 'planes.perfil', 'planes.tarjetas', 'planes.periodo', 'planes.club-pro', 'planes.prueba-club', 'planes.tabla', 'planes.tu-plan']),
   guia('guia-chat', 'Chat del partido', 'Habla con los jugadores de tu partido o torneo.', ['chat.abiertos', 'chat.rapidas', 'chat.contador', 'perfil.avisos']),
   guia('guia-avisos', 'Avisos en el móvil', 'Actívalos (también en iPhone) y elige cuáles recibir.', ['perfil.avisos', 'avisos.tipos', 'avisos.activar', 'avisos.iphone1', 'avisos.iphone2', 'avisos.iphone3', 'avisos.invitacion']),
   guia('guia-instagram', 'Compartir en Instagram', 'Convierte un partido, torneo o medalla en una historia.', ['ig.logros', 'ig.imagen', 'ig.compartir', 'ig.partido']),
@@ -214,6 +218,7 @@ export const GUIAS: Tutorial[] = [
 
 /** Tutoriales de novedades, de la más nueva a la más antigua. */
 export const VERSIONES: Tutorial[] = [
+  version('0.23.0', 'Prueba gratis para clubes', 'Prueba Club o Club Pro 14 días gratis con tu club, y mira su plan.', ['planes.prueba-club', 'planes.club-estado', 'planes.tu-plan'], (c) => c.clubes),
   version('0.22.0', 'Tu plan, con fechas', 'Ves desde cuándo y hasta cuándo tienes tu plan.', ['planes.tu-plan']),
   version('0.21.0', 'Patrocinadores en el directo', 'Logos de patrocinadores en tu club, tus torneos y cada directo.', ['patro.plan', 'patro.club', 'patro.torneo', 'patro.emitir', 'patro.ver']),
   version('0.20.0', 'Tu cuenta', 'Cambia tu contraseña y tu correo sin perder tu plan ni tu historial.', ['cuenta.privacidad', 'cuenta.correo', 'cuenta.seguridad', 'cuenta.dispositivos']),

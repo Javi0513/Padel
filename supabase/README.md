@@ -307,6 +307,23 @@ Los dos números de la hora son la hora de Madrid menos 2 y menos 1 (UTC en vera
 
 **Privacidad**: el panel, el CSV y el informe contienen correos de usuarios. Solo los ven los administradores (las funciones lo comprueban en el servidor, no solo la app) y el informe va únicamente al correo de cada administrador. No compartas el CSV ni reenvíes el informe. Cada «Dar prueba / Regalar / Quitar Pro» queda registrado en `admin_acciones`.
 
+## Prueba de clubes (0014)
+
+Desde la v0.23 el gestor de un club puede probar **Club o Club Pro 14 días gratis** desde la pantalla Planes. Necesita haber ejecutado 0001-0013 (0012 y 0013 son opcionales: lo que dependa de ellas se omite y, si las ejecutas después, vuelve a ejecutar 0014).
+
+1. **SQL**: SQL Editor → *New query* → pega `supabase/migrations/0014_prueba_club.sql` → **Run**. Es idempotente. Añade a `clubes` las columnas `club_plan_desde`, `club_plan_hasta`, `club_plan_origen` (`prueba`/`pago`/`regalo`) y `club_prueba_usada_en`, y a `profiles` la columna `prueba_club_usada_en` (los usuarios no pueden escribir ninguna). Crea `club_plan_vigente(club)`, `empezar_prueba_club(club, plan)` y las funciones del panel (`admin_clubes`, `admin_plan_club`, `admin_quitar_plan_club`), y amplía `admin_resumen` e `informe_datos`.
+2. **Qué cambia para los clubes**: la prueba **funciona aunque el club no esté verificado** (sus torneos no tienen límite, puede poner patrocinadores y, con Club Pro, emitir el directo para muchos espectadores). Los planes **de pago o regalados siguen exigiendo club verificado**. Al caducar la fecha (`club_plan_hasta`) el club vuelve al plan gratuito solo, sin ningún trabajo programado; lo que ya se creó no se borra.
+3. **Reglas de la prueba**: solo el gestor (quien creó el club); **una por club y una por usuario**, sea cual sea el plan de club; no se puede empezar si el club ya tiene un plan en curso. Si ya la usó, la app muestra «Contratar», que abre un resumen y prepara un correo a la dirección de contacto de la app.
+4. **Probar**: con una cuenta que haya creado un club, Perfil → Planes → *Probar 14 días gratis* en Club o Club Pro → elige el club → *Activar prueba*. Debe verse «Club Pro de prueba desde… hasta… · quedan 14 días» en la página del club y en Perfil → Cuenta.
+
+**Desde el panel `/admin` → Clubes** (o por SQL) el administrador puede activar Club o Club Pro 1, 3, 6 o 12 meses, regalarlo, dar una prueba o quitar el plan. Cada cambio queda en `admin_acciones`. Un plan de pago o regalo en un club sin verificar no vale hasta que lo verifiques (el panel lo avisa); para verificarlo: `update public.clubes set verificado = true where id = '...';`.
+
+**Poner un plan a mano por SQL como hasta ahora** sigue funcionando: `update public.clubes set verificado = true, club_plan = 'club_pro' where id = '...';` lo deja de pago y sin fecha de fin. Para ponerle fecha de fin: `update public.clubes set club_plan_hasta = now() + interval '1 year' where id = '...';`.
+
+**Si vuelves a ejecutar 0009, 0011, 0012 o 0013 después de 0014**, esas funciones vuelven a su versión anterior (sin caducidad ni datos de clubes en el panel y el informe): **ejecuta 0014 otra vez** y queda todo como antes. 0010 se puede repetir sin problema. Funciones de 0009-0013 que 0014 redefine (mismas firmas): `plan_club_exento` (la usan los triggers de torneos y patrocinadores), `directo_cf_club_de` (quién puede emitir en Club Pro), `club_fijar_patrocinadores`, `admin_resumen` e `informe_datos`.
+
+**Privacidad**: la lista de clubes del panel incluye el correo del gestor; solo la ven los administradores.
+
 ## Plantillas de correo
 
 Las plantillas en español de Supabase Auth (confirmar registro, restablecer contraseña, enlace mágico, cambio de correo y reautenticación) están en `supabase/correos/`; ver su `README.md` para el asunto de cada una y dónde pegarlas.

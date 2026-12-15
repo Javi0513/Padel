@@ -39,3 +39,13 @@
 
 /* En pantallas anchas el panel va en una sola columna centrada (la rejilla general de .pagina lo apretaría) */
 .pagina.admin { display: flex; flex-direction: column; width: 100%; max-width: 960px; margin-inline: auto; }
+
+/* Plan de club (v0.23): Tu plan, página del club y Planes */
+.tu-plan-club { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding-top: 8px; border-top: 1px solid var(--border); margin-top: 8px; }
+.tu-plan-club[data-estado='caducado'] strong { color: var(--warn); }
+.tu-plan-club .aviso { margin: 0; }
+.prueba-club-opcion { cursor: pointer; align-items: center; gap: 10px; }
+.prueba-club-opcion.activa { border-color: var(--neon); }
+.prueba-club-opcion input { width: 20px; height: 20px; accent-color: var(--neon); }
+.prueba-club-resumen { display: flex; flex-direction: column; gap: 6px; }
+[aria-label='Plan del club'][data-estado='caducado'] strong { color: var(--warn); }
