@@ -30,10 +30,11 @@ Para jugadores de pádel, organizadores y familias. Hoy un partido o un american
 - **Tu cuenta** (v0.20.0): en Perfil → Cuenta ves tu correo de registro, cambias la contraseña (con código por correo si se pide reautenticación), cambias el correo conservando plan Pro e historial, y tienes Mis dispositivos y Cerrar sesión.
 - **Patrocinadores en el directo** (v0.21.0): el club o el organizador suben hasta 8 logos que salen en el directo en una franja «Patrocinado por» que rota, en espectador, pantalla grande/TV, emisor y grabaciones; disponible en Pro y planes de club.
 - **Tu plan** (v0.22.0): en Perfil → Cuenta y en Planes cada usuario ve desde cuándo tiene la cuenta y desde/hasta cuándo su plan, con días restantes y aviso cuando la prueba Pro está a punto de terminar. Además hay un panel de administración interno con informe semanal por correo, solo para el dueño (no se muestra).
+- **Prueba gratis para clubes** (v0.23.0): Club y Club Pro tienen «Probar 14 días gratis»; el gestor elige su club y el plan se activa al momento, con desde/hasta y días restantes; después «Contratar» envía la solicitud.
 - **Funciona en móvil, tableta y ordenador sin instalar nada**: se abre desde el navegador.
 
 ## Resultado o dato real
-23 versiones publicadas en una semana (0.1 a 0.22.0), 741 tests automáticos, 9 páginas de dossier de producto y servidor activo desde el 7 de diciembre de 2026 (cuentas reales y datos compartidos entre dispositivos). Usuarios reales: pendiente. Los datos de las capturas y vídeos son de una cuenta de demostración, no de jugadores reales.
+24 versiones publicadas en una semana (0.1 a 0.23.0), 766 tests automáticos, 9 páginas de dossier de producto y servidor activo desde el 7 de diciembre de 2026 (cuentas reales y datos compartidos entre dispositivos). Usuarios reales: pendiente. Los datos de las capturas y vídeos son de una cuenta de demostración, no de jugadores reales.
 
 ## Tecnologías
 React 19, TypeScript, Vite, PWA, WebRTC (PeerJS), MediaRecorder/canvas, Supabase (preparado), GitHub Pages/Actions, Vitest, Playwright.
@@ -82,4 +83,4 @@ React 19, TypeScript, Vite, PWA, WebRTC (PeerJS), MediaRecorder/canvas, Supabase
 - **Post cuadrado: "3 enlaces, 3 papeles: familia, equipo y anotador"**. Ángulo: un partido, tres vistas distintas. Usa `post-enlaces-1080x1080`.
 - **Carrusel (4 láminas): "Encuentra partido, sube de nivel"**. Ángulo: portada, nivel Elo, torneos y llamada a probarla. Usa `carrusel-01` a `carrusel-04`.
 - **Reel corto: "Una app, cualquier pantalla"** (antes/después de PC: el mismo torneo en móvil, tableta y ordenador). Usa `app-movil-tableta-ordenador`.
-- **Post: "Construida con IA por JaviAI"**. Ángulo: proceso y cifras reales (23 versiones, 741 tests), honesto sobre que aún no hay usuarios.
+- **Post: "Construida con IA por JaviAI"**. Ángulo: proceso y cifras reales (24 versiones, 766 tests), honesto sobre que aún no hay usuarios.
