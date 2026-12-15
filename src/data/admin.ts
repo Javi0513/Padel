@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 import { cuentaActual, DEMO_EMAIL, useAuth } from './authStore'
 import { modoRemoto, supabase } from '../lib/supabase'
 import {
-  conPlanDado, filtrarUsuarios, resumenDe, semanasDe, sinPlan, usuariosDemo,
-  type FiltroAdmin, type ResumenAdmin, type SemanaAdmin, type UsuarioAdmin,
+  clubesAdminDemo, conPlanClubDado, conPlanDado, filtrarClubes, filtrarUsuarios, resumenDe, semanasDe, sinPlan, sinPlanClub, usuariosDemo,
+  type ClubAdmin, type FiltroAdmin, type FiltroClubAdmin, type ResumenAdmin, type SemanaAdmin, type UsuarioAdmin,
 } from '../lib/admin'
-import type { IdPlan, OrigenPlan, Periodo } from '../lib/planes'
+import type { IdPlan, OrigenPlan, Periodo, PlanClub } from '../lib/planes'
 
 /**
  * Datos del panel de administración. Con servidor llama a las RPC de 0013_admin.sql (que exigen ser administrador);
@@ -16,11 +16,13 @@ export type ResAdmin<T = void> = { ok: true; datos: T } | { ok: false; error: st
 
 let demo: UsuarioAdmin[] | null = null
 const listaDemo = () => (demo ??= usuariosDemo())
+let demoClubes: ClubAdmin[] | null = null
+const clubesDemoLista = () => (demoClubes ??= clubesAdminDemo())
 
-const mensajeError = (e: { message?: string; code?: string } | null): string => {
+const mensajeError = (e: { message?: string; code?: string } | null, migracion = '0013_admin.sql'): string => {
   const m = e?.message ?? ''
   if (m.includes('no_admin') || e?.code === '42501') return 'No tienes permiso de administrador.'
-  if (/could not find the function|does not exist/i.test(m) || e?.code === 'PGRST202' || e?.code === '42883') return 'La administración aún no está activa en el servidor (falta ejecutar 0013_admin.sql).'
+  if (/could not find the function|does not exist/i.test(m) || e?.code === 'PGRST202' || e?.code === '42883') return 'La administración aún no está activa en el servidor (falta ejecutar ' + migracion + ').'
   return 'No se pudo completar. Inténtalo de nuevo.'
 }
 
@@ -88,13 +90,14 @@ export async function cargarTodos(busqueda: string, filtro: FiltroAdmin): Promis
 }
 
 export async function cargarResumen(): Promise<ResAdmin<ResumenAdmin>> {
-  if (!modoRemoto || !supabase) return { ok: true, datos: resumenDe(listaDemo()) }
+  if (!modoRemoto || !supabase) return { ok: true, datos: resumenDe(listaDemo(), Date.now(), clubesDemoLista()) }
   const { data, error } = await supabase.rpc('admin_resumen')
   if (error) return { ok: false, error: mensajeError(error) }
   const d = (data ?? {}) as Record<string, number>
   return { ok: true, datos: {
     usuarios: d.usuarios ?? 0, confirmados: d.confirmados ?? 0, nuevosHoy: d.nuevos_hoy ?? 0, nuevos7: d.nuevos_7_dias ?? 0, nuevos30: d.nuevos_30_dias ?? 0,
     gratis: d.gratis ?? 0, proPago: d.pro_pago ?? 0, enPrueba: d.en_prueba ?? 0, regalo: d.regalo ?? 0, caducan7: d.caducan_7_dias ?? 0, ingresosMes: Number(d.ingresos_mes ?? 0),
+    clubesEnPrueba: d.clubes_en_prueba ?? 0, clubesPago: d.clubes_pago ?? 0, clubesRegalo: d.clubes_regalo ?? 0, clubesCaducan7: d.clubes_caducan_7_dias ?? 0,
   } }
 }
 
@@ -126,6 +129,50 @@ export async function quitarPlan(usuario: string): Promise<ResAdmin> {
   return error ? { ok: false, error: mensajeError(error) } : { ok: true, datos: undefined }
 }
 
+/* ---------- Clubes (0014) ---------- */
+
+interface FilaClubAdmin {
+  id: string; nombre: string; municipio: string | null; verificado: boolean; gestor: string | null; gestor_correo: string | null; gestor_nombre: string | null
+  club_plan: string | null; plan_origen: string | null; plan_desde: string | null; plan_hasta: string | null; dias_restantes: number
+  vigente: boolean; prueba_usada: boolean; total: number | string
+}
+
+export const filaAClub = (f: FilaClubAdmin): ClubAdmin => ({
+  id: f.id, nombre: f.nombre, municipio: f.municipio ?? '', verificado: !!f.verificado, gestorId: f.gestor, gestorCorreo: f.gestor_correo ?? '', gestorNombre: f.gestor_nombre ?? '',
+  plan: (f.club_plan as PlanClub | null) ?? null, origen: (f.plan_origen as OrigenPlan | null) ?? null, desde: f.plan_desde, hasta: f.plan_hasta,
+  diasRestantes: Number(f.dias_restantes) || 0, vigente: !!f.vigente, pruebaUsada: !!f.prueba_usada,
+})
+
+export async function cargarClubes(o: { busqueda: string; filtro: FiltroClubAdmin; limite: number; offset: number }): Promise<ResAdmin<{ filas: ClubAdmin[]; total: number }>> {
+  if (!modoRemoto || !supabase) {
+    const todos = filtrarClubes(clubesDemoLista(), o.busqueda, o.filtro)
+    return { ok: true, datos: { filas: todos.slice(o.offset, o.offset + o.limite), total: todos.length } }
+  }
+  const { data, error } = await supabase.rpc('admin_clubes', { p_filtro: o.filtro, p_busqueda: o.busqueda, p_limite: o.limite, p_offset: o.offset })
+  if (error) return { ok: false, error: mensajeError(error, '0014_prueba_club.sql') }
+  const filas = (data ?? []) as FilaClubAdmin[]
+  return { ok: true, datos: { filas: filas.map(filaAClub), total: filas.length ? Number(filas[0].total) : 0 } }
+}
+
+/** Da o alarga un plan de club N días (prueba, pago o regalo). */
+export async function darPlanClub(club: string, plan: PlanClub, dias: number, origen: OrigenPlan): Promise<ResAdmin> {
+  if (!modoRemoto || !supabase) {
+    demoClubes = clubesDemoLista().map((c) => (c.id === club ? conPlanClubDado(c, plan, dias, origen) : c))
+    return { ok: true, datos: undefined }
+  }
+  const { error } = await supabase.rpc('admin_plan_club', { p_club: club, p_plan: plan, p_dias: dias, p_origen: origen })
+  return error ? { ok: false, error: mensajeError(error, '0014_prueba_club.sql') } : { ok: true, datos: undefined }
+}
+
+export async function quitarPlanClub(club: string): Promise<ResAdmin> {
+  if (!modoRemoto || !supabase) {
+    demoClubes = clubesDemoLista().map((c) => (c.id === club ? sinPlanClub(c) : c))
+    return { ok: true, datos: undefined }
+  }
+  const { error } = await supabase.rpc('admin_quitar_plan_club', { p_club: club })
+  return error ? { ok: false, error: mensajeError(error, '0014_prueba_club.sql') } : { ok: true, datos: undefined }
+}
+
 /** «Enviarme el informe ahora»: la Edge Function `informe` comprueba en el servidor que quien llama es administrador. */
 export async function enviarmeInforme(): Promise<ResAdmin<string>> {
   if (!modoRemoto || !supabase) return { ok: true, datos: 'Modo demostración: no se envía ningún correo.' }
@@ -143,4 +190,4 @@ export async function enviarmeInforme(): Promise<ResAdmin<string>> {
 }
 
 /** Solo pruebas: vuelve a los usuarios de ejemplo iniciales. */
-export const reiniciarDemoAdmin = () => { demo = null }
+export const reiniciarDemoAdmin = () => { demo = null; demoClubes = null }

@@ -5,12 +5,13 @@ import { GraficoSemanas } from '../components/GraficoSemanas'
 import { Tarjeta } from '../components/Tarjeta'
 import { useToast } from '../components/Toast'
 import {
-  cargarResumen, cargarSemanas, cargarTodos, cargarUsuarios, darPlan, enviarmeInforme, quitarPlan, useEsAdmin,
+  cargarClubes, cargarResumen, cargarSemanas, cargarTodos, cargarUsuarios, darPlan, darPlanClub, enviarmeInforme, quitarPlan, quitarPlanClub, useEsAdmin,
 } from '../data/admin'
 import {
-  FILTROS_ADMIN, aCsv, diasHastaFecha, etiquetaPlan, type FiltroAdmin, type ResumenAdmin, type SemanaAdmin, type UsuarioAdmin,
+  FILTROS_ADMIN, FILTROS_CLUB_ADMIN, aCsv, diasHastaFecha, etiquetaPlan, etiquetaPlanClub, clubConPlan,
+  type ClubAdmin, type FiltroAdmin, type FiltroClubAdmin, type ResumenAdmin, type SemanaAdmin, type UsuarioAdmin,
 } from '../lib/admin'
-import { euros } from '../lib/planes'
+import { NOMBRE_PLAN_CLUB, euros, type OrigenPlan, type PlanClub } from '../lib/planes'
 import { fechaConAnio, sinFechaDeFin, textoDias } from '../lib/miPlan'
 
 const PAGINA = 50
@@ -28,6 +29,15 @@ function PeriodoUsuario({ u }: { u: UsuarioAdmin }) {
       {desde} – {fechaConAnio(u.proHasta)} · <span className={u.diasRestantes <= 7 ? 'quedan urgente' : 'quedan'}>{textoDias(u.diasRestantes)}</span>
     </small>
   )
+}
+
+/** «desde – hasta · quedan N días» de un club con plan. */
+function PeriodoClub({ c }: { c: ClubAdmin }) {
+  if (!c.plan) return <small>{c.pruebaUsada ? 'Sin plan · ya usó su prueba' : 'Sin plan'}</small>
+  const desde = c.desde ? fechaConAnio(c.desde) : '?'
+  if (!c.hasta) return <small>{desde} – sin fecha de fin</small>
+  if (!clubConPlan(c, Date.now())) return <small>{desde} – {fechaConAnio(c.hasta)} · terminó</small>
+  return <small>{desde} – {fechaConAnio(c.hasta)} · <span className={c.diasRestantes <= 7 ? 'quedan urgente' : 'quedan'}>{textoDias(c.diasRestantes)}</span></small>
 }
 
 function descargarCsv(nombre: string, texto: string) {
@@ -84,7 +94,20 @@ function PanelAdmin() {
   useEffect(() => { void cargarCabecera() }, [cargarCabecera])
   useEffect(() => { void cargarLista(0) }, [cargarLista])
 
-  const refrescar = async () => { await Promise.all([cargarCabecera(), cargarLista(0)]) }
+  const refrescar = async () => { await Promise.all([cargarCabecera(), cargarLista(0), cargarListaClubes()]) }
+
+  // Clubes (0014)
+  const [clubes, setClubes] = useState<ClubAdmin[]>([])
+  const [totalClubes, setTotalClubes] = useState(0)
+  const [filtroClub, setFiltroClub] = useState<FiltroClubAdmin>('con_plan')
+  const [selClub, setSelClub] = useState<ClubAdmin | null>(null)
+  const cargarListaClubes = useCallback(async () => {
+    const r = await cargarClubes({ busqueda: q, filtro: filtroClub, limite: 200, offset: 0 })
+    if (!r.ok) { setError(r.error); return }
+    setClubes(r.datos.filas)
+    setTotalClubes(r.datos.total)
+  }, [q, filtroClub])
+  useEffect(() => { void cargarListaClubes() }, [cargarListaClubes])
 
   const csv = async () => {
     setOcupado(true)
@@ -109,6 +132,8 @@ function PanelAdmin() {
     { etiqueta: 'En prueba', valor: String(resumen.enPrueba) },
     { etiqueta: 'Regalo', valor: String(resumen.regalo) },
     { etiqueta: 'Caducan en 7 días', valor: String(resumen.caducan7) },
+    { etiqueta: 'Clubes en prueba', valor: String(resumen.clubesEnPrueba) },
+    { etiqueta: 'Clubes de pago', valor: String(resumen.clubesPago) },
     { etiqueta: 'Ingresos estimados / mes', valor: euros(resumen.ingresosMes) },
   ] : []
 
@@ -160,7 +185,31 @@ function PanelAdmin() {
           </div>
           {filas.length < total && <button className="btn sec block" disabled={cargando} onClick={() => void cargarLista(filas.length)}>Cargar más ({total - filas.length})</button>}
         </Tarjeta>
+
+        <Tarjeta titulo={`Clubes (${totalClubes})`} tour="admin-clubes">
+          <small className="suave">Planes de club: pruebas, contratados y regalados. La búsqueda de arriba también filtra esta lista.</small>
+          <div className="filtros" role="group" aria-label="Filtro de clubes">
+            {FILTROS_CLUB_ADMIN.map((f) => (
+              <button key={f.id} className={`chip${filtroClub === f.id ? ' activa' : ''}`} aria-pressed={filtroClub === f.id} onClick={() => setFiltroClub(f.id)}>{f.etiqueta}</button>
+            ))}
+          </div>
+          <div className="lista admin-lista" data-testid="admin-clubes">
+            {clubes.map((c) => (
+              <button key={c.id} className="admin-fila" onClick={() => setSelClub(c)} aria-label={`Abrir la ficha del club ${c.nombre}`}>
+                <span className="admin-fila-texto">
+                  <strong>{c.nombre}</strong>
+                  <small>{c.municipio}{c.verificado ? '' : ' · sin verificar'}</small>
+                  <small>{c.gestorNombre || 'Sin gestor'}{c.gestorCorreo ? ` · ${c.gestorCorreo}` : ''}</small>
+                  <PeriodoClub c={c} />
+                </span>
+                <span className={`plan-chip ${!c.plan || !clubConPlan(c, Date.now()) ? 'gratis' : c.origen === 'prueba' ? 'prueba' : c.origen === 'regalo' ? 'regalo' : 'pago'}`}>{etiquetaPlanClub(c)}</span>
+              </button>
+            ))}
+            {clubes.length === 0 && <p className="vacio">Ningún club coincide.</p>}
+          </div>
+        </Tarjeta>
       </div>
+      {selClub && <FichaClub c={selClub} onCerrar={() => setSelClub(null)} onCambio={async (m) => { toast(m); setSelClub(null); await refrescar() }} />}
       {sel && <Ficha u={sel} onCerrar={() => setSel(null)} onCambio={async (m) => { toast(m); setSel(null); await refrescar() }} />}
     </>
   )
@@ -226,6 +275,76 @@ function Ficha({ u, onCerrar, onCambio }: { u: UsuarioAdmin; onCerrar: () => voi
 
           <h3 className="admin-sub">Quitar Pro</h3>
           <button className="btn peligro" disabled={u.plan !== 'pro'} onClick={() => setAccion({ tipo: 'quitar' })}>Quitar Pro</button>
+        </>
+      ) : (
+        <div className="admin-confirmar" role="alertdialog" aria-label="Confirmar acción">
+          <p><strong>¿Confirmas?</strong> {textoAccion}</p>
+          <div className="fila-botones">
+            <button className={accion.tipo === 'quitar' ? 'btn peligro' : 'btn'} disabled={ocupado} onClick={() => void confirmar()}>Confirmar</button>
+            <button className="btn sec" disabled={ocupado} onClick={() => setAccion(null)}>Cancelar</button>
+          </div>
+        </div>
+      )}
+    </Hoja>
+  )
+}
+
+type AccionClub = null | { tipo: 'dar'; dias: number; origen: OrigenPlan } | { tipo: 'quitar' }
+const DURACIONES: { etiqueta: string; dias: number }[] = [{ etiqueta: '1 mes', dias: 30 }, { etiqueta: '3 meses', dias: 90 }, { etiqueta: '6 meses', dias: 180 }, { etiqueta: '12 meses', dias: 365 }]
+
+/** Ficha de un club en el panel: activar Club o Club Pro N meses (de pago), regalar, dar prueba o quitar el plan. */
+function FichaClub({ c, onCerrar, onCambio }: { c: ClubAdmin; onCerrar: () => void; onCambio: (mensaje: string) => Promise<void> }) {
+  const toast = useToast()
+  const [plan, setPlan] = useState<PlanClub>(c.plan ?? 'club_pro')
+  const [accion, setAccion] = useState<AccionClub>(null)
+  const [ocupado, setOcupado] = useState(false)
+  const nombre = NOMBRE_PLAN_CLUB[plan]
+
+  const confirmar = async () => {
+    if (!accion) return
+    setOcupado(true)
+    const r = accion.tipo === 'quitar' ? await quitarPlanClub(c.id) : await darPlanClub(c.id, plan, accion.dias, accion.origen)
+    setOcupado(false)
+    if (!r.ok) { toast(r.error); setAccion(null); return }
+    await onCambio(accion.tipo === 'quitar' ? 'Plan de club quitado' : accion.origen === 'prueba' ? `Prueba de ${accion.dias} días dada` : accion.origen === 'regalo' ? `${nombre} regalado: ${accion.dias} días` : `${nombre} activado: ${accion.dias} días`)
+  }
+
+  const textoAccion = !accion ? '' : accion.tipo === 'quitar'
+    ? `Se quitará el plan a ${c.nombre} ahora mismo y volverá al plan gratuito.`
+    : `${accion.origen === 'prueba' ? `Prueba ${nombre}` : accion.origen === 'regalo' ? `${nombre} regalado` : `${nombre} de pago`} de ${accion.dias} días para ${c.nombre}${clubConPlan(c, Date.now()) ? ' (se suma al plan que ya tiene)' : ''}.${accion.origen !== 'prueba' && !c.verificado ? ' Ojo: el club no está verificado y los planes de pago y regalo solo valen con el club verificado.' : ''}`
+
+  return (
+    <Hoja titulo={c.nombre} onCerrar={onCerrar}>
+      <div className="admin-ficha" data-testid="admin-ficha-club">
+        <div className="fila-sep"><small>Municipio</small><span>{c.municipio || '—'}</span></div>
+        <div className="fila-sep"><small>Verificado</small><span>{c.verificado ? 'Sí' : 'No'}</span></div>
+        <div className="fila-sep"><small>Gestor</small><strong>{c.gestorNombre || 'Sin gestor'}</strong></div>
+        {c.gestorCorreo && <div className="fila-sep"><small>Correo</small><span>{c.gestorCorreo}</span></div>}
+        <div className="fila-sep"><small>Plan</small><span>{etiquetaPlanClub(c)}</span></div>
+        <div className="fila-sep"><small>Periodo</small><PeriodoClub c={c} /></div>
+        <div className="fila-sep"><small>Prueba usada</small><span>{c.pruebaUsada ? 'Sí' : 'No'}</span></div>
+      </div>
+
+      {!accion ? (
+        <>
+          <h3 className="admin-sub">Plan</h3>
+          <div className="filtros" role="group" aria-label="Plan de club">
+            {(['club', 'club_pro'] as const).map((p) => <button key={p} className={`chip${plan === p ? ' activa' : ''}`} aria-pressed={plan === p} onClick={() => setPlan(p)}>{NOMBRE_PLAN_CLUB[p]}</button>)}
+          </div>
+          <h3 className="admin-sub">Activar {nombre} (de pago)</h3>
+          <div className="filtros">
+            {DURACIONES.map((d) => <button key={d.dias} className="chip" onClick={() => setAccion({ tipo: 'dar', dias: d.dias, origen: 'pago' })}>{d.etiqueta}</button>)}
+          </div>
+          <h3 className="admin-sub">Regalar {nombre}</h3>
+          <div className="filtros">
+            {DURACIONES.map((d) => <button key={d.dias} className="chip" onClick={() => setAccion({ tipo: 'dar', dias: d.dias, origen: 'regalo' })}>{d.etiqueta}</button>)}
+          </div>
+          <h3 className="admin-sub">Dar prueba</h3>
+          <div className="filtros">
+            {[14, 30].map((d) => <button key={d} className="chip" onClick={() => setAccion({ tipo: 'dar', dias: d, origen: 'prueba' })}>{d} días</button>)}
+          </div>
+          <h3 className="admin-sub">Quitar plan</h3>
+          <button className="btn peligro" disabled={!c.plan} onClick={() => setAccion({ tipo: 'quitar' })}>Quitar plan</button>
         </>
       ) : (
         <div className="admin-confirmar" role="alertdialog" aria-label="Confirmar acción">

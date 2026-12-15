@@ -1,4 +1,4 @@
-import { esProAhora, type IdPlan, type OrigenPlan, type Periodo, PRECIOS } from './planes'
+import { clubPlanVigente, esProAhora, type IdPlan, type OrigenPlan, type Periodo, type PlanClub, PRECIOS } from './planes'
 
 /**
  * Panel del administrador (/admin): tipos, filtros, resumen, semanas, CSV y datos de ejemplo del modo demo.
@@ -47,6 +47,11 @@ export interface ResumenAdmin {
   regalo: number
   caducan7: number
   ingresosMes: number
+  /** Planes de club en vigor (0014): en prueba, de pago, regalados y que caducan en 7 días */
+  clubesEnPrueba: number
+  clubesPago: number
+  clubesRegalo: number
+  clubesCaducan7: number
 }
 
 export interface SemanaAdmin {
@@ -94,7 +99,7 @@ export function filtrarUsuarios(lista: UsuarioAdmin[], busqueda: string, filtro:
 /** Ingresos estimados al mes: Pro de pago mensual × 4,99 + anual × 39,99 / 12 (sin periodo se cuenta como mensual). */
 export const ingresosMes = (mensual: number, anual: number): number => Math.round((mensual * PRECIOS.proMes + (anual * PRECIOS.proAnio) / 12) * 100) / 100
 
-export function resumenDe(lista: UsuarioAdmin[], ahora: number = Date.now()): ResumenAdmin {
+export function resumenDe(lista: UsuarioAdmin[], ahora: number = Date.now(), clubes: ClubAdmin[] = []): ResumenAdmin {
   const d = new Date(ahora)
   const hoy = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
   const cuenta = (f: FiltroAdmin) => filtrarUsuarios(lista, '', f, ahora)
@@ -111,6 +116,7 @@ export function resumenDe(lista: UsuarioAdmin[], ahora: number = Date.now()): Re
     regalo: cuenta('regalo').length,
     caducan7: cuenta('caducan_7_dias').length,
     ingresosMes: ingresosMes(pago.filter((u) => u.periodo !== 'anual').length, pago.filter((u) => u.periodo === 'anual').length),
+    ...resumenClubes(clubes, ahora),
   }
 }
 
@@ -221,4 +227,109 @@ export const sinPlan = (u: UsuarioAdmin, ahora: number = Date.now()): UsuarioAdm
 export function diasHastaFecha(fecha: string, ahora: number = Date.now()): number {
   const t = Date.parse(`${fecha}T23:59:59`)
   return Number.isFinite(t) ? Math.max(0, Math.ceil((t - ahora) / DIA)) : 0
+}
+
+/* ---------- Clubes (0014) ---------- */
+
+export type FiltroClubAdmin = 'todos' | 'con_plan' | 'prueba' | 'pago' | 'regalo' | 'caducan_7_dias' | 'sin_plan'
+
+export const FILTROS_CLUB_ADMIN: { id: FiltroClubAdmin; etiqueta: string }[] = [
+  { id: 'todos', etiqueta: 'Todos' },
+  { id: 'con_plan', etiqueta: 'Con plan' },
+  { id: 'prueba', etiqueta: 'En prueba' },
+  { id: 'pago', etiqueta: 'De pago' },
+  { id: 'regalo', etiqueta: 'Regalo' },
+  { id: 'caducan_7_dias', etiqueta: 'Caducan en 7 días' },
+  { id: 'sin_plan', etiqueta: 'Sin plan' },
+]
+
+export interface ClubAdmin {
+  id: string
+  nombre: string
+  municipio: string
+  verificado: boolean
+  gestorId: string | null
+  gestorCorreo: string
+  gestorNombre: string
+  plan: PlanClub | null
+  origen: OrigenPlan | null
+  desde: string | null
+  hasta: string | null
+  /** 0 si no tiene plan en curso o no caduca */
+  diasRestantes: number
+  /** El plan vale ahora (no ha caducado y, si no es prueba, el club está verificado) */
+  vigente: boolean
+  pruebaUsada: boolean
+}
+
+/** ¿Tiene el club un plan sin caducar? (aunque no valga aún por no estar verificado) */
+export const clubConPlan = (c: Pick<ClubAdmin, 'plan' | 'hasta'>, ahora: number): boolean =>
+  !!c.plan && (!c.hasta || Date.parse(c.hasta) > ahora)
+
+export function filtrarClubes(lista: ClubAdmin[], busqueda: string, filtro: FiltroClubAdmin, ahora: number = Date.now()): ClubAdmin[] {
+  const q = norm(busqueda.trim())
+  return lista.filter((c) => {
+    if (q && !norm(c.nombre).includes(q) && !norm(c.gestorCorreo).includes(q) && !norm(c.municipio).includes(q)) return false
+    const activo = clubConPlan(c, ahora)
+    switch (filtro) {
+      case 'todos': return true
+      case 'con_plan': return activo
+      case 'sin_plan': return !activo
+      case 'prueba': return activo && c.origen === 'prueba'
+      case 'pago': return activo && c.origen === 'pago'
+      case 'regalo': return activo && c.origen === 'regalo'
+      case 'caducan_7_dias': return activo && !!c.hasta && Date.parse(c.hasta) <= ahora + 7 * DIA
+    }
+  }).sort((a, b) => Number(clubConPlan(b, ahora)) - Number(clubConPlan(a, ahora)) || (Date.parse(a.hasta ?? '') || Infinity) - (Date.parse(b.hasta ?? '') || Infinity) || a.nombre.localeCompare(b.nombre))
+}
+
+export function resumenClubes(lista: ClubAdmin[], ahora: number = Date.now()): Pick<ResumenAdmin, 'clubesEnPrueba' | 'clubesPago' | 'clubesRegalo' | 'clubesCaducan7'> {
+  const n = (f: FiltroClubAdmin) => filtrarClubes(lista, '', f, ahora).length
+  return { clubesEnPrueba: n('prueba'), clubesPago: n('pago'), clubesRegalo: n('regalo'), clubesCaducan7: n('caducan_7_dias') }
+}
+
+/** Texto de plan de un club en la lista: «Club Pro · Prueba», «Sin plan»… */
+export function etiquetaPlanClub(c: Pick<ClubAdmin, 'plan' | 'origen' | 'hasta'>, ahora: number = Date.now()): string {
+  if (!c.plan) return 'Sin plan'
+  if (!clubConPlan(c, ahora)) return 'Caducado'
+  return `${c.plan === 'club_pro' ? 'Club Pro' : 'Club'} · ${c.origen === 'prueba' ? 'Prueba' : c.origen === 'regalo' ? 'Regalo' : 'Pago'}`
+}
+
+/** ¿El plan vale ahora? (mismo cálculo que el servidor) */
+export const clubVigente = (c: Pick<ClubAdmin, 'plan' | 'origen' | 'hasta' | 'verificado' | 'desde'>, ahora: number = Date.now()): boolean =>
+  clubPlanVigente({ verificado: c.verificado, clubPlan: c.plan ?? undefined, planHasta: c.hasta, planOrigen: c.origen, planDesde: c.desde }, ahora) !== null
+
+/** Aplica «dar plan de club» (prueba, pago o regalo) como `admin_plan_club`: si ya había uno en curso, se suman los días. */
+export function conPlanClubDado(c: ClubAdmin, plan: PlanClub, dias: number, origen: OrigenPlan, ahora: number = Date.now()): ClubAdmin {
+  const activo = clubConPlan(c, ahora)
+  const base = activo && c.hasta ? Date.parse(c.hasta) : ahora
+  const hasta = new Date(Math.max(base, ahora) + dias * DIA).toISOString()
+  const desde = activo && c.desde ? c.desde : new Date(ahora).toISOString()
+  const nuevo: ClubAdmin = { ...c, plan, origen, desde, hasta, pruebaUsada: c.pruebaUsada || origen === 'prueba' }
+  return { ...nuevo, diasRestantes: diasRestantesDe(hasta, ahora), vigente: clubVigente(nuevo, ahora) }
+}
+
+/** Aplica «quitar plan de club» como `admin_quitar_plan_club` (se conserva que ya usó la prueba). */
+export const sinPlanClub = (c: ClubAdmin): ClubAdmin => ({ ...c, plan: null, origen: null, desde: null, hasta: null, diasRestantes: 0, vigente: false })
+
+/** Clubes inventados para el panel de la demo (correos @ejemplo.com). */
+export function clubesAdminDemo(ahora: number = Date.now()): ClubAdmin[] {
+  const base = (i: number, nombre: string, municipio: string, verificado: boolean): ClubAdmin => ({
+    id: `demo-c${i}`, nombre, municipio, verificado, gestorId: `demo-u${String(i + 2).padStart(2, '0')}`,
+    gestorCorreo: `gestor${i}@ejemplo.com`, gestorNombre: `Gestor ${i}`, plan: null, origen: null, desde: null, hasta: null, diasRestantes: 0, vigente: false, pruebaUsada: false,
+  })
+  const con = (c: ClubAdmin, plan: PlanClub, origen: OrigenPlan, desdeDias: number, restan: number): ClubAdmin => {
+    const hasta = new Date(ahora + restan * DIA).toISOString()
+    const n = { ...c, plan, origen, desde: new Date(ahora - desdeDias * DIA).toISOString(), hasta, pruebaUsada: c.pruebaUsada || origen === 'prueba' }
+    return { ...n, diasRestantes: diasRestantesDe(hasta, ahora), vigente: clubVigente(n, ahora) }
+  }
+  return [
+    con(base(1, 'Club Pádel Ejemplo', 'Madrid', false), 'club_pro', 'prueba', 12, 2),
+    con(base(2, 'Pádel Norte', 'Valencia', false), 'club', 'prueba', 3, 11),
+    con(base(3, 'Raqueta Sur', 'Sevilla', true), 'club_pro', 'pago', 90, 275),
+    con(base(4, 'Centro Pádel Demo', 'Bilbao', true), 'club', 'regalo', 10, 20),
+    { ...base(5, 'Pádel Costa', 'Málaga', false), pruebaUsada: true, plan: 'club', origen: 'prueba', desde: new Date(ahora - 20 * DIA).toISOString(), hasta: new Date(ahora - 6 * DIA).toISOString() },
+    base(6, 'Club La Pista', 'Zaragoza', true),
+    base(7, 'Pádel Oeste', 'Valladolid', false),
+  ]
 }

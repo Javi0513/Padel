@@ -5,6 +5,7 @@
 import type { Match, OpenMatch } from '../data/types'
 import { haversineKm, type Coord } from './distancia'
 import type { Patrocinador } from './patrocinadores'
+import { clubPlanVigente, type InfoPlanClub, type OrigenPlan, type PlanClub } from './planes'
 
 export type TipoClub = 'indoor' | 'outdoor' | 'mixto'
 export const TIPOS_CLUB: { id: TipoClub; nombre: string }[] = [
@@ -38,13 +39,19 @@ export interface Club {
   creadoPor: string | null
   /** Solo lo cambia el dueño de la app por SQL; sin verificar se muestra «Añadido por la comunidad» */
   verificado: boolean
-  /** Plan Club / Club Pro (0009, solo SQL): un club verificado con plan tiene sus torneos sin límite */
-  clubPlan?: 'club' | 'club_pro'
+  /** Plan Club / Club Pro (0009): un club con plan en vigor tiene sus torneos sin límite. Usa `clubPlanVigente` (caducidad y verificación). */
+  clubPlan?: PlanClub
+  /** Inicio, fin y origen del plan (0014); sin fin = no caduca (plan puesto a mano) */
+  planDesde?: string | null
+  planHasta?: string | null
+  planOrigen?: OrigenPlan | null
+  /** El club ya gastó su prueba gratuita (0014) */
+  pruebaUsada?: boolean
   /** Logos de patrocinadores del club (0012); solo los cambia su gestor (`creadoPor`) */
   patrocinadores?: Patrocinador[]
 }
 
-export type DatosClub = Omit<Club, 'id' | 'creadoPor' | 'verificado' | 'clubPlan' | 'patrocinadores'>
+export type DatosClub = Omit<Club, 'id' | 'creadoPor' | 'verificado' | 'clubPlan' | 'planDesde' | 'planHasta' | 'planOrigen' | 'pruebaUsada' | 'patrocinadores'>
 
 /** ¿Es el gestor del club (quien lo creó)? Gestiona sus patrocinadores aunque el club esté verificado. */
 export const esGestorClub = (club: Pick<Club, 'creadoPor'>, uid: string | null | undefined): boolean => !!uid && club.creadoPor === uid
@@ -348,5 +355,5 @@ export function traducirErrorClub(msg: string): string {
 /** ¿El usuario puede editar el club? Quien lo creó y mientras no esté verificado. */
 export const puedeEditarClub = (c: Club, yo: string) => c.creadoPor === yo && !c.verificado
 
-/** ¿Los torneos de este club están exentos de los límites del plan? (club verificado con plan Club o Club Pro) */
-export const clubExentoDePlan = (c: Pick<Club, 'verificado' | 'clubPlan'> | undefined | null): boolean => !!c && c.verificado && !!c.clubPlan
+/** ¿Los torneos de este club están exentos de los límites del plan? (plan Club o Club Pro en vigor: sin caducar y verificado, o prueba) */
+export const clubExentoDePlan = (c: InfoPlanClub | undefined | null, ahora: number = Date.now()): boolean => clubPlanVigente(c, ahora) !== null

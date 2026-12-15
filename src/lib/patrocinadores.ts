@@ -4,8 +4,8 @@
  * Sin React ni red (salvo `redimensionarLogo`, que usa canvas del navegador y se puede sustituir en los tests).
  * Los límites se repiten en supabase/migrations/0012_patrocinadores.sql (`patrocinadores_validos`).
  */
-import type { IdPlan } from './planes'
-import { limitesDe } from './planes'
+import type { IdPlan, InfoPlanClub } from './planes'
+import { clubPlanVigente, limitesDe } from './planes'
 
 export interface Patrocinador {
   /** Identificador estable dentro de la lista */
@@ -212,9 +212,9 @@ export function resolverPatrocinadoresDirecto(
 
 /* ------------------------------ Plan ------------------------------ */
 
-/** ¿Puede usar patrocinadores? Pro, o un club verificado con plan Club/Club Pro (el gestor del club). */
-export function puedePatrocinadores(plan: IdPlan, club?: { verificado: boolean; clubPlan?: 'club' | 'club_pro' } | null): boolean {
-  return limitesDe(plan).patrocinadores || !!(club && club.verificado && club.clubPlan)
+/** ¿Puede usar patrocinadores? Pro, o un club con plan Club/Club Pro en vigor (el gestor del club; la prueba cuenta mientras no caduque). */
+export function puedePatrocinadores(plan: IdPlan, club?: InfoPlanClub | null, ahora: number = Date.now()): boolean {
+  return limitesDe(plan).patrocinadores || clubPlanVigente(club, ahora) !== null
 }
 
 /* ------------------------------ Rotación ------------------------------ */

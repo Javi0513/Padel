@@ -13,6 +13,16 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    version: '0.23.0',
+    fecha: '2026-12-15',
+    titulo: 'Prueba gratis para clubes',
+    puntos: [
+      'Si gestionas un club, prueba Club o Club Pro 14 días gratis desde Planes: eliges tu club, confirmas y se activa al momento, sin tarjeta.',
+      'Ves el plan de tu club (desde cuándo, hasta cuándo y los días que quedan) en la página del club y en Perfil → Cuenta, con aviso cuando quedan 3 días o menos.',
+      'Cada club y cada persona tiene una prueba. Si ya la usaste, el botón pasa a «Contratar» y te prepara la solicitud por correo.',
+    ],
+  },
+  {
     version: '0.22.0',
     fecha: '2026-12-15',
     titulo: 'Tu plan, con fechas',
