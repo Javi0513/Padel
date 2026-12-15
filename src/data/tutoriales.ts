@@ -159,6 +159,9 @@ const lista: PasoTutorial[] = [
   { id: 'planes.stats', ruta: '/perfil', objetivo: sel('perfil-stats-pro'), opcional: true, icono: 'medalla', titulo: 'Estadísticas Pro', texto: 'Con Pro, tu perfil añade la evolución del nivel, el % de victorias por compañero y por club, y tus rachas.' },
   { id: 'planes.limites', ruta: '/planes', posicion: 'centro', icono: 'ajustes', titulo: 'Avisos de límite', texto: 'Si llegas a un límite (torneos, peñas, retos o jugadas guardadas) te lo explicamos y te llevamos a «Ver planes».' },
 
+  // ---------- Tu plan (0.22) ----------
+  { id: 'planes.tu-plan', ruta: '/perfil', objetivo: sel('perfil-tu-plan'), icono: 'perfil', titulo: 'Tu plan, con fechas', texto: 'En Perfil → Cuenta ves cuándo creaste la cuenta y desde cuándo y hasta cuándo tienes tu plan, con los días que quedan. También en la pantalla de planes.' },
+
   // ---------- Patrocinadores en el directo (0.21) ----------
   { id: 'patro.plan', ruta: '/planes', objetivo: sel('planes-tabla'), icono: 'patro', titulo: 'Patrocinadores en el directo', texto: 'Los logos de patrocinadores son de Pro y de los clubes con plan Club o Club Pro. En Gratis ves el apartado con candado y «Hazte Pro».' },
   { id: 'patro.club', ruta: '/clubes', posicion: 'centro', icono: 'patro', titulo: 'Los logos de tu club', texto: 'Si gestionas un club, en su página añades hasta 8 logos, con nombre opcional y en el orden que quieras. Sus torneos los heredan.', requiere: (c) => c.clubes },
@@ -202,8 +205,8 @@ export const GUIAS: Tutorial[] = [
   guia('guia-amigos', 'Amigos, mensajes y peñas', 'Añade amigos, escribe mensajes y crea tu peña.', ['amigos.qr', 'amigos.tabs', 'amigos.mensajes', 'amigos.invitar', 'penas.crear', 'penas.codigo'], (c) => c.social),
   guia('guia-retos', 'Retos y logros', 'Reta a tus amigos y colecciona medallas.', ['retos.retar', 'retos.lista', 'retos.flujo', 'logros.rejilla', 'logros.filtros'], (c) => c.social),
   guia('guia-clubes', 'Clubes', 'Catálogo con mapa, favoritos y cómo proponer el tuyo.', ['clubes.buscar', 'clubes.filtros', 'clubes.vista', 'clubes.seguir', 'clubes.proponer', 'clubes.perfil', 'patro.club'], (c) => c.clubes),
-  guia('guia-cuenta', 'Tu cuenta', 'Correo, contraseña, cambio de correo y dispositivos.', ['cuenta.privacidad', 'cuenta.correo', 'cuenta.seguridad', 'cuenta.dispositivos']),
-  guia('guia-planes', 'Planes Gratis y Pro', 'Qué incluye cada plan, la prueba de 7 días y los límites.', ['planes.cabecera', 'planes.perfil', 'planes.tarjetas', 'planes.periodo', 'planes.club-pro', 'planes.tabla', 'planes.dispositivos']),
+  guia('guia-cuenta', 'Tu cuenta', 'Correo, contraseña, cambio de correo y dispositivos.', ['cuenta.privacidad', 'cuenta.correo', 'planes.tu-plan', 'cuenta.seguridad', 'cuenta.dispositivos']),
+  guia('guia-planes', 'Planes Gratis y Pro', 'Qué incluye cada plan, la prueba de 7 días y los límites.', ['planes.cabecera', 'planes.perfil', 'planes.tarjetas', 'planes.periodo', 'planes.club-pro', 'planes.tabla', 'planes.tu-plan', 'planes.dispositivos']),
   guia('guia-chat', 'Chat del partido', 'Habla con los jugadores de tu partido o torneo.', ['chat.abiertos', 'chat.rapidas', 'chat.contador', 'perfil.avisos']),
   guia('guia-avisos', 'Avisos en el móvil', 'Actívalos (también en iPhone) y elige cuáles recibir.', ['perfil.avisos', 'avisos.tipos', 'avisos.activar', 'avisos.iphone1', 'avisos.iphone2', 'avisos.iphone3', 'avisos.invitacion']),
   guia('guia-instagram', 'Compartir en Instagram', 'Convierte un partido, torneo o medalla en una historia.', ['ig.logros', 'ig.imagen', 'ig.compartir', 'ig.partido']),
@@ -211,6 +214,7 @@ export const GUIAS: Tutorial[] = [
 
 /** Tutoriales de novedades, de la más nueva a la más antigua. */
 export const VERSIONES: Tutorial[] = [
+  version('0.22.0', 'Tu plan, con fechas', 'Ves desde cuándo y hasta cuándo tienes tu plan.', ['planes.tu-plan']),
   version('0.21.0', 'Patrocinadores en el directo', 'Logos de patrocinadores en tu club, tus torneos y cada directo.', ['patro.plan', 'patro.club', 'patro.torneo', 'patro.emitir', 'patro.ver']),
   version('0.20.0', 'Tu cuenta', 'Cambia tu contraseña y tu correo sin perder tu plan ni tu historial.', ['cuenta.privacidad', 'cuenta.correo', 'cuenta.seguridad', 'cuenta.dispositivos']),
   version('0.19.0', 'Directo para muchos espectadores y precios anuales de club', 'Plan anual de Club y Club Pro, y directo Club Pro con hasta 300 espectadores.', ['planes.periodo', 'planes.club-pro', 'directo.emitir']),

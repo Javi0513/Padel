@@ -89,7 +89,7 @@ export async function empezarPrueba(): Promise<ResPlan> {
     return { ok: false, error: 'No se pudo empezar la prueba. Inténtalo de nuevo.' }
   }
   const hasta = typeof data === 'string' ? data : new Date(Date.now() + 7 * 86400000).toISOString()
-  setState((s) => ({ ...s, players: s.players.map((p) => (p.id === yo ? { ...p, plan: { proHasta: hasta, origen: 'prueba', pruebaUsada: true } } : p)) }))
+  setState((s) => ({ ...s, players: s.players.map((p) => (p.id === yo ? { ...p, plan: { proHasta: hasta, origen: 'prueba', pruebaUsada: true, proDesde: new Date().toISOString(), periodo: null } } : p)) }))
   programarRefresco(300)
   return { ok: true }
 }
@@ -104,7 +104,7 @@ export function fijarAvisoPago(v: boolean) {
 export function simularPro(activo: boolean) {
   const yo = idActual()
   if (!yo || modoRemoto) return
-  guardar(yo, (g) => ({ ...g, info: activo ? { proHasta: new Date(Date.now() + 30 * 86400000).toISOString(), origen: 'regalo', pruebaUsada: g.info.pruebaUsada } : { ...SIN_PLAN, pruebaUsada: g.info.pruebaUsada } }))
+  guardar(yo, (g) => ({ ...g, info: activo ? { proHasta: new Date(Date.now() + 30 * 86400000).toISOString(), origen: 'regalo', pruebaUsada: g.info.pruebaUsada, proDesde: new Date().toISOString() } : { ...SIN_PLAN, pruebaUsada: g.info.pruebaUsada } }))
 }
 
 /** Solo demo: vuelve a empezar de cero (prueba disponible otra vez). */

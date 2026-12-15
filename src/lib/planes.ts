@@ -15,6 +15,10 @@ export interface InfoPlan {
   origen: OrigenPlan | null
   /** Ya gastó la prueba de 7 días. */
   pruebaUsada: boolean
+  /** Inicio del periodo de Pro actual o del último (0013_admin.sql); null/ausente si no se sabe. */
+  proDesde?: string | null
+  /** Mensual o anual, si se sabe (solo Pro de pago). */
+  periodo?: Periodo | null
 }
 
 export const SIN_PLAN: InfoPlan = { proHasta: null, origen: null, pruebaUsada: false }
@@ -101,7 +105,7 @@ export const puedeEmpezarPrueba = (info: InfoPlan | null | undefined, ahora: num
 
 /** Aplica el inicio de una prueba (modo local/demo y respuesta optimista). */
 export function conPrueba(ahora: number): InfoPlan {
-  return { proHasta: calcularProHasta(ahora), origen: 'prueba', pruebaUsada: true }
+  return { proHasta: calcularProHasta(ahora), origen: 'prueba', pruebaUsada: true, proDesde: new Date(ahora).toISOString(), periodo: null }
 }
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']

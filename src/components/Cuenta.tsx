@@ -3,6 +3,7 @@ import { Tarjeta } from './Tarjeta'
 import { Campo } from './Campo'
 import { Hoja } from './Comunes'
 import { MisDispositivos } from './Dispositivos'
+import { TuPlan } from './TuPlan'
 import {
   cambiarEmailCuenta, cambiarPasswordCuenta, cerrarSesion, pedirCodigoReautenticacion, reenviarCambioEmail, useRemoto,
 } from '../data/authStore'
@@ -12,7 +13,7 @@ import { validarCambioEmail, validarCambioPassword, validarCodigo } from '../lib
 type Hojas = null | 'password' | 'email'
 
 /** Perfil → «Cuenta»: correo, cambiar contraseña, cambiar correo, dispositivos y cerrar sesión. */
-export function Cuenta({ email, alta }: { email: string; alta: string }) {
+export function Cuenta({ email, alta, creada }: { email: string; alta: string; creada: string }) {
   const [hoja, setHoja] = useState<Hojas>(null)
   const [aviso, setAviso] = useState('')
   const { emailPendiente } = useRemoto()
@@ -41,6 +42,8 @@ export function Cuenta({ email, alta }: { email: string; alta: string }) {
         )}
         <div className="fila-sep"><small>Alta</small><strong>{alta}</strong></div>
       </section>
+
+      <TuPlan creada={creada} />
 
       <section className="cuenta-seccion" aria-label="Seguridad" data-tour="perfil-seguridad">
         <h3>Seguridad</h3>

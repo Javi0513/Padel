@@ -13,6 +13,16 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    version: '0.22.0',
+    fecha: '2026-12-15',
+    titulo: 'Tu plan, con fechas',
+    puntos: [
+      'Ves desde cuándo y hasta cuándo tienes tu plan, en Perfil → Cuenta y en la pantalla de planes.',
+      'Si tienes Pro o una prueba, te decimos cuántos días te quedan; en la prueba te avisamos cuando queden 3 días o menos.',
+      'Si tu Pro ya terminó, ves la fecha en que terminó. También ves cuándo creaste tu cuenta.',
+    ],
+  },
+  {
     version: '0.21.0',
     fecha: '2026-12-15',
     titulo: 'Patrocinadores en el directo',

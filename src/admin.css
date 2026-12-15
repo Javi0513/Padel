@@ -1,0 +1,41 @@
+/* Panel del administrador (/admin) y bloque «Tu plan» */
+.admin-tarjetas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+@media (min-width: 760px) { .admin-tarjetas { grid-template-columns: repeat(4, 1fr); } }
+.admin-dato { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.admin-dato strong { font-family: var(--font-display); font-size: 28px; line-height: 1.1; color: var(--accent-text); }
+.admin-dato small { color: var(--text-2); font-size: 12.5px; }
+
+.grafico-semanas svg { width: 100%; height: auto; display: block; }
+.gs-eje { stroke: var(--border-strong); stroke-width: 1; }
+.gs-barra { fill: var(--neon-2); }
+.gs-barra.actual { fill: var(--neon); }
+.gs-barra:hover, .gs-barra:focus { fill: var(--chrome-1); }
+.gs-valor { fill: var(--text); font-size: 10.5px; font-weight: 700; }
+.gs-eti { fill: var(--text-2); font-size: 9.5px; }
+.solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.admin-lista { display: flex; flex-direction: column; }
+.admin-fila { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--border); padding: 10px 4px; min-height: 44px; width: 100%; color: var(--text); }
+.admin-fila-texto { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.admin-fila-texto small { color: var(--text-2); overflow-wrap: anywhere; }
+@media (hover: hover) { .admin-fila:hover { background: var(--accent-soft); } }
+.plan-chip { font-size: 11.5px; font-weight: 800; border-radius: 999px; padding: 3px 10px; white-space: nowrap; border: 1px solid var(--border-strong); }
+.plan-chip.gratis { color: var(--text-2); }
+.plan-chip.pago { background: var(--neon); color: var(--on-neon); border-color: var(--neon); }
+.plan-chip.prueba { color: var(--warn); border-color: rgba(255, 200, 61, 0.45); background: rgba(255, 200, 61, 0.1); }
+.plan-chip.regalo { color: var(--accent-text); background: var(--accent-soft); }
+.quedan { color: var(--text); font-weight: 700; }
+.quedan.urgente { color: var(--danger); }
+
+.admin-ficha { display: flex; flex-direction: column; gap: 8px; }
+.admin-sub { margin: 14px 0 6px; font-size: 15px; }
+.admin-personal { display: flex; gap: 10px; align-items: flex-end; margin-top: 8px; }
+.admin-personal .campo { flex: 1; min-width: 0; }
+.admin-confirmar { background: var(--accent-soft); border: 1px solid var(--border-strong); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.admin-confirmar p { margin: 0; }
+
+.tu-plan .aviso { margin: 4px 0 0; }
+.tu-plan[data-estado='caducado'] strong { color: var(--warn); }
+
+/* En pantallas anchas el panel va en una sola columna centrada (la rejilla general de .pagina lo apretaría) */
+.pagina.admin { display: flex; flex-direction: column; width: 100%; max-width: 960px; margin-inline: auto; }
