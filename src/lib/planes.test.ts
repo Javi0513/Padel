@@ -67,7 +67,7 @@ describe('prueba y estado del plan', () => {
   it('pro_hasta de la prueba = ahora + 7 días', () => {
     expect(PRUEBA_DIAS).toBe(7)
     expect(calcularProHasta(AHORA)).toBe('2026-12-19T10:00:00.000Z')
-    expect(conPrueba(AHORA)).toEqual({ proHasta: '2026-12-19T10:00:00.000Z', origen: 'prueba', pruebaUsada: true })
+    expect(conPrueba(AHORA)).toEqual({ proHasta: '2026-12-19T10:00:00.000Z', origen: 'prueba', pruebaUsada: true, proDesde: '2026-12-12T10:00:00.000Z', periodo: null })
   })
   it('la prueba solo se empieza una vez y no si ya eres Pro', () => {
     expect(puedeEmpezarPrueba(SIN_PLAN, AHORA)).toBe(true)

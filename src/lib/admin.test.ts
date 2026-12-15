@@ -1,0 +1,147 @@
+import { describe, expect, it } from 'vitest'
+import {
+  aCsv, celdaCsv, conPlanDado, diasHastaFecha, etiquetaPlan, filtrarUsuarios, ingresosMes, lunesDe, resumenDe, semanasDe, sinPlan, usuariosDemo, type UsuarioAdmin,
+} from './admin'
+
+const AHORA = Date.parse('2026-12-16T10:00:00') // miércoles
+const DIA = 86400000
+const hasta = (n: number) => new Date(AHORA + n * DIA).toISOString()
+const u = (p: Partial<UsuarioAdmin>): UsuarioAdmin => ({
+  id: 'x', correo: 'x@ejemplo.com', nombre: 'X', alta: new Date(AHORA - 40 * DIA).toISOString(), ultimoAcceso: null, confirmado: true,
+  plan: 'gratis', origen: null, periodo: null, proDesde: null, proHasta: null, diasRestantes: 0, dispositivos: 1, ...p,
+})
+
+describe('filtros y chips', () => {
+  const lista = [
+    u({ id: 'g', nombre: 'Ángela Gómez', correo: 'angela@ejemplo.com' }),
+    u({ id: 'p1', plan: 'pro', origen: 'pago', proHasta: hasta(20), periodo: 'mensual' }),
+    u({ id: 'p2', plan: 'pro', origen: 'pago', proHasta: hasta(200), periodo: 'anual' }),
+    u({ id: 'pr', plan: 'pro', origen: 'prueba', proHasta: hasta(3), alta: new Date(AHORA - 2 * DIA).toISOString() }),
+    u({ id: 'rg', plan: 'pro', origen: 'regalo', proHasta: hasta(7) }),
+    u({ id: 'cad', plan: 'pro', origen: 'pago', proHasta: hasta(-1) }),
+  ]
+  const ids = (f: Parameters<typeof filtrarUsuarios>[2], q = '') => filtrarUsuarios(lista, q, f, AHORA).map((x) => x.id).sort()
+  it('cada filtro', () => {
+    expect(ids('todos')).toHaveLength(6)
+    expect(ids('gratis')).toEqual(['cad', 'g'])
+    expect(ids('pro_pago')).toEqual(['p1', 'p2'])
+    expect(ids('prueba')).toEqual(['pr'])
+    expect(ids('regalo')).toEqual(['rg'])
+    expect(ids('caducan_7_dias')).toEqual(['pr', 'rg'])
+    expect(ids('nuevos_7_dias')).toEqual(['pr'])
+  })
+  it('búsqueda sin acentos ni mayúsculas, por nombre o correo', () => {
+    expect(ids('todos', 'angela')).toEqual(['g'])
+    expect(ids('todos', 'ÁNGELA gomez')).toEqual(['g'])
+    expect(ids('todos', 'GÓMEZ')).toEqual(['g'])
+    expect(ids('pro_pago', 'angela')).toEqual([])
+  })
+  it('etiquetas del chip', () => {
+    expect(etiquetaPlan(lista[0])).toBe('Gratis')
+    expect(etiquetaPlan(lista[1])).toBe('Pro pago')
+    expect(etiquetaPlan(lista[3])).toBe('Prueba')
+    expect(etiquetaPlan(lista[4])).toBe('Regalo')
+  })
+})
+
+describe('resumen e ingresos', () => {
+  it('ingresos: mensual × 4,99 + anual × 39,99 / 12', () => {
+    expect(ingresosMes(1, 0)).toBe(4.99)
+    expect(ingresosMes(0, 12)).toBe(39.99 * 1)
+    expect(ingresosMes(1, 1)).toBe(8.32)
+  })
+  it('totales de la demo', () => {
+    const r = resumenDe(usuariosDemo(AHORA), AHORA)
+    expect(r.usuarios).toBe(26)
+    expect(r.proPago).toBe(4)
+    expect(r.enPrueba).toBe(3)
+    expect(r.regalo).toBe(3)
+    expect(r.caducan7).toBe(5)
+    expect(r.gratis).toBe(16)
+    expect(r.ingresosMes).toBe(ingresosMes(2, 2))
+  })
+})
+
+describe('registros por semana', () => {
+  it('el lunes de la semana', () => {
+    const l = lunesDe(AHORA)
+    expect(l.getDay()).toBe(1)
+    expect(l.getDate()).toBe(14)
+    expect(lunesDe(Date.parse('2026-12-20T23:00:00')).getDate()).toBe(14) // domingo
+  })
+  it('agrupa por semana natural, de la más antigua a la actual', () => {
+    const lista = [
+      u({ id: '1', alta: '2026-12-15T09:00:00', confirmado: true, proDesde: '2026-12-16T09:00:00' }), // esta semana
+      u({ id: '2', alta: '2026-12-14T00:30:00', confirmado: false }), // lunes 00:30: esta semana
+      u({ id: '3', alta: '2026-12-13T23:30:00' }), // domingo: semana anterior
+      u({ id: '4', alta: '2026-11-02T10:00:00' }), // hace 6 semanas
+    ]
+    const s = semanasDe(lista, 12, AHORA)
+    expect(s).toHaveLength(12)
+    expect(s[11]).toEqual({ semana: '2026-12-14', registros: 2, confirmados: 1, pasanAPro: 1 })
+    expect(s[10]).toMatchObject({ semana: '2026-12-07', registros: 1 })
+    expect(s[5]).toMatchObject({ semana: '2026-11-02', registros: 1 })
+    expect(s[0].semana < s[11].semana).toBe(true)
+    expect(s.reduce((n, x) => n + x.registros, 0)).toBe(4)
+  })
+  it('la demo reparte altas en varias semanas', () => {
+    const s = semanasDe(usuariosDemo(AHORA), 12, AHORA)
+    expect(s.filter((x) => x.registros > 0).length).toBeGreaterThanOrEqual(6)
+    expect(s.reduce((n, x) => n + x.registros, 0)).toBeGreaterThan(15)
+  })
+})
+
+describe('CSV', () => {
+  it('escapa comillas, separadores y saltos de línea', () => {
+    expect(celdaCsv('Ana "la" Pro; ok')).toBe('"Ana ""la"" Pro; ok"')
+    expect(celdaCsv('a\nb')).toBe('"a\nb"')
+    expect(celdaCsv(null)).toBe('')
+    expect(celdaCsv(true)).toBe('sí')
+    expect(celdaCsv(7)).toBe('7')
+  })
+  it('evita la inyección de fórmulas', () => {
+    expect(celdaCsv('=HYPERLINK("x")')).toBe(`"'=HYPERLINK(""x"")"`)
+    expect(celdaCsv('+34600')).toBe("'+34600")
+    expect(celdaCsv('@cmd')).toBe("'@cmd")
+  })
+  it('cabecera y filas con «;»', () => {
+    const csv = aCsv([u({ nombre: 'Lucía', correo: 'l@ejemplo.com', plan: 'pro', origen: 'prueba', proDesde: '2026-12-10T10:00:00Z', proHasta: '2026-12-17T10:00:00Z', diasRestantes: 1, ultimoAcceso: '2026-12-15T08:00:00Z' })])
+    const [cab, fila, resto] = csv.split('\r\n')
+    expect(cab).toBe('Nombre;Correo;Alta;Último acceso;Correo confirmado;Plan;Periodo;Desde;Hasta;Días restantes;Dispositivos')
+    expect(fila).toMatch(/^Lucía;l@ejemplo.com;\d{4}-\d\d-\d\d;2026-12-15;sí;Prueba;;2026-12-10;2026-12-17;1;1$/)
+    expect(resto).toBeUndefined()
+  })
+})
+
+describe('acciones en la demo', () => {
+  it('dar plan a un Gratis y alargar uno que ya es Pro', () => {
+    const g = conPlanDado(u({}), 15, 'prueba', AHORA)
+    expect(g).toMatchObject({ plan: 'pro', origen: 'prueba', diasRestantes: 15 })
+    expect(g.proDesde).toBe(new Date(AHORA).toISOString())
+    const mas = conPlanDado(g, 10, 'regalo', AHORA)
+    expect(mas.diasRestantes).toBe(25)
+    expect(mas.proDesde).toBe(g.proDesde)
+  })
+  it('un Pro de pago conserva su origen al regalarle días', () => {
+    const p = conPlanDado(u({ plan: 'pro', origen: 'pago', periodo: 'anual', proDesde: hasta(-30), proHasta: hasta(100) }), 30, 'regalo', AHORA)
+    expect(p).toMatchObject({ origen: 'pago', periodo: 'anual', diasRestantes: 130 })
+  })
+  it('quitar plan vuelve a Gratis', () => {
+    expect(sinPlan(conPlanDado(u({}), 7, 'prueba', AHORA), AHORA)).toMatchObject({ plan: 'gratis', diasRestantes: 0 })
+  })
+  it('regalar hasta una fecha', () => {
+    expect(diasHastaFecha('2026-12-26', AHORA)).toBe(11)
+    expect(diasHastaFecha('2020-01-01', AHORA)).toBe(0)
+    expect(diasHastaFecha('', AHORA)).toBe(0)
+  })
+})
+
+describe('datos de ejemplo', () => {
+  it('26 usuarios ficticios con correos @ejemplo.com y todos los estados', () => {
+    const d = usuariosDemo(AHORA)
+    expect(d).toHaveLength(26)
+    expect(d.every((x) => x.correo.endsWith('@ejemplo.com'))).toBe(true)
+    expect(new Set(d.map((x) => x.id)).size).toBe(26)
+    expect(new Set(d.map((x) => etiquetaPlan(x)))).toEqual(new Set(['Gratis', 'Pro pago', 'Prueba', 'Regalo']))
+  })
+})

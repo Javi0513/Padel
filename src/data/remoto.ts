@@ -3,7 +3,7 @@
  * Los mapeos son puros (se testean sin red). Las funciones async usan el cliente de lib/supabase.
  */
 import { supabase } from '../lib/supabase'
-import type { OrigenPlan } from '../lib/planes'
+import type { OrigenPlan, Periodo } from '../lib/planes'
 import { normalizarPatrocinadores, type Patrocinador } from '../lib/patrocinadores'
 import type {
   Match, EstadoConfirmacion, OpenMatch, Pareja, PartidoTorneo, Player, Posicion, Mano, RondaSocial, SetScore, Tournament, TipoPartido,
@@ -35,6 +35,9 @@ export interface PerfilFila {
   pro_hasta?: string | null
   plan_origen?: string | null
   prueba_usada_en?: string | null
+  /** 0013_admin.sql */
+  pro_desde?: string | null
+  plan_periodo?: string | null
 }
 
 export interface AbiertoFila {
@@ -208,7 +211,7 @@ export function perfilAPlayer(f: PerfilFila): Player {
     franjas: Array.isArray(f.disponibilidad?.franjas) ? f.disponibilidad!.franjas! : [],
     fiabilidad: f.fiabilidad,
     historialNivel: Array.isArray(f.historial_nivel) ? f.historial_nivel.map((h) => ({ fecha: h.fecha, nivel: Number(h.nivel) })) : [],
-    ...(f.plan !== undefined ? { plan: { proHasta: f.pro_hasta ?? null, origen: (f.plan_origen as OrigenPlan | null) ?? null, pruebaUsada: !!f.prueba_usada_en } } : {}),
+    ...(f.plan !== undefined ? { plan: { proHasta: f.pro_hasta ?? null, origen: (f.plan_origen as OrigenPlan | null) ?? null, pruebaUsada: !!f.prueba_usada_en, proDesde: f.pro_desde ?? null, periodo: (f.plan_periodo as Periodo | null | undefined) ?? null } } : {}),
   }
 }
 

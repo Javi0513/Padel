@@ -35,6 +35,7 @@ import { usePlan, useUbicacion, useYo } from '../hooks'
 import { InsigniaPro } from '../components/InsigniaPro'
 import { EstadisticasPro } from '../components/EstadisticasPro'
 import { Cuenta } from '../components/Cuenta'
+import { useEsAdmin } from '../data/admin'
 import { estadisticasGlobales } from '../lib/estadisticas'
 import { ciudadCercana } from '../lib/ciudadCercana'
 import { MUNICIPIOS } from '../data/municipios'
@@ -77,6 +78,7 @@ function MiPerfil() {
   const cuenta = cuentaActual(auth)
   const miLiga = ligaDeJugador(ligas, yo.id)
   const plan = usePlan()
+  const esAdmin = useEsAdmin()
 
   const setNombre = (nombre: string) => {
     const ini = nombre.split(' ').filter(Boolean).map((x) => x[0]).slice(0, 2).join('').toUpperCase() || '?'
@@ -108,6 +110,13 @@ function MiPerfil() {
         <small>{plan.pro ? 'Sin límites de torneos, peñas ni retos, y estadísticas avanzadas.' : `Gratis: todo lo social y de juego, con límites. Prueba Pro ${plan.puedePrueba ? 'durante 7 días sin pagar' : 'cuando quieras'}.`}</small>
         <Link className="btn sec peq" to="/planes">Ver planes</Link>
       </Tarjeta>
+
+      {esAdmin && (
+        <Tarjeta titulo="Administración" tour="perfil-admin">
+          <small>Usuarios, planes e informe semanal. Solo lo ves tú, como administrador.</small>
+          <Link className="btn sec peq" to="/admin">Abrir administración</Link>
+        </Tarjeta>
+      )}
 
       <Tarjeta titulo="Guía de uso" tour="perfil-guia">
         <small>Tutoriales paso a paso de cada apartado y de las novedades de cada versión.</small>
@@ -207,7 +216,7 @@ function MiPerfil() {
         )}
       </Tarjeta>
 
-      <Cuenta email={cuenta?.email ?? ''} alta={cuenta ? fechaLarga(cuenta.creada) : ''} />
+      <Cuenta email={cuenta?.email ?? ''} alta={cuenta ? fechaLarga(cuenta.creada) : ''} creada={cuenta?.creada ?? ''} />
 
       {modoRemoto ? (
         <Tarjeta titulo="Borrar mi cuenta">

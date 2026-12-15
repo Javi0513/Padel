@@ -43,6 +43,7 @@ import { ClubPagina } from './pages/ClubPagina'
 import { GuiaUso } from './pages/GuiaUso'
 import { GestorTutorial } from './components/GestorTutorial'
 import { Planes } from './pages/Planes'
+import { Admin } from './pages/Admin'
 import { GestorDispositivos } from './components/Dispositivos'
 import { GestorLimite } from './components/AvisoLimite'
 
@@ -123,6 +124,7 @@ export function App() {
           <Route path="/perfil" element={<Perfil />} />
           <Route path="/guia" element={<GuiaUso />} />
           <Route path="/planes" element={<Planes />} />
+          <Route path="/admin" element={<Admin />} />
           <Route path="/jugador/:id" element={<JugadorPagina />} />
           <Route path="/partido/:id" element={<Resumen />} />
           <Route path="/chat/:tipo/:id" element={<ChatSala />} />

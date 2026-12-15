@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Cabecera, Hoja } from '../components/Comunes'
+import { TuPlan } from '../components/TuPlan'
+import { cuentaActual, useAuth } from '../data/authStore'
 import { Interruptor } from '../components/ControlesEmision'
 import { Tarjeta } from '../components/Tarjeta'
 import { useToast } from '../components/Toast'
@@ -25,6 +27,7 @@ export function Planes() {
   const [ocupado, setOcupado] = useState(false)
   const [hojaPago, setHojaPago] = useState(false)
   const g = LIMITES.gratis
+  const creada = cuentaActual(useAuth())?.creada ?? ''
 
   const prueba = async () => {
     setOcupado(true)
@@ -53,6 +56,7 @@ export function Planes() {
               : p.pro ? 'Gracias por apoyar Palazo.' : 'Todo lo social y de juego es gratis; Pro quita los límites.'}
             {disp.estado !== 'desconocido' && ` · Dispositivos: ${disp.lista.length} de ${p.limites.dispositivos}.`}
           </small>
+          <TuPlan creada={creada} />
           {!p.disponible && <small className="suave">Los planes de pago aún no están activos en el servidor: de momento todo el mundo está en Gratis.</small>}
         </Tarjeta>
 

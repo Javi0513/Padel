@@ -280,6 +280,33 @@ update auth.identities
 
 Después el usuario usa «Olvidé mi contraseña» con el correo nuevo. Comprueba antes la identidad de quien lo pide: quien controla el correo controla la cuenta.
 
+## Administración (0013)
+
+Panel `/admin` (solo para administradores), plan con fechas para los usuarios e informe semanal por correo. Necesita haber ejecutado 0001-0011 (0012 no hace falta).
+
+1. **SQL**: SQL Editor → *New query* → pega `supabase/migrations/0013_admin.sql` → **Run**. Es idempotente. Crea `admins`, `admin_acciones`, las columnas `profiles.pro_desde` y `profiles.plan_periodo` (los usuarios no pueden escribirlas), las funciones del panel (`admin_usuarios`, `admin_resumen`, `admin_registros_semanales`, `admin_dar_plan`, `admin_quitar_plan`; todas fallan con `no_admin` si quien llama no es administrador) y el trabajo `palazo-informe-semanal` de pg_cron. Si dice que no pudo activar `pg_net` o `pg_cron`, actívalas en Database → Extensions y vuelve a ejecutarlo.
+2. **Hacerte administrador** (SQL Editor; sustituye `TU_CORREO` por el correo con el que entras en la app):
+   ```sql
+   insert into public.admins(user_id) select id from auth.users where email = 'TU_CORREO' on conflict do nothing;
+   ```
+   Es la única forma de añadir administradores (la tabla no se puede escribir desde la app). Para quitar a uno: `delete from public.admins where user_id = (select id from auth.users where email = 'CORREO');`. Después, en la app, Perfil → «Administración».
+3. **Clave de Resend**: en resend.com → API Keys → *Create API Key* con permiso **Sending access** y el dominio `mail.monetizaplus.com`. Cópiala y pégala en Supabase → Edge Functions → **Secrets** → *Add new secret* con nombre `RESEND_API_KEY`. Nunca la escribas en el chat ni en el código.
+4. **Crear la función `informe`**: Supabase → Edge Functions → *Deploy a new function* → *Via Editor* → nombre `informe` → borra el ejemplo y pega todo `supabase/functions/informe/index.ts` → **Deploy**. En sus ajustes desactiva **Verify JWT** (la llama el cron sin sesión); la función se protege por dentro: solo actúa con el secreto compartido que generó 0013 (lo guarda la tabla privada `admin_config` y lo usa el cron solo) o con la sesión de un administrador (botón «Enviarme el informe ahora» de `/admin`). Si cambias de proyecto de Supabase, edita `public.informe_url()` en 0013 y vuelve a ejecutarlo.
+5. **Probar**: en `/admin` pulsa «Enviarme el informe ahora» (llega a tu correo). Sin `RESEND_API_KEY` la función responde `sin_clave_resend` y la app lo explica. Para probar el envío a todos los administradores: `select public.informe_disparar(true);` en el SQL Editor.
+
+**Cuándo se envía**: los lunes a las 08:00 hora de Madrid. pg_cron trabaja en UTC y Madrid cambia de hora, así que el trabajo se programa los lunes a las **06:00 y a las 07:00 UTC** (`0 6,7 * * 1`) y `informe_disparar()` solo envía cuando en Madrid son las 08:xx; así llega a las 08:00 en invierno (07:00 UTC) y en verano (06:00 UTC).
+
+**Cambiar el día o la hora**: en el SQL Editor,
+```sql
+select cron.unschedule('palazo-informe-semanal');
+select cron.schedule('palazo-informe-semanal', '0 6,7 * * 5', 'select public.informe_disparar()');  -- viernes
+```
+Los dos números de la hora son la hora de Madrid menos 2 y menos 1 (UTC en verano e invierno), el último número es el día (0 domingo, 1 lunes… 5 viernes). Si cambias la hora de Madrid (por defecto las 8), edita también `<> 8` en `public.informe_disparar` (en 0013) y vuelve a ejecutar el archivo, que además reprograma el trabajo del lunes. Para dejar de recibirlo: `select cron.unschedule('palazo-informe-semanal');`.
+
+**Ingresos estimados**: Pro de pago mensual × 4,99 € + anual × 39,99 € / 12, usando `profiles.plan_periodo` ('mensual' o 'anual'; sin dato cuenta como mensual). Es una estimación. Un futuro webhook de pagos (o tú por SQL) debe rellenar `plan_origen = 'pago'` y `plan_periodo`; `pro_desde` se fija solo cuando alguien pasa a Pro.
+
+**Privacidad**: el panel, el CSV y el informe contienen correos de usuarios. Solo los ven los administradores (las funciones lo comprueban en el servidor, no solo la app) y el informe va únicamente al correo de cada administrador. No compartas el CSV ni reenvíes el informe. Cada «Dar prueba / Regalar / Quitar Pro» queda registrado en `admin_acciones`.
+
 ## Plantillas de correo
 
 Las plantillas en español de Supabase Auth (confirmar registro, restablecer contraseña, enlace mágico, cambio de correo y reautenticación) están en `supabase/correos/`; ver su `README.md` para el asunto de cada una y dónde pegarlas.

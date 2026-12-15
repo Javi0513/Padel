@@ -1,0 +1,146 @@
+import { useEffect, useState } from 'react'
+import { cuentaActual, DEMO_EMAIL, useAuth } from './authStore'
+import { modoRemoto, supabase } from '../lib/supabase'
+import {
+  conPlanDado, filtrarUsuarios, resumenDe, semanasDe, sinPlan, usuariosDemo,
+  type FiltroAdmin, type ResumenAdmin, type SemanaAdmin, type UsuarioAdmin,
+} from '../lib/admin'
+import type { IdPlan, OrigenPlan, Periodo } from '../lib/planes'
+
+/**
+ * Datos del panel de administración. Con servidor llama a las RPC de 0013_admin.sql (que exigen ser administrador);
+ * sin servidor (demo) trabaja con usuarios inventados en memoria: la cuenta demo es administradora.
+ */
+
+export type ResAdmin<T = void> = { ok: true; datos: T } | { ok: false; error: string }
+
+let demo: UsuarioAdmin[] | null = null
+const listaDemo = () => (demo ??= usuariosDemo())
+
+const mensajeError = (e: { message?: string; code?: string } | null): string => {
+  const m = e?.message ?? ''
+  if (m.includes('no_admin') || e?.code === '42501') return 'No tienes permiso de administrador.'
+  if (/could not find the function|does not exist/i.test(m) || e?.code === 'PGRST202' || e?.code === '42883') return 'La administración aún no está activa en el servidor (falta ejecutar 0013_admin.sql).'
+  return 'No se pudo completar. Inténtalo de nuevo.'
+}
+
+/* ---------- ¿Es administrador? ---------- */
+
+const cacheAdmin = new Map<string, boolean>()
+
+/** Solo es true para administradores: la entrada «Administración» de Perfil y la ruta /admin dependen de esto. */
+export function useEsAdmin(): boolean {
+  const auth = useAuth()
+  const cuenta = cuentaActual(auth)
+  const id = cuenta?.id ?? null
+  const [v, setV] = useState<boolean>(() => (id ? cacheAdmin.get(id) ?? false : false))
+  useEffect(() => {
+    if (!id || !cuenta) { setV(false); return }
+    if (!modoRemoto || !supabase) { setV(cuenta.email === DEMO_EMAIL); return }
+    if (cacheAdmin.has(id)) { setV(cacheAdmin.get(id)!); return }
+    let vivo = true
+    void (async () => {
+      const { data, error } = await supabase!.rpc('es_admin')
+      const r = !error && data === true
+      cacheAdmin.set(id, r)
+      if (vivo) setV(r)
+    })()
+    return () => { vivo = false }
+  }, [id, cuenta?.email]) // eslint-disable-line react-hooks/exhaustive-deps
+  return v
+}
+
+/* ---------- Lectura ---------- */
+
+interface FilaUsuario {
+  id: string; correo: string | null; nombre: string | null; alta: string; ultimo_acceso: string | null; correo_confirmado: boolean
+  plan: string; plan_origen: string | null; plan_periodo: string | null; pro_desde: string | null; pro_hasta: string | null
+  dias_restantes: number; dispositivos: number; total: number | string
+}
+
+export const filaAUsuario = (f: FilaUsuario): UsuarioAdmin => ({
+  id: f.id, correo: f.correo ?? '', nombre: f.nombre ?? '', alta: f.alta, ultimoAcceso: f.ultimo_acceso, confirmado: !!f.correo_confirmado,
+  plan: (f.plan === 'pro' ? 'pro' : 'gratis') as IdPlan, origen: (f.plan_origen as OrigenPlan | null) ?? null, periodo: (f.plan_periodo as Periodo | null) ?? null,
+  proDesde: f.pro_desde, proHasta: f.pro_hasta, diasRestantes: Number(f.dias_restantes) || 0, dispositivos: Number(f.dispositivos) || 0,
+})
+
+export async function cargarUsuarios(o: { busqueda: string; filtro: FiltroAdmin; limite: number; offset: number }): Promise<ResAdmin<{ filas: UsuarioAdmin[]; total: number }>> {
+  if (!modoRemoto || !supabase) {
+    const todos = filtrarUsuarios(listaDemo(), o.busqueda, o.filtro)
+    return { ok: true, datos: { filas: todos.slice(o.offset, o.offset + o.limite), total: todos.length } }
+  }
+  const { data, error } = await supabase.rpc('admin_usuarios', { p_busqueda: o.busqueda, p_filtro: o.filtro, p_limite: o.limite, p_offset: o.offset })
+  if (error) return { ok: false, error: mensajeError(error) }
+  const filas = (data ?? []) as FilaUsuario[]
+  return { ok: true, datos: { filas: filas.map(filaAUsuario), total: filas.length ? Number(filas[0].total) : 0 } }
+}
+
+/** Toda la lista filtrada (para el CSV), por páginas de 500. */
+export async function cargarTodos(busqueda: string, filtro: FiltroAdmin): Promise<ResAdmin<UsuarioAdmin[]>> {
+  const out: UsuarioAdmin[] = []
+  for (let offset = 0; offset < 20000; offset += 500) {
+    const r = await cargarUsuarios({ busqueda, filtro, limite: 500, offset })
+    if (!r.ok) return r
+    out.push(...r.datos.filas)
+    if (out.length >= r.datos.total || r.datos.filas.length === 0) break
+  }
+  return { ok: true, datos: out }
+}
+
+export async function cargarResumen(): Promise<ResAdmin<ResumenAdmin>> {
+  if (!modoRemoto || !supabase) return { ok: true, datos: resumenDe(listaDemo()) }
+  const { data, error } = await supabase.rpc('admin_resumen')
+  if (error) return { ok: false, error: mensajeError(error) }
+  const d = (data ?? {}) as Record<string, number>
+  return { ok: true, datos: {
+    usuarios: d.usuarios ?? 0, confirmados: d.confirmados ?? 0, nuevosHoy: d.nuevos_hoy ?? 0, nuevos7: d.nuevos_7_dias ?? 0, nuevos30: d.nuevos_30_dias ?? 0,
+    gratis: d.gratis ?? 0, proPago: d.pro_pago ?? 0, enPrueba: d.en_prueba ?? 0, regalo: d.regalo ?? 0, caducan7: d.caducan_7_dias ?? 0, ingresosMes: Number(d.ingresos_mes ?? 0),
+  } }
+}
+
+export async function cargarSemanas(n = 12): Promise<ResAdmin<SemanaAdmin[]>> {
+  if (!modoRemoto || !supabase) return { ok: true, datos: semanasDe(listaDemo(), n) }
+  const { data, error } = await supabase.rpc('admin_registros_semanales', { p_semanas: n })
+  if (error) return { ok: false, error: mensajeError(error) }
+  const filas = (data ?? []) as { semana: string; registros: number; confirmados: number; pasan_a_pro: number }[]
+  return { ok: true, datos: filas.map((f) => ({ semana: String(f.semana).slice(0, 10), registros: f.registros, confirmados: f.confirmados, pasanAPro: f.pasan_a_pro })) }
+}
+
+/* ---------- Acciones ---------- */
+
+export async function darPlan(usuario: string, dias: number, origen: 'prueba' | 'regalo'): Promise<ResAdmin> {
+  if (!modoRemoto || !supabase) {
+    demo = listaDemo().map((u) => (u.id === usuario ? conPlanDado(u, dias, origen) : u))
+    return { ok: true, datos: undefined }
+  }
+  const { error } = await supabase.rpc('admin_dar_plan', { p_usuario: usuario, p_dias: dias, p_origen: origen })
+  return error ? { ok: false, error: mensajeError(error) } : { ok: true, datos: undefined }
+}
+
+export async function quitarPlan(usuario: string): Promise<ResAdmin> {
+  if (!modoRemoto || !supabase) {
+    demo = listaDemo().map((u) => (u.id === usuario ? sinPlan(u) : u))
+    return { ok: true, datos: undefined }
+  }
+  const { error } = await supabase.rpc('admin_quitar_plan', { p_usuario: usuario })
+  return error ? { ok: false, error: mensajeError(error) } : { ok: true, datos: undefined }
+}
+
+/** «Enviarme el informe ahora»: la Edge Function `informe` comprueba en el servidor que quien llama es administrador. */
+export async function enviarmeInforme(): Promise<ResAdmin<string>> {
+  if (!modoRemoto || !supabase) return { ok: true, datos: 'Modo demostración: no se envía ningún correo.' }
+  const { data, error } = await supabase.functions.invoke('informe', { body: { accion: 'enviar_a_mi' } })
+  if (error) {
+    let cuerpo: { codigo?: string } | null = null
+    try { cuerpo = await (error as { context?: Response }).context?.json() } catch { /* sin cuerpo */ }
+    const c = cuerpo?.codigo
+    if (c === 'sin_clave_resend') return { ok: false, error: 'Falta el secreto RESEND_API_KEY en Supabase (Edge Functions → Secrets).' }
+    if (c === 'no_admin' || c === 'no_autorizado') return { ok: false, error: 'No tienes permiso de administrador.' }
+    return { ok: false, error: 'No se pudo enviar el informe. ¿Está creada la función «informe»?' }
+  }
+  const n = (data as { enviados?: number } | null)?.enviados ?? 1
+  return { ok: true, datos: n === 1 ? 'Informe enviado a tu correo.' : `Informe enviado a ${n} correos.` }
+}
+
+/** Solo pruebas: vuelve a los usuarios de ejemplo iniciales. */
+export const reiniciarDemoAdmin = () => { demo = null }
