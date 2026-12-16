@@ -13,6 +13,15 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    version: '0.26.0',
+    fecha: '2026-12-16',
+    titulo: 'Jugadas por enlace',
+    puntos: [
+      'Comparte una jugada con tu coach pegando el enlace de tu vídeo (YouTube oculto, Google Drive, iCloud...): Palazo ya no guarda tu vídeo, solo el enlace.',
+      'Tu coach la ve como tarjeta con «Abrir vídeo» y la comenta igual que antes; las jugadas anteriores se siguen viendo.',
+    ],
+  },
+  {
     version: '0.25.0',
     fecha: '2026-12-16',
     titulo: 'Demo sin registro',

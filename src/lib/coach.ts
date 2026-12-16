@@ -63,9 +63,11 @@ export interface JugadaCompartida {
   alumno: string
   coach: string
   titulo: string
-  /** Ruta en el bucket privado jugadas-coach: <alumno>/<coach>/<archivo> */
-  ruta: string
-  tamano: number
+  /** Enlace al vídeo que el alumno ha subido donde quiera (https). null en las jugadas antiguas (0015). */
+  enlace: string | null
+  /** Jugadas antiguas: ruta en el bucket privado jugadas-coach (<alumno>/<coach>/<archivo>). La app ya no sube vídeos. */
+  ruta: string | null
+  tamano: number | null
   creado: string
   comentarios: ComentarioJugada[]
 }
@@ -74,8 +76,7 @@ export interface JugadaCompartida {
 
 export const MAX_GRUPOS = 30
 export const MAX_SEMANAS = 26
-export const MAX_BYTES_JUGADA = 25 * 1024 * 1024
-export const TIPOS_VIDEO = ['video/mp4', 'video/webm', 'video/quicktime']
+export const MAX_ENLACE_JUGADA = 500
 export const DURACIONES_CLASE = [45, 60, 90, 120]
 
 /* ---------- Ficha del coach ---------- */
@@ -315,16 +316,51 @@ export function puntosMiniGrafico(datos: readonly { nivel: number }[], w: number
 export const notasVisiblesPara = (notas: readonly NotaCoach[], yo: string): NotaCoach[] => notas.filter((n) => n.coach === yo || (n.alumno === yo && n.visibilidad === 'alumno'))
 export const ejerciciosPendientes = (e: readonly EjercicioCoach[]) => e.filter((x) => x.estado === 'pendiente').length
 
-export function validarArchivoJugada(archivo: { type: string; size: number }): string | null {
-  if (!TIPOS_VIDEO.includes(archivo.type)) return 'Elige un vídeo mp4, webm o mov.'
-  if (archivo.size > MAX_BYTES_JUGADA) return 'El vídeo pesa más de 25 MB. Guarda una jugada corta (15 s) o recórtala.'
-  if (archivo.size <= 0) return 'El archivo está vacío.'
+/** Valida el enlace al vídeo de una jugada: https, ≤ 500 caracteres y sin espacios. Devuelve el texto de error o null. */
+export function validarEnlaceJugada(enlace: string): string | null {
+  const t = enlace.trim()
+  if (!t) return 'Pega el enlace de tu vídeo.'
+  if (/\s/.test(t)) return 'El enlace no puede tener espacios.'
+  if (!/^https:\/\//i.test(t)) return 'El enlace debe empezar por https://'
+  if (t.length > MAX_ENLACE_JUGADA) return `El enlace es demasiado largo (máx. ${MAX_ENLACE_JUGADA} caracteres).`
+  try { if (!new URL(t).hostname.includes('.')) return 'El enlace no parece válido.' } catch { return 'El enlace no parece válido.' }
   return null
 }
 
-export const extensionVideo = (tipo: string): string => (tipo === 'video/webm' ? 'webm' : tipo === 'video/quicktime' ? 'mov' : 'mp4')
-/** Ruta del archivo en el bucket privado (la primera carpeta es el alumno y la segunda su coach, como exigen las políticas). */
-export const rutaJugada = (alumno: string, coach: string, id: string, tipo: string): string => `${alumno}/${coach}/${id}.${extensionVideo(tipo)}`
+/** Identificador de un vídeo de YouTube (watch, youtu.be, shorts, embed, live) o null si el enlace es de otro sitio. */
+export function idYoutube(enlace: string): string | null {
+  let u: URL
+  try { u = new URL(enlace.trim()) } catch { return null }
+  const h = u.hostname.toLowerCase().replace(/^(www|m|music)\./, '')
+  let id: string | null = null
+  if (h === 'youtu.be') id = u.pathname.split('/')[1] ?? null
+  else if (h === 'youtube.com' || h === 'youtube-nocookie.com') {
+    const m = /^\/(?:shorts|embed|live|v)\/([^/?#]+)/.exec(u.pathname)
+    id = m ? m[1] : u.pathname === '/watch' ? u.searchParams.get('v') : null
+  }
+  return id && /^[A-Za-z0-9_-]{6,15}$/.test(id) ? id : null
+}
+
+/** Miniatura de un vídeo de YouTube (i.ytimg.com) o null. */
+export const miniaturaYoutube = (enlace: string): string | null => {
+  const id = idYoutube(enlace)
+  return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null
+}
+
+/** Nombre corto del sitio donde está el vídeo, para el texto del botón. */
+export function nombreSitioVideo(enlace: string): string {
+  let h = ''
+  try { h = new URL(enlace.trim()).hostname.toLowerCase().replace(/^www\./, '') } catch { return 'enlace' }
+  if (idYoutube(enlace) || h.endsWith('youtube.com') || h === 'youtu.be') return 'YouTube'
+  if (h.endsWith('drive.google.com') || h.endsWith('docs.google.com')) return 'Google Drive'
+  if (h.endsWith('icloud.com')) return 'iCloud'
+  if (h.endsWith('dropbox.com')) return 'Dropbox'
+  if (h.endsWith('instagram.com')) return 'Instagram'
+  if (h.endsWith('tiktok.com')) return 'TikTok'
+  if (h.endsWith('vimeo.com')) return 'Vimeo'
+  if (h.endsWith('onedrive.live.com') || h === '1drv.ms') return 'OneDrive'
+  return h
+}
 
 /** «1:05» a partir de segundos. */
 export const textoSegundo = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
