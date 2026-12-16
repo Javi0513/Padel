@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { Match, Player } from '../data/types'
 import {
   PERFIL_VACIO, alumnosActivos, claseCompleta, clasesDeSemana, datosDePerfil, ejerciciosPendientes, enlaceCoachCodigo, enlaceCoachPerfil, esAlumnoDe, fechasSemanales, inicioSemana,
-  leerSegundo, misCoaches, notasVisiblesPara, perfilDesdeDatos, planCoachPropio, planCoachVigente, plazasOcupadas, proximasClases, puedeAceptarAlumno, puedeConfirmar,
-  puedeEmpezarPruebaCoach, puedePasarLista, puntosMiniGrafico, resumenAlumno, rutaJugada, solicitudesDe, textoNiveles, textoPlanCoach, textoPrecios, textoSegundo,
-  traducirErrorCoach, validarArchivoJugada, validarClase, validarPerfilCoach, type ClaseCoach, type DatosClase, type NotaCoach, type RelacionAlumno,
+  idYoutube, leerSegundo, miniaturaYoutube, misCoaches, nombreSitioVideo, notasVisiblesPara, perfilDesdeDatos, planCoachPropio, planCoachVigente, plazasOcupadas, proximasClases, puedeAceptarAlumno, puedeConfirmar,
+  puedeEmpezarPruebaCoach, puedePasarLista, puntosMiniGrafico, resumenAlumno, solicitudesDe, textoNiveles, textoPlanCoach, textoPrecios, textoSegundo,
+  traducirErrorCoach, validarClase, validarEnlaceJugada, validarPerfilCoach, type ClaseCoach, type DatosClase, type NotaCoach, type RelacionAlumno,
 } from './coach'
 
 const AHORA = Date.parse('2026-12-15T10:00:00Z')
@@ -158,16 +158,35 @@ describe('notas, ejercicios y jugadas', () => {
   it('ejercicios pendientes', () => {
     expect(ejerciciosPendientes([{ estado: 'pendiente' }, { estado: 'hecho' }, { estado: 'pendiente' }] as never)).toBe(2)
   })
-  it('valida el vídeo: tipo y 25 MB', () => {
-    expect(validarArchivoJugada({ type: 'video/mp4', size: 1000 })).toBeNull()
-    expect(validarArchivoJugada({ type: 'video/webm', size: 25 * 1024 * 1024 })).toBeNull()
-    expect(validarArchivoJugada({ type: 'video/mp4', size: 25 * 1024 * 1024 + 1 })).toContain('25 MB')
-    expect(validarArchivoJugada({ type: 'image/png', size: 10 })).toContain('mp4')
-    expect(validarArchivoJugada({ type: 'video/mp4', size: 0 })).toBeTruthy()
+  it('valida el enlace del vídeo: https, ≤ 500 y sin espacios', () => {
+    expect(validarEnlaceJugada('https://youtu.be/abc123XYZ_-')).toBeNull()
+    expect(validarEnlaceJugada('  https://drive.google.com/file/d/1/view  ')).toBeNull()
+    expect(validarEnlaceJugada('')).toBeTruthy()
+    expect(validarEnlaceJugada('http://youtu.be/abc')).toContain('https://')
+    expect(validarEnlaceJugada('youtu.be/abc')).toContain('https://')
+    expect(validarEnlaceJugada('javascript:alert(1)')).toContain('https://')
+    expect(validarEnlaceJugada('https://a.com/mi vídeo')).toContain('espacios')
+    expect(validarEnlaceJugada('https://a.com/' + 'x'.repeat(486))).toBeNull()
+    expect(validarEnlaceJugada('https://a.com/' + 'x'.repeat(487))).toContain('largo')
+    expect(validarEnlaceJugada('https://')).toBeTruthy()
+    expect(validarEnlaceJugada('https://localhost')).toBeTruthy()
   })
-  it('ruta en el bucket: alumno/coach/archivo', () => {
-    expect(rutaJugada('al', 'co', 'j1', 'video/quicktime')).toBe('al/co/j1.mov')
-    expect(rutaJugada('al', 'co', 'j1', 'video/mp4')).toBe('al/co/j1.mp4')
+  it('reconoce YouTube y su miniatura', () => {
+    expect(idYoutube('https://www.youtube.com/watch?v=abc123XYZ_-&t=3')).toBe('abc123XYZ_-')
+    expect(idYoutube('https://youtu.be/abc123XYZ_-?si=1')).toBe('abc123XYZ_-')
+    expect(idYoutube('https://m.youtube.com/shorts/abc123XYZ_-')).toBe('abc123XYZ_-')
+    expect(idYoutube('https://drive.google.com/file/d/abc123XYZ_-/view')).toBeNull()
+    expect(idYoutube('https://www.youtube.com/watch?v=<script>')).toBeNull()
+    expect(miniaturaYoutube('https://youtu.be/abc123XYZ_-')).toBe('https://i.ytimg.com/vi/abc123XYZ_-/hqdefault.jpg')
+    expect(miniaturaYoutube('https://www.icloud.com/x')).toBeNull()
+  })
+  it('nombre del sitio del vídeo', () => {
+    expect(nombreSitioVideo('https://youtu.be/abc123XYZ_-')).toBe('YouTube')
+    expect(nombreSitioVideo('https://drive.google.com/file/d/1/view')).toBe('Google Drive')
+    expect(nombreSitioVideo('https://www.icloud.com/iclouddrive/x')).toBe('iCloud')
+    expect(nombreSitioVideo('https://www.dropbox.com/s/x')).toBe('Dropbox')
+    expect(nombreSitioVideo('https://www.instagram.com/reel/x')).toBe('Instagram')
+    expect(nombreSitioVideo('https://ejemplo.org/v')).toBe('ejemplo.org')
   })
   it('segundos del comentario', () => {
     expect(textoSegundo(65)).toBe('1:05')

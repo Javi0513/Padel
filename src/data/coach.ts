@@ -9,7 +9,7 @@ import { modoRemoto, supabase } from '../lib/supabase'
 import { clubPlanVigente, limiteDeError, PRUEBA_COACH_DIAS } from '../lib/planes'
 import {
   alumnosActivos, esAlumnoDe, fechaFinPruebaCoach, fechasSemanales, perfilDesdeDatos, planCoachPropio, planCoachVigente, puedeAceptarAlumno,
-  puedeEmpezarPruebaCoach, rutaJugada, SIN_PLAN_COACH, traducirErrorCoach, validarArchivoJugada, validarClase, validarPerfilCoach,
+  puedeEmpezarPruebaCoach, SIN_PLAN_COACH, traducirErrorCoach, validarEnlaceJugada, validarClase, validarPerfilCoach,
   type AsistenteClase, type ClaseCoach, type DatosClase, type DatosPerfilCoach, type EjercicioCoach, type GrupoClase, type InfoPlanCoach,
   type JugadaCompartida, type NotaCoach, type PerfilCoach, type PlanCoachVigente, type RelacionAlumno,
 } from '../lib/coach'
@@ -92,7 +92,7 @@ function leerDemo(): DatosDemo {
     if (raw && typeof raw === 'object' && raw.perfiles) {
       demo = {
         perfiles: raw.perfiles ?? {}, relaciones: raw.relaciones ?? [], grupos: raw.grupos ?? [], clases: raw.clases ?? [], notas: raw.notas ?? [],
-        ejercicios: raw.ejercicios ?? [], jugadas: raw.jugadas ?? [], planes: raw.planes ?? {}, codigos: raw.codigos ?? {}, vistas: raw.vistas ?? {},
+        ejercicios: raw.ejercicios ?? [], jugadas: (raw.jugadas ?? []).map((j) => ({ ...j, enlace: j.enlace ?? null, ruta: j.ruta ?? null, tamano: j.tamano ?? null })), planes: raw.planes ?? {}, codigos: raw.codigos ?? {}, vistas: raw.vistas ?? {},
         ejemplo: raw.ejemplo ?? {}, sembrado: raw.sembrado ?? {},
       }
     }
@@ -101,7 +101,6 @@ function leerDemo(): DatosDemo {
 }
 const vacioDemo = (): DatosDemo => ({ perfiles: {}, relaciones: [], grupos: [], clases: [], notas: [], ejercicios: [], jugadas: [], planes: {}, codigos: {}, vistas: {}, ejemplo: {}, sembrado: {} })
 const guardarDemo = () => { try { localStorage.setItem(CLAVE_DEMO, JSON.stringify(demo)) } catch { /* sin almacenamiento */ } }
-const urlsDemo = new Map<string, string>()
 
 /** Publica en el estado lo que me afecta (como coach o como alumno). */
 function publicarDemo() {
@@ -179,7 +178,7 @@ export async function refrescarCoach(): Promise<void> {
         sb.from('coach_clase_asistentes').select('clase, alumno, confirmacion, asistencia'),
         sb.from('coach_notas').select('id, coach, alumno, tipo, visibilidad, texto, creado').order('creado', { ascending: false }),
         sb.from('coach_ejercicios').select('id, coach, alumno, titulo, descripcion, estado, hecho_en, creado').order('creado', { ascending: false }),
-        sb.from('coach_jugadas').select('id, alumno, coach, titulo, ruta, tamano, creado').order('creado', { ascending: false }),
+        sb.from('coach_jugadas').select('id, alumno, coach, titulo, enlace, ruta, tamano, creado').order('creado', { ascending: false }),
         sb.from('coach_comentarios_jugada').select('id, jugada, autor, texto, segundo, creado').order('creado'),
         sb.from('profiles').select('coach_plan_desde, coach_plan_hasta, coach_plan_origen, prueba_coach_usada_en').eq('id', yo).maybeSingle(),
         sb.rpc('coach_plan_vigente', { p_usuario: yo }),
@@ -207,7 +206,7 @@ export async function refrescarCoach(): Promise<void> {
         notas: ((no.data ?? []) as NotaCoach[]),
         ejercicios: ((ej.data ?? []) as { id: string; coach: string; alumno: string; titulo: string; descripcion: string; estado: 'pendiente' | 'hecho'; hecho_en: string | null; creado: string }[])
           .map((x) => ({ id: x.id, coach: x.coach, alumno: x.alumno, titulo: x.titulo, descripcion: x.descripcion, estado: x.estado, hechoEn: x.hecho_en, creado: x.creado })),
-        jugadas: ((ju.data ?? []) as { id: string; alumno: string; coach: string; titulo: string; ruta: string; tamano: number; creado: string }[])
+        jugadas: ((ju.data ?? []) as { id: string; alumno: string; coach: string; titulo: string; enlace: string | null; ruta: string | null; tamano: number | null; creado: string }[])
           .map((j) => ({ ...j, comentarios: comentarios.filter((c) => c.jugada === j.id).map((c) => ({ id: c.id, autor: c.autor, texto: c.texto, segundo: c.segundo, creado: c.creado })) })),
         plan: { desde: pf?.coach_plan_desde ?? null, hasta: pf?.coach_plan_hasta ?? null, origen: pf?.coach_plan_origen ?? null, pruebaUsada: !!pf?.prueba_coach_usada_en },
         vigente: vg.error ? null : ((vg.data as PlanCoachVigente) ?? null),
@@ -603,32 +602,29 @@ export async function marcarEjercicio(id: string, hecho: boolean): Promise<Res> 
 
 /* ---------------------------- Jugadas compartidas ---------------------------- */
 
-/** El alumno comparte con su coach un vídeo de jugada (≤ 25 MB) en el bucket privado `jugadas-coach`. Sin servidor se queda en el dispositivo. */
-export async function compartirJugada(coachId: string, titulo: string, archivo: File): Promise<Res<string>> {
+/** El alumno comparte con su coach el ENLACE a un vídeo suyo (YouTube oculto, Drive, iCloud...). Palazo no guarda ningún vídeo. */
+export async function compartirJugada(coachId: string, titulo: string, enlace: string): Promise<Res<string>> {
   const yo = requiereSesion()
   if (!yo) return mal('No hay sesión.')
-  const e = validarArchivoJugada(archivo)
+  const e = validarEnlaceJugada(enlace)
   if (e) return mal(e)
   if (!esAlumnoDe(estado.relaciones, coachId, yo)) return mal(traducirErrorCoach('sin_permiso'))
+  const t = titulo.trim().slice(0, 80)
+  const url = enlace.trim()
   const id = idUnico('jug')
   if (!modoRemoto || !supabase) {
-    urlsDemo.set(id, URL.createObjectURL(archivo))
-    mutarDemo((d) => { d.jugadas.unshift({ id, alumno: yo, coach: coachId, titulo: titulo.trim().slice(0, 80), ruta: rutaJugada(yo, coachId, id, archivo.type), tamano: archivo.size, creado: new Date().toISOString(), comentarios: [] }) })
+    mutarDemo((d) => { d.jugadas.unshift({ id, alumno: yo, coach: coachId, titulo: t, enlace: url, ruta: null, tamano: null, creado: new Date().toISOString(), comentarios: [] }) })
     return bien(id)
   }
-  const uuid = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : id
-  const ruta = rutaJugada(yo, coachId, uuid, archivo.type)
-  const up = await supabase.storage.from('jugadas-coach').upload(ruta, archivo, { contentType: archivo.type, upsert: false })
-  if (up.error) return mal('No se pudo subir el vídeo. Comprueba tu conexión e inténtalo de nuevo.')
-  const ins = await supabase.from('coach_jugadas').insert({ alumno: yo, coach: coachId, titulo: titulo.trim().slice(0, 80), ruta, tamano: archivo.size })
-  if (ins.error) { await supabase.storage.from('jugadas-coach').remove([ruta]); return mal(traducirErrorCoach(ins.error.message ?? '', ins.error.code)) }
+  const ins = await supabase.from('coach_jugadas').insert({ alumno: yo, coach: coachId, titulo: t, enlace: url })
+  if (ins.error) return mal(traducirErrorCoach(ins.error.message ?? '', ins.error.code))
   await refrescarCoach()
-  return bien(uuid)
+  return bien(id)
 }
 
-/** Dirección temporal para ver el vídeo (con servidor, firmada 1 hora). null si no hay vídeo en este dispositivo. */
+/** Jugadas antiguas (0015) con el vídeo en Storage: dirección temporal firmada 1 hora. null si no hay (las nuevas usan `enlace`). */
 export async function urlJugada(j: JugadaCompartida): Promise<string | null> {
-  if (!modoRemoto || !supabase) return urlsDemo.get(j.id) ?? null
+  if (!j.ruta || !modoRemoto || !supabase) return null
   const r = await supabase.storage.from('jugadas-coach').createSignedUrl(j.ruta, 3600)
   return r.error ? null : r.data.signedUrl
 }
@@ -637,7 +633,7 @@ export async function borrarJugada(j: JugadaCompartida): Promise<Res> {
   if (!modoRemoto || !supabase) { mutarDemo((d) => { d.jugadas = d.jugadas.filter((x) => x.id !== j.id) }); return bien(undefined) }
   const r = await supabase.from('coach_jugadas').delete().eq('id', j.id)
   if (r.error) return mal(traducirErrorCoach(r.error.message ?? '', r.error.code))
-  await supabase.storage.from('jugadas-coach').remove([j.ruta])
+  if (j.ruta) await supabase.storage.from('jugadas-coach').remove([j.ruta])
   await refrescarCoach()
   return bien(undefined)
 }
@@ -741,7 +737,6 @@ const siguienteJugadorLibre = (d: DatosDemo, coach: string) => JUGADORES_EJEMPLO
 export function restablecerCoachDemo() {
   if (modoRemoto) return
   demo = vacioDemo()
-  urlsDemo.clear()
   const yo = usuario
   if (yo === DEMO_ID) { sembrarCoachDemo(demo); demo.sembrado[yo] = true }
   guardarDemo()

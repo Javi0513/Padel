@@ -8,7 +8,8 @@ import { Tarjeta } from '../components/Tarjeta'
 import { useToast } from '../components/Toast'
 import { compartirJugada, marcarEjercicio, soyAlumno, useCoach } from '../data/coach'
 import { useYo } from '../hooks'
-import { MAX_BYTES_JUGADA, misCoaches, notasVisiblesPara, proximasClases, validarArchivoJugada } from '../lib/coach'
+import { guardarArchivo } from '../lib/grabacion'
+import { MAX_ENLACE_JUGADA, misCoaches, notasVisiblesPara, proximasClases, validarEnlaceJugada } from '../lib/coach'
 import { fechaCorta, nombreAbreviado } from '../lib/formato'
 
 /** Vista del alumno: mis coaches, próximas clases, ejercicios, notas, evolución, chat del grupo y jugadas. */
@@ -18,9 +19,10 @@ export function MiCoach() {
   const toast = useToast()
   const jug = useJugadores()
   const inputArchivo = useRef<HTMLInputElement>(null)
+  const [enlaceJugada, setEnlaceJugada] = useState('')
   const [coachElegido, setCoachElegido] = useState('')
   const [tituloJugada, setTituloJugada] = useState('')
-  const [subiendo, setSubiendo] = useState(false)
+  const [enviando, setEnviando] = useState(false)
   if (e.disponible === false) return <Navigate to="/" replace />
   const coaches = misCoaches(e.relaciones, yo.id)
   if (!soyAlumno(e)) {
@@ -41,15 +43,20 @@ export function MiCoach() {
   const grupos = e.grupos.filter((g) => g.miembros.includes(yo.id))
   const jugadas = e.jugadas.filter((j) => j.alumno === yo.id)
   const coachJugada = coachElegido || coaches[0]
-  const subir = async (f: File | undefined) => {
+  const puedeCompartirArchivo = typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof navigator.canShare === 'function'
+  const compartirArchivo = async (f: File | undefined) => {
     if (!f) return
-    const err = validarArchivoJugada(f)
-    if (err) { toast(err); return }
-    setSubiendo(true)
-    const r = await compartirJugada(coachJugada, tituloJugada.trim() || f.name.replace(/\.[^.]+$/, ''), f)
-    setSubiendo(false)
+    const r = await guardarArchivo(f, f.name, { preferirCompartir: true, descargar: () => toast('Tu navegador no permite compartir el archivo. Súbelo desde tu galería a YouTube, Drive o iCloud.') })
     if (inputArchivo.current) inputArchivo.current.value = ''
-    if (r.ok) { setTituloJugada(''); toast('Jugada compartida con tu coach') } else toast(r.error)
+    if (r === 'compartido') toast('Cuando lo hayas subido, pega aquí el enlace.')
+  }
+  const enviar = async () => {
+    const err = validarEnlaceJugada(enlaceJugada)
+    if (err) { toast(err); return }
+    setEnviando(true)
+    const r = await compartirJugada(coachJugada, tituloJugada.trim() || 'Jugada', enlaceJugada.trim())
+    setEnviando(false)
+    if (r.ok) { setTituloJugada(''); setEnlaceJugada(''); toast('Jugada compartida con tu coach') } else toast(r.error)
   }
   return (
     <>
@@ -88,11 +95,17 @@ export function MiCoach() {
           </Tarjeta>
         )}
         <Tarjeta titulo="Compartir una jugada" tour="mi-coach-jugada">
-          <p className="suave">Sube un vídeo corto (mp4, webm o mov, máx. {MAX_BYTES_JUGADA / 1048576} MB) de una jugada que hayas guardado. Solo lo verán tú y tu coach.</p>
+          <p className="suave">Sube el vídeo a YouTube (oculto), Google Drive o iCloud y pega aquí el enlace. Palazo no guarda tu vídeo.</p>
           {coaches.length > 1 && <label className="campo"><span>Para</span><select value={coachJugada} onChange={(ev) => setCoachElegido(ev.target.value)}>{coaches.map((c) => <option key={c} value={c}>{jug(c)?.nombre ?? c}</option>)}</select></label>}
-          <label className="campo"><span>Título</span><input value={tituloJugada} maxLength={80} placeholder="Ej.: Bandeja en la red" onChange={(ev) => setTituloJugada(ev.target.value)} /></label>
-          <input ref={inputArchivo} type="file" accept="video/mp4,video/webm,video/quicktime" aria-label="Elegir vídeo de la jugada" disabled={subiendo} onChange={(ev) => void subir(ev.target.files?.[0])} />
-          {subiendo && <small className="suave" role="status">Subiendo…</small>}
+          <label className="campo"><span>Enlace del vídeo</span><input type="url" inputMode="url" autoComplete="off" value={enlaceJugada} maxLength={MAX_ENLACE_JUGADA} placeholder="https://" onChange={(ev) => setEnlaceJugada(ev.target.value)} /></label>
+          <label className="campo"><span>Título o nota (opcional)</span><input value={tituloJugada} maxLength={80} placeholder="Ej.: Bandeja en la red" onChange={(ev) => setTituloJugada(ev.target.value)} /></label>
+          <button className="btn" disabled={enviando || !enlaceJugada.trim()} onClick={() => void enviar()}>Compartir con mi coach</button>
+          {puedeCompartirArchivo && (
+            <>
+              <small className="suave">¿Tienes la jugada guardada en tu móvil? Elígela y súbela a la app que prefieras; luego pega el enlace.</small>
+              <input ref={inputArchivo} type="file" accept="video/*" aria-label="Elegir una jugada guardada para subirla a otra app" onChange={(ev) => void compartirArchivo(ev.target.files?.[0])} />
+            </>
+          )}
           {jugadas.map((j) => <JugadaCoach key={j.id} jugada={j} puedeBorrar />)}
         </Tarjeta>
       </div>

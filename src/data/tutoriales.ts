@@ -166,7 +166,8 @@ const lista: PasoTutorial[] = [
   { id: 'coach.alumnos', ruta: '/coach', objetivo: sel('coach-alumnos'), opcional: true, icono: 'lista', titulo: 'Tus alumnos', texto: 'Nivel, fiabilidad, partidos del último mes, evolución, última clase y asistencia de cada alumno. Toca uno para ver su ficha, notas y ejercicios.', requiere: (c) => c.coach },
   { id: 'coach.grupos', ruta: '/coach', objetivo: sel('coach-tab-grupos'), opcional: true, icono: 'chat', titulo: 'Grupos de clase', texto: 'Crea grupos como «Iniciación martes 19:00»: tienen chat, avisos con notificación y puedes crear un americano, torneo o liga con sus miembros.', requiere: (c) => c.coach },
   { id: 'coach.agenda', ruta: '/coach', objetivo: sel('coach-tab-agenda'), opcional: true, icono: 'reloj', titulo: 'Agenda de clases', texto: 'Crea clases individuales o de grupo, repítelas cada semana, cancela con aviso y pasa lista. Tus alumnos responden «Voy» o «No voy».', requiere: (c) => c.coach },
-  { id: 'coach.mi-coach', ruta: '/mi-coach', objetivo: sel('mi-coach'), opcional: true, icono: 'perfil', titulo: 'Mi coach', texto: 'Si eres alumno: tus próximas clases con «Voy / No voy», ejercicios para marcar como hechos, notas de tu coach y las jugadas que compartes con él.', requiere: (c) => c.coach },
+  { id: 'coach.mi-coach', ruta: '/mi-coach', objetivo: sel('mi-coach'), opcional: true, icono: 'perfil', titulo: 'Mi coach', texto: 'Si eres alumno: tus próximas clases con «Voy / No voy», ejercicios para marcar como hechos, notas de tu coach y las jugadas que compartes con él (por enlace).', requiere: (c) => c.coach },
+  { id: 'coach.jugada-enlace', ruta: '/mi-coach', objetivo: sel('mi-coach-jugada'), opcional: true, icono: 'compartir', titulo: 'Jugadas por enlace', texto: 'Sube tu vídeo a YouTube (oculto), Google Drive o iCloud y pega aquí el enlace; Palazo no guarda tu vídeo. Tu coach lo abre con «Abrir vídeo» y lo comenta.', requiere: (c) => c.coach },
   { id: 'coach.planes', ruta: '/planes', objetivo: sel('planes-coach'), icono: 'estrella', titulo: 'Plan Coach', texto: 'Coach cuesta 9,99 €/mes o 99 €/año (ahorras 20,88 €) y se prueba 14 días gratis, una vez por usuario. Si un club con plan te añade, lo tienes incluido.', requiere: (c) => c.coach },
   { id: 'coach.club', ruta: '/clubes', posicion: 'centro', icono: 'pin', titulo: 'Coaches del club', texto: 'En la página de un club ves sus coaches. Si gestionas el club, puedes añadir coaches y tendrán el plan Coach incluido mientras el club tenga plan.', requiere: (c) => c.coach },
 
@@ -220,7 +221,7 @@ export const GUIAS: Tutorial[] = [
   guia('guia-amigos', 'Amigos, mensajes y peñas', 'Añade amigos, escribe mensajes y crea tu peña.', ['amigos.qr', 'amigos.tabs', 'amigos.mensajes', 'amigos.invitar', 'penas.crear', 'penas.codigo'], (c) => c.social),
   guia('guia-retos', 'Retos y logros', 'Reta a tus amigos y colecciona medallas.', ['retos.retar', 'retos.lista', 'retos.flujo', 'logros.rejilla', 'logros.filtros'], (c) => c.social),
   guia('guia-clubes', 'Clubes', 'Catálogo con mapa, favoritos y cómo proponer el tuyo.', ['clubes.buscar', 'clubes.filtros', 'clubes.vista', 'clubes.seguir', 'clubes.proponer', 'clubes.perfil', 'planes.club-estado', 'patro.club'], (c) => c.clubes),
-  guia('guia-coach', 'Coach', 'Ficha de coach, alumnos, grupos, agenda y plan Coach; y la vista de alumno.', ['coach.activar', 'coach.invitar', 'coach.alumnos', 'coach.grupos', 'coach.agenda', 'coach.mi-coach', 'coach.planes'], (c) => c.coach),
+  guia('guia-coach', 'Coach', 'Ficha de coach, alumnos, grupos, agenda y plan Coach; y la vista de alumno.', ['coach.activar', 'coach.invitar', 'coach.alumnos', 'coach.grupos', 'coach.agenda', 'coach.mi-coach', 'coach.jugada-enlace', 'coach.planes'], (c) => c.coach),
   guia('guia-cuenta', 'Tu cuenta', 'Correo, contraseña, cambio de correo y dispositivos.', ['cuenta.privacidad', 'cuenta.correo', 'planes.tu-plan', 'cuenta.seguridad', 'cuenta.dispositivos']),
   guia('guia-planes', 'Planes Gratis y Pro', 'Qué incluye cada plan, las pruebas gratis (7 días Pro, 14 días club) y los límites.', ['planes.cabecera', 'planes.perfil', 'planes.tarjetas', 'planes.periodo', 'planes.club-pro', 'planes.prueba-club', 'planes.tabla', 'planes.tu-plan']),
   guia('guia-chat', 'Chat del partido', 'Habla con los jugadores de tu partido o torneo.', ['chat.abiertos', 'chat.rapidas', 'chat.contador', 'perfil.avisos']),
@@ -230,6 +231,7 @@ export const GUIAS: Tutorial[] = [
 
 /** Tutoriales de novedades, de la más nueva a la más antigua. */
 export const VERSIONES: Tutorial[] = [
+  version('0.26.0', 'Jugadas por enlace', 'Comparte una jugada con tu coach pegando el enlace de tu vídeo.', ['coach.jugada-enlace'], (c) => c.coach),
   version('0.24.0', 'Coach', 'Ficha de coach, alumnos, grupos, clases y plan Coach con 14 días gratis.', ['coach.activar', 'coach.plan', 'coach.invitar', 'coach.alumnos', 'coach.grupos', 'coach.agenda', 'coach.mi-coach', 'coach.planes', 'coach.club'], (c) => c.coach),
   version('0.23.0', 'Prueba gratis para clubes', 'Prueba Club o Club Pro 14 días gratis con tu club, y mira su plan.', ['planes.prueba-club', 'planes.club-estado', 'planes.tu-plan'], (c) => c.clubes),
   version('0.22.0', 'Tu plan, con fechas', 'Ves desde cuándo y hasta cuándo tienes tu plan.', ['planes.tu-plan']),

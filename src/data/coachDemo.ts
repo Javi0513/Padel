@@ -69,7 +69,7 @@ export function sembrarCoachDemo(d: DatosCoach, yo = 'me', ahora = Date.now()) {
     { id: 'nota-demo-ext-3', coach: c, alumno: yo, tipo: 'nota', visibilidad: 'privada', texto: 'Pierde confianza en los puntos largos: trabajar respiración.', creado: hace(3, ahora) },
   )
   d.jugadas.push({
-    id: 'jug-demo-ext-1', alumno: yo, coach: c, titulo: 'Remate a la bajada', ruta: `${yo}/${c}/jug-demo-ext-1.mp4`, tamano: 1800000, creado: hace(4, ahora),
+    id: 'jug-demo-ext-1', alumno: yo, coach: c, titulo: 'Remate a la bajada', enlace: 'https://youtu.be/ejemplo12345', ruta: null, tamano: null, creado: hace(4, ahora),
     comentarios: [
       { id: 'com-demo-ext-1', autor: c, texto: 'Buen golpe, pero abres tarde el brazo. Prepara antes de que baje la bola.', segundo: 6, creado: hace(3, ahora) },
       { id: 'com-demo-ext-2', autor: c, texto: 'Al final recuperas bien la posición.', segundo: 12, creado: hace(3, ahora) },
@@ -138,8 +138,8 @@ export function sembrarEjemploCoach(d: DatosCoach, yo: string, ahora = Date.now(
   )
   d.jugadas = d.jugadas.filter((j) => j.coach !== yo)
   d.jugadas.push(
-    { id: 'jug-ej-1', alumno: 'p2', coach: yo, titulo: 'Bandeja de revés', ruta: `p2/${yo}/jug-ej-1.mp4`, tamano: 2100000, creado: hace(1, ahora), comentarios: [] },
-    { id: 'jug-ej-2', alumno: 'p5', coach: yo, titulo: 'Salida de pared', ruta: `p5/${yo}/jug-ej-2.mp4`, tamano: 1700000, creado: hace(3, ahora),
+    { id: 'jug-ej-1', alumno: 'p2', coach: yo, titulo: 'Bandeja de revés', enlace: 'https://drive.google.com/file/d/ejemplo-p2/view', ruta: null, tamano: null, creado: hace(1, ahora), comentarios: [] },
+    { id: 'jug-ej-2', alumno: 'p5', coach: yo, titulo: 'Salida de pared', enlace: 'https://www.icloud.com/iclouddrive/ejemplo-p5', ruta: null, tamano: null, creado: hace(3, ahora),
       comentarios: [{ id: 'com-ej-1', autor: yo, texto: 'Buena lectura de la pared. Da un paso más atrás antes de golpear.', segundo: 5, creado: hace(2, ahora) }] },
   )
 }

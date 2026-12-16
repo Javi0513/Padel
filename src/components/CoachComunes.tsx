@@ -14,7 +14,7 @@ import { useStore } from '../data/store'
 import { useUbicacion, useYo } from '../hooks'
 import {
   DURACIONES_CLASE, FORMATO_COMPETICION_GRUPO, MAX_SEMANAS, NOMBRE_COMPETICION_GRUPO, PERFIL_VACIO, asistente, claseCompleta, leerSegundo, plazasOcupadas, puedeConfirmar, puedePasarLista,
-  textoSegundo, validarClase, validarPerfilCoach, type ClaseCoach, type DatosPerfilCoach, type GrupoClase, type JugadaCompartida, type TipoCompeticionGrupo,
+  miniaturaYoutube, nombreSitioVideo, textoSegundo, validarClase, validarPerfilCoach, type ClaseCoach, type DatosPerfilCoach, type GrupoClase, type JugadaCompartida, type TipoCompeticionGrupo,
 } from '../lib/coach'
 import { configSocialPorDefecto } from '../lib/formatosSociales'
 import { aInputFecha, desdeInputs, fechaCorta, hora, nombreAbreviado } from '../lib/formato'
@@ -299,17 +299,19 @@ export function HojaCompeticionGrupo({ grupo, onCerrar }: { grupo: GrupoClase; o
   )
 }
 
-/** Vídeo compartido y sus comentarios (alumno y coach). */
+/** Jugada compartida por enlace (tarjeta con «Abrir vídeo») y sus comentarios (alumno y coach). Las antiguas con archivo siguen con su vídeo. */
 export function JugadaCoach({ jugada, puedeBorrar }: { jugada: JugadaCompartida; puedeBorrar: boolean }) {
   const toast = useToast()
   const jug = useJugadores()
   const yo = useYo()
   const [url, setUrl] = useState<string | null>(null)
   const [cargado, setCargado] = useState(false)
+  const [sinMiniatura, setSinMiniatura] = useState(false)
+  const miniatura = jugada.enlace ? miniaturaYoutube(jugada.enlace) : null
   const [texto, setTexto] = useState('')
   const [seg, setSeg] = useState('')
   const [ocupado, setOcupado] = useState(false)
-  useEffect(() => { let vivo = true; void urlJugada(jugada).then((u) => { if (vivo) { setUrl(u); setCargado(true) } }); return () => { vivo = false } }, [jugada])
+  useEffect(() => { if (jugada.enlace) return; let vivo = true; void urlJugada(jugada).then((u) => { if (vivo) { setUrl(u); setCargado(true) } }); return () => { vivo = false } }, [jugada])
   const enviar = async () => {
     if (!texto.trim()) return
     const s = leerSegundo(seg)
@@ -322,8 +324,17 @@ export function JugadaCoach({ jugada, puedeBorrar }: { jugada: JugadaCompartida;
   return (
     <div className="coach-jugada" data-jugada={jugada.id}>
       <div className="fila-sep"><strong>{jugada.titulo}</strong>{puedeBorrar && <button className="btn peq sec" onClick={() => void borrarJugada(jugada).then((r) => { if (!r.ok) toast(r.error) })}>Quitar</button>}</div>
-      <small className="suave">{fechaCorta(jugada.creado)} · {(jugada.tamano / 1048576).toFixed(1).replace('.', ',')} MB</small>
-      {url ? <video src={url} controls playsInline preload="metadata" className="coach-video" aria-label={jugada.titulo} /> : <p className="suave">{cargado ? 'El vídeo no está disponible en este dispositivo.' : 'Cargando el vídeo…'}</p>}
+      <small className="suave">{fechaCorta(jugada.creado)}{jugada.enlace && ` · ${nombreSitioVideo(jugada.enlace)}`}</small>
+      {jugada.enlace ? (
+        <div className="coach-enlace">
+          {miniatura && !sinMiniatura && (
+            <a href={jugada.enlace} target="_blank" rel="noopener noreferrer" aria-label={`Abrir vídeo: ${jugada.titulo}`} tabIndex={-1}>
+              <img className="coach-miniatura" src={miniatura} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setSinMiniatura(true)} />
+            </a>
+          )}
+          <a className="btn peq" href={jugada.enlace} target="_blank" rel="noopener noreferrer">Abrir vídeo</a>
+        </div>
+      ) : url ? <video src={url} controls playsInline preload="metadata" className="coach-video" aria-label={jugada.titulo} /> : <p className="suave">{cargado ? 'El vídeo no está disponible en este dispositivo.' : 'Cargando el vídeo…'}</p>}
       {jugada.comentarios.length > 0 && (
         <ul className="coach-comentarios">
           {jugada.comentarios.map((c) => (
