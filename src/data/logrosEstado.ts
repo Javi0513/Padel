@@ -15,7 +15,7 @@ import {
 import { useSocial } from './socialEstado'
 import { getClubes, useClubes } from './clubes'
 import { useStore } from './store'
-import { clave } from '../lib/entorno'
+import { clave, DEMO_PUBLICA } from '../lib/entorno'
 
 /* ------------------------------ Datos ------------------------------ */
 
@@ -63,7 +63,7 @@ const suscribir = (o: () => void) => { oyentes.add(o); return () => { oyentes.de
 const instantanea = () => version
 
 /** En la demo, el primer reto ganado se deja sin ver para que se pueda probar la celebración. */
-const SIN_VER_EN_DEMO = [claveLogro('retos_ganados', 'bronce')]
+const SIN_VER_EN_DEMO = DEMO_PUBLICA ? [] : [claveLogro('retos_ganados', 'bronce')] // en la demo pública la primera impresión es limpia: nada se celebra al abrir
 
 /** Hace la primera foto de lo conseguido: no se celebra lo que ya se tenía antes de estrenar los logros. */
 function baseline(yo: string, claves: string[]) {

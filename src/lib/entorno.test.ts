@@ -90,3 +90,46 @@ describe('app real', () => {
     expect(nov.esUsuarioAntiguo(['padel-v1'])).toBe(true)
   })
 })
+
+/** Claves de localStorage/sessionStorage de la app real tal y como estaban en v0.24.0 (sin `clave()`): no deben cambiar nunca sin migración. */
+const CLAVES_REALES_V0_24_0 = [
+  'padel-auth-v1', 'padel-outbox-v1', 'padel-remoto-v1', 'padel-v1',
+  'palazo-avisos-demo', 'palazo-avisos-invitacion-', 'palazo-chat-demo-v1', 'palazo-chat-ok', 'palazo-clubes-demo-v1', 'palazo-clubes-ok',
+  'palazo-coach-demo-v1', 'palazo-coach-ok', 'palazo-dispositivo-v1', 'palazo-dispositivos-demo-v1', 'palazo-jugadas-v1', 'palazo-logros-v1',
+  'palazo-partido-', 'palazo-patro-directo-v1', 'palazo-plan-v1', 'palazo-programados-v1', 'palazo-push-no-disponible', 'palazo-push-vapid',
+  'palazo-retos-ok', 'palazo-social-demo-v2', 'palazo-social-ok',
+  'palazo.inicio.animacion', 'palazo.inicio.sonido', 'palazo.inicio.visto', 'palazo.novedades.mostrar',
+  'palazo.tutorial.arranque', 'palazo.tutorial.v1.', 'palazo.version.vista',
+].sort()
+
+describe('compatibilidad de la app real (sin migración)', () => {
+  it('las claves pasadas por clave() en el código son exactamente las de v0.24.0', () => {
+    const encontradas = new Set<string>()
+    const recorrer = (d: string) => {
+      for (const f of readdirSync(d)) {
+        const p = join(d, f)
+        if (statSync(p).isDirectory()) { recorrer(p); continue }
+        if (!/\.tsx?$/.test(f) || /\.test\.ts$/.test(f) || f === 'entorno.ts') continue
+        const src = readFileSync(p, 'utf8')
+        for (const m of src.matchAll(/\b(?:clave|claveAlmacen)\(\s*(?:modoRemoto \? '([^']+)' : '([^']+)'|[`']([^`'$]+)\$?\{?[^`']*[`'])\s*\)/g)) {
+          for (const k of [m[1], m[2], m[3]]) if (k) encontradas.add(k)
+        }
+      }
+    }
+    recorrer('src')
+    expect([...encontradas].sort()).toEqual(CLAVES_REALES_V0_24_0)
+  })
+
+  it('en la app real clave() devuelve la misma clave y en tiempo de ejecución no hay prefijo', async () => {
+    vi.resetModules()
+    const e = await import('./entorno')
+    expect(e.DEMO_PUBLICA).toBe(false)
+    for (const k of CLAVES_REALES_V0_24_0) expect(e.clave(k)).toBe(k)
+    const t = await import('./tutorial')
+    expect(t.CLAVE_PROGRESO).toBe('palazo.tutorial.v1.')
+    const s = await import('../data/store')
+    expect(s.STORAGE_KEY).toBe('padel-v1')
+    expect((await import('../data/authStore')).AUTH_KEY).toBe('padel-auth-v1')
+    expect((await import('../data/sync')).OUTBOX_KEY).toBe('padel-outbox-v1')
+  })
+})
