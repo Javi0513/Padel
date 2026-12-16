@@ -1,0 +1,198 @@
+{
+ "bpm": 128,
+ "beats": 84,
+ "fps": 30,
+ "nota": "Guion del reel tutorial del modo Coach. Mismo formato que reel_guion.json: cada plano empieza en un golpe del beat; fuente = escena grabada (lib/reel_coach_escenas.mjs); desde = segundo de la escena; los toques salen del info.json de la escena.",
+ "drop_beat": 13,
+ "riser_final": [
+  69,
+  73
+ ],
+ "cta_beat": 78,
+ "crash_extra": [],
+ "shots": [
+  {
+   "beat": 0,
+   "len": 5,
+   "tipo": "escena",
+   "fuente": "perfil",
+   "desde": 0.0,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "giro": -2.3,
+   "foco": [
+    195,
+    250
+   ],
+   "texto": "¿Entrenas pádel?<br>Lleva a tus <b>alumnos</b><br>desde el móvil 🎾",
+   "grande": true
+  },
+  {
+   "beat": 5,
+   "len": 7,
+   "tipo": "escena",
+   "fuente": "perfil",
+   "desde": 2.6,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "giro": 2.3,
+   "foco": [
+    195,
+    330
+   ],
+   "texto": "<b>Perfil → Coach</b><br>y activa tu ficha"
+  },
+  {
+   "beat": 12,
+   "len": 7,
+   "tipo": "escena",
+   "fuente": "prueba",
+   "desde": 0.6,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "giro": -2.3,
+   "foco": [
+    195,
+    300
+   ],
+   "texto": "Prueba <b>14 días</b><br>gratis, sin tarjeta"
+  },
+  {
+   "beat": 19,
+   "len": 5,
+   "tipo": "escena",
+   "fuente": "invitar",
+   "desde": 0.4,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "giro": 2.3,
+   "foco": [
+    195,
+    330
+   ],
+   "texto": "Invita con<br><b>código</b> o enlace"
+  },
+  {
+   "beat": 24,
+   "len": 5,
+   "tipo": "escena",
+   "fuente": "une",
+   "desde": 0.3,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "giro": -2.3,
+   "foco": [
+    195,
+    300
+   ],
+   "texto": "El alumno <b>se une</b><br>y tú lo aceptas ✅"
+  },
+  {
+   "beat": 29,
+   "len": 12,
+   "tipo": "escena",
+   "fuente": "grupo",
+   "desde": 0.7,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "giro": 2.3,
+   "foco": [
+    195,
+    300
+   ],
+   "texto": "Crea un <b>grupo</b><br>y añade alumnos"
+  },
+  {
+   "beat": 41,
+   "len": 8,
+   "tipo": "escena",
+   "fuente": "grupo",
+   "desde": 7.0,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "giro": -2.3,
+   "foco": [
+    195,
+    420
+   ],
+   "texto": "Programa una<br><b>clase</b> semanal 📅"
+  },
+  {
+   "beat": 49,
+   "len": 9,
+   "tipo": "escena",
+   "fuente": "lista",
+   "desde": 0.7,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "giro": 2.3,
+   "foco": [
+    195,
+    420
+   ],
+   "texto": "Pasa <b>lista</b><br>en un toque"
+  },
+  {
+   "beat": 58,
+   "len": 7,
+   "tipo": "escena",
+   "fuente": "alumno",
+   "desde": 0.8,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "giro": -2.3,
+   "foco": [
+    195,
+    300
+   ],
+   "texto": "<b>Notas</b> para cada<br>alumno ✍️"
+  },
+  {
+   "beat": 65,
+   "len": 8,
+   "tipo": "escena",
+   "fuente": "alumno",
+   "desde": 5.0,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "giro": 2.3,
+   "foco": [
+    195,
+    300
+   ],
+   "texto": "Asigna <b>ejercicios</b><br>y sigue su progreso"
+  },
+  {
+   "beat": 73,
+   "len": 5,
+   "tipo": "cierre",
+   "fuente": "cierre-a"
+  },
+  {
+   "beat": 78,
+   "len": 6,
+   "tipo": "cierre",
+   "fuente": "cierre-b"
+  }
+ ]
+}
