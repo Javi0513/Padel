@@ -8,7 +8,7 @@ import { chromium, ARGS_NAVEGADOR, servirReal, entrarDemo, sinAvisos, REAL, SALT
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms))
 const VP = { width: 390, height: 844 }
 
-const INYECTADO = `(() => {
+export const INYECTADO = `(() => {
   if (window.__tap) return
   const st = document.createElement('style')
   st.textContent = '::-webkit-scrollbar{display:none}.toasts{display:none!important}.cabecera{background:var(--bg)!important}.pf-tap{position:fixed;z-index:99997;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.35);border:3px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.25);pointer-events:none;animation:pf-t .7s ease-out forwards}@keyframes pf-t{from{transform:scale(1.5);opacity:0}25%{transform:scale(1);opacity:1}to{transform:scale(.85);opacity:0}}'
@@ -16,7 +16,7 @@ const INYECTADO = `(() => {
   window.__tap = (x, y) => { const d = document.createElement('div'); d.className = 'pf-tap'; d.style.left = x + 'px'; d.style.top = y + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 800) }
 })()`
 
-class Grabador {
+export class Grabador {
   constructor(dir) { this.dir = dir; this.frames = []; this.n = 0 }
   // Chromium entrega el screencast a 1x; para tener 780x1688 se captura la superficie (Page.captureScreenshot) en bucle (~40 fps).
   async iniciar(page) {

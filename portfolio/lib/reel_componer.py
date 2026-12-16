@@ -79,7 +79,7 @@ class Reel:
             if s.get('texto'):
                 s['cap'] = Image.open(os.path.join(a.textos, 'cap%02d.png' % i)).convert('RGBA')
             self.shots.append(s)
-        self.cierres = {n: Image.open(os.path.join(a.textos, n + '.png')).convert('RGBA') for n in ('cierre-a', 'cierre-b')}
+        self.cierres = {s['fuente']: Image.open(os.path.join(a.textos, s['fuente'] + '.png')).convert('RGBA') for s in self.shots if s['tipo'] == 'cierre'}
 
     # --- fotogramas de pantalla
     def pantalla(self, s, tau):
@@ -199,7 +199,7 @@ class Reel:
         global CY
         CY0 = CY; CY = 1200
         img = self.bg[0].convert('RGBA'); img.alpha_composite(self.movil(s, 1.0, 0.0)); CY = CY0
-        img.alpha_composite(Image.open(os.path.join(self.a.textos, 'portada.png')).convert('RGBA'))
+        if os.path.exists(os.path.join(self.a.textos, 'portada.png')): img.alpha_composite(Image.open(os.path.join(self.a.textos, 'portada.png')).convert('RGBA'))
         img.convert('RGB').save(salida, quality=93)
 
 

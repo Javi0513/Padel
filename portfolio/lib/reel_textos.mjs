@@ -6,9 +6,10 @@ import { lanzar } from './comun.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 
-export async function renderizarTextos(assets, brandDir, dirSalida) {
+// opc.guion: ruta de otro guion; opc.tarjetas(logo, javiai): tarjetas de cierre propias (por defecto, las del reel de presentación)
+export async function renderizarTextos(assets, brandDir, dirSalida, opc = {}) {
   mkdirSync(dirSalida, { recursive: true })
-  const guion = JSON.parse(readFileSync(join(AQUI, 'reel_guion.json'), 'utf8'))
+  const guion = JSON.parse(readFileSync(opc.guion ?? join(AQUI, 'reel_guion.json'), 'utf8'))
   const fuente = (re) => 'data:font/woff2;base64,' + readFileSync(join(assets, readdirSync(assets).find((f) => re.test(f)))).toString('base64')
   const barlow = fuente(/^barlow-condensed-latin-800-italic.*\.woff2$/), inter = fuente(/^inter-latin-700-normal.*\.woff2$/), inter4 = fuente(/^inter-latin-400-normal.*\.woff2$/)
   const logo = 'data:image/svg+xml;base64,' + readFileSync(join(AQUI, '..', 'logo', 'palazo-logo.svg')).toString('base64')
@@ -33,9 +34,12 @@ export async function renderizarTextos(assets, brandDir, dirSalida) {
   .firma{display:flex;align-items:center;gap:20px;font:700 46px InterB,sans-serif;color:#fff}.firma img{width:84px;height:84px;border-radius:50%}`
   const casos = []
   guion.shots.forEach((s, i) => { if (s.texto) casos.push({ nombre: `cap${String(i).padStart(2, '0')}`, html: `<div class="cap${s.grande ? ' g' : ''}" id="x">${s.texto.replace(/\n/g, '<br>')}</div>`, caja: '#x' }) })
-  casos.push({ nombre: 'cierre-a', caja: '#x', html: `<div class="carta" id="x"><img class="logo" src="${logo}"><div class="h" style="font-size:150px">Para todos</div><div class="h2"><b>Jugadores</b> y <b>clubes</b> 🎾</div><div class="sub">Se abre desde el navegador, sin instalar nada</div></div>`, pagina: true })
-  casos.push({ nombre: 'cierre-b', caja: '#x', html: `<div class="carta" id="x"><div class="h2">Pruébala <b>ya</b></div><div class="url">javi0513.github.io/Padel</div><div class="h2" style="font-size:104px">Guárdalo y <b>mándaselo</b> a tu compi o a tu club 💬</div><div class="firma"><img src="${javiai}">by JaviAI</div></div>`, pagina: true })
-  casos.push({ nombre: 'portada', caja: '#x', pagina: true, html: `<div class="carta" id="x" style="justify-content:flex-start;top:230px;height:300px"><div class="h2" style="font-size:92px;white-space:nowrap">Tu pádel en <b>directo</b><br>y con nivel <b>real</b></div></div>` })
+  if (opc.tarjetas) casos.push(...opc.tarjetas(logo, javiai))
+  else {
+    casos.push({ nombre: 'cierre-a', caja: '#x', html: `<div class="carta" id="x"><img class="logo" src="${logo}"><div class="h" style="font-size:150px">Para todos</div><div class="h2"><b>Jugadores</b> y <b>clubes</b> 🎾</div><div class="sub">Se abre desde el navegador, sin instalar nada</div></div>`, pagina: true })
+    casos.push({ nombre: 'cierre-b', caja: '#x', html: `<div class="carta" id="x"><div class="h2">Pruébala <b>ya</b></div><div class="url">javi0513.github.io/Padel</div><div class="h2" style="font-size:104px">Guárdalo y <b>mándaselo</b> a tu compi o a tu club 💬</div><div class="firma"><img src="${javiai}">by JaviAI</div></div>`, pagina: true })
+    casos.push({ nombre: 'portada', caja: '#x', pagina: true, html: `<div class="carta" id="x" style="justify-content:flex-start;top:230px;height:300px"><div class="h2" style="font-size:92px;white-space:nowrap">Tu pádel en <b>directo</b><br>y con nivel <b>real</b></div></div>` })
+  }
   const browser = await lanzar()
   const ctx = await browser.newContext({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 })
   const p = await ctx.newPage()
