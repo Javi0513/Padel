@@ -13,6 +13,15 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    version: '0.25.0',
+    fecha: '2026-12-16',
+    titulo: 'Demo sin registro',
+    puntos: [
+      'Ya puedes probar Palazo sin crear cuenta: «Ver la demo sin registrarme» en la pantalla de entrada abre una demo con datos de ejemplo.',
+      'En la demo no se guarda nada fuera de tu navegador y puedes reiniciarla cuando quieras desde Perfil; si te gusta, «Crear mi cuenta gratis» te lleva al registro.',
+    ],
+  },
+  {
     version: '0.24.0',
     fecha: '2026-12-15',
     titulo: 'Coach',

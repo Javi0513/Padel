@@ -7,6 +7,7 @@ import { Logo, Marca } from '../components/Marca'
 import { DEMO_EMAIL, DEMO_PASSWORD, entrar, recuperarPassword } from '../data/authStore'
 import { modoRemoto } from '../lib/supabase'
 import { validarEmail } from '../lib/auth'
+import { ENLACE_DEMO } from '../lib/entorno'
 
 export function Entrar() {
   const [email, setEmail] = useState('')
@@ -57,6 +58,7 @@ export function Entrar() {
         <small>¿Solo quieres probar? Entra con la cuenta demo</small>
         <button type="button" className="btn sec peq" onClick={() => { setEmail(DEMO_EMAIL); setPassword(DEMO_PASSWORD); setErrores({}); setErrorGeneral(null) }}>Rellenar cuenta demo</button>
       </div>}
+      <a className="btn sec block" href={ENLACE_DEMO}>Ver la demo sin registrarme</a>
       <p className="auth-pie">¿No tienes cuenta? <Link to="/registro">Crear cuenta</Link></p>
       <FirmaAutor />
     </div></AuthSplit>

@@ -38,6 +38,7 @@ import { InsigniaPro } from '../components/InsigniaPro'
 import { EstadisticasPro } from '../components/EstadisticasPro'
 import { Cuenta } from '../components/Cuenta'
 import { useEsAdmin } from '../data/admin'
+import { borrarDatosDemo, DEMO_PUBLICA } from '../lib/entorno'
 import { estadisticasGlobales } from '../lib/estadisticas'
 import { ciudadCercana } from '../lib/ciudadCercana'
 import { MUNICIPIOS } from '../data/municipios'
@@ -232,6 +233,16 @@ function MiPerfil() {
             </div>
           ) : <button className="btn peligro" onClick={() => setConfirmar(true)}>Borrar mi cuenta</button>}
         </Tarjeta>
+      ) : DEMO_PUBLICA ? (
+      <Tarjeta titulo="Reiniciar demo">
+        <small>Los datos de esta demo viven solo en este navegador y no se envían a ningún sitio. Reiniciar la borra y vuelve a empezar desde cero.</small>
+        {confirmar ? (
+          <div className="fila-botones">
+            <button className="btn peligro" onClick={() => { borrarDatosDemo(); window.location.reload() }}>Sí, reiniciar</button>
+            <button className="btn sec" onClick={() => setConfirmar(false)}>Cancelar</button>
+          </div>
+        ) : <button className="btn peligro" onClick={() => setConfirmar(true)}>Reiniciar demo</button>}
+      </Tarjeta>
       ) : (
       <Tarjeta titulo="Datos de prueba">
         <small>Todos los datos se guardan solo en este dispositivo (localStorage). Restablecer conserva tus cuentas.</small>

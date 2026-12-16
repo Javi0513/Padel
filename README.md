@@ -44,3 +44,10 @@ public/brand/   Isotipo, logo (SVG) e iconos PNG de la PWA
 - Streaming real con WebRTC o un servicio de vídeo para la retransmisión de partidos.
 - Notificaciones push (invitaciones, recordatorios de partido, resultados).
 - Chat entre jugadores y por partido.
+
+## Demo pública (sin registro)
+
+`npm run build:demo` compila la demo (`--mode demo-publica`, base `/Padel/demo/`, sin Supabase, sin service worker ni manifest)
+en `dist/demo`; el workflow la publica junto a la app real en gh-pages (https://javi0513.github.io/Padel/demo/).
+Comparte origen con la app real, así que todas las claves de almacenamiento pasan por `clave()` (`src/lib/entorno.ts`) y en la
+demo llevan el prefijo `palazo-demo.`. El SW de la app real excluye `/demo/` (no lo precachea ni responde a sus navegaciones).

@@ -1,6 +1,7 @@
 import { NOVEDADES, type Novedad } from '../data/novedades'
 import { esRutaSinSplash } from './inicio'
 import { arranqueDeNovedades, fusionarArranque, guardarArranque, leerArranque } from './tutorial'
+import { clave, DEMO_PUBLICA, esClaveDemo } from './entorno'
 
 /**
  * Lógica de la pantalla de novedades al actualizar. Lo que toca el navegador está aislado en
@@ -15,8 +16,8 @@ import { arranqueDeNovedades, fusionarArranque, guardarArranque, leerArranque } 
  * IMPORTANTE: esta lectura debe hacerse ANTES de que el store cree sus datos (ver novedadesArranque.ts).
  */
 
-export const CLAVE_VERSION_VISTA = 'palazo.version.vista'
-export const CLAVE_MOSTRAR_NOVEDADES = 'palazo.novedades.mostrar'
+export const CLAVE_VERSION_VISTA = clave('palazo.version.vista')
+export const CLAVE_MOSTRAR_NOVEDADES = clave('palazo.novedades.mostrar')
 export const VERSION_BASE_ANTIGUA = '0.9.1'
 export const MAX_VERSIONES = 3
 const PREFIJOS_APP = ['padel-', 'palazo-', 'palazo.', 'sb-']
@@ -66,7 +67,8 @@ export function esRutaSinNovedades(hash: string): boolean {
 
 /** ¿Hay datos previos de la app (usuario que ya la usaba antes de existir la clave de versión)? */
 export function esUsuarioAntiguo(claves: readonly string[]): boolean {
-  return claves.some((k) => k !== CLAVE_VERSION_VISTA && k !== CLAVE_MOSTRAR_NOVEDADES && PREFIJOS_APP.some((p) => k.startsWith(p)))
+  // Misma origen que la demo pública: cada entorno solo mira sus propias claves (las `palazo-demo.*` no son de la app real).
+  return claves.some((k) => esClaveDemo(k) === DEMO_PUBLICA && k !== CLAVE_VERSION_VISTA && k !== CLAVE_MOSTRAR_NOVEDADES && PREFIJOS_APP.some((p) => k.startsWith(p)))
 }
 
 export interface EntradaNovedades {

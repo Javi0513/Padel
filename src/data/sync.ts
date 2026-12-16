@@ -20,6 +20,7 @@ import {
 } from './remoto'
 import { estadoVacio, getState, setState } from './store'
 import type { Lado, Match, OpenMatch, Player, SetScore, Tournament } from './types'
+import { clave } from '../lib/entorno'
 
 export type Op =
   | { t: 'perfil'; id: string; parche: Record<string, unknown> }
@@ -46,7 +47,7 @@ export type Op =
 /** Operaciones tras las que el servidor encola avisos push: se avisa a la función `push` para enviarlos al instante. */
 const OPS_CON_AVISO = new Set<Op['t']>(['partido.registrar', 'partido.disputar', 'partido.confirmar', 'partido.corregir', 'abierto.apuntarse', 'abierto.salir', 'abierto.solicitar', 'abierto.resolver'])
 
-export const OUTBOX_KEY = 'padel-outbox-v1'
+export const OUTBOX_KEY = clave('padel-outbox-v1')
 const REINTENTO_MS = 15000
 
 let outbox: Op[] = cargarOutbox()

@@ -6,6 +6,7 @@ import { useSyncExternalStore } from 'react'
 import type { ConfigPartido } from '../lib/partidoProgramado'
 import { generarToken, hashToken } from '../lib/partidoProgramado'
 import { generarIdPartido } from '../lib/directoMensajes'
+import { clave } from '../lib/entorno'
 
 export interface Programado extends ConfigPartido {
   tokenA: string
@@ -22,7 +23,7 @@ export interface Programado extends ConfigPartido {
   final?: { sets: string; ganador: 'A' | 'B' | null }
 }
 
-export const CLAVE_PROGRAMADOS = 'palazo-programados-v1'
+export const CLAVE_PROGRAMADOS = clave('palazo-programados-v1')
 
 function cargar(): Programado[] {
   try {

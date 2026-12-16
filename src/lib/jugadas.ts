@@ -1,5 +1,6 @@
 /** Contador de jugadas de 15 s guardadas por partido (en este dispositivo; el límite del plan Gratis está en lib/planes.ts). */
-const CLAVE = 'palazo-jugadas-v1'
+import { clave } from './entorno'
+const CLAVE = clave('palazo-jugadas-v1')
 
 type Mapa = Record<string, number>
 const leer = (): Mapa => { try { const r = JSON.parse(localStorage.getItem(CLAVE) ?? '{}'); return r && typeof r === 'object' ? (r as Mapa) : {} } catch { return {} } }

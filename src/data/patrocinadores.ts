@@ -10,6 +10,7 @@ import {
   BUCKET_PATROCINADORES, blobADataUrl, idPatrocinador, normalizarPatrocinadores, redimensionarLogo, validarArchivoLogo, type Patrocinador,
 } from '../lib/patrocinadores'
 import { idActual } from './authStore'
+import { clave } from '../lib/entorno'
 
 export type ResLogo = { ok: true; valor: Patrocinador } | { ok: false; error: string }
 
@@ -48,7 +49,7 @@ export interface AjustesPatroDirecto {
 
 export const AJUSTES_PATRO_INICIALES: AjustesPatroDirecto = { mostrar: true, fuente: 'heredado', propios: [] }
 
-const CLAVE = 'palazo-patro-directo-v1'
+const CLAVE = clave('palazo-patro-directo-v1')
 let mapa: Record<string, AjustesPatroDirecto> = (() => {
   try { const r = JSON.parse(localStorage.getItem(CLAVE) ?? '{}'); return r && typeof r === 'object' ? (r as Record<string, AjustesPatroDirecto>) : {} } catch { return {} }
 })()

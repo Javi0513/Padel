@@ -1,14 +1,15 @@
 import { useSyncExternalStore } from 'react'
 import { supabase, modoRemoto } from '../lib/supabase'
 import { leerRegistro, nombreDispositivo, nuevoIdDispositivo, type Dispositivo, type EstadoRegistro } from '../lib/dispositivos'
+import { clave } from '../lib/entorno'
 
 /**
  * Dispositivos por cuenta (Gratis 2, Pro 5). Con servidor, `registrar_dispositivo` y `revocar_dispositivo` (0009_planes.sql)
  * deciden; sin servidor (demo) se simula con localStorage para poder enseñar la pantalla de límite sin bloquear nada.
  */
 
-const CLAVE_ID = 'palazo-dispositivo-v1'
-const CLAVE_DEMO = 'palazo-dispositivos-demo-v1'
+const CLAVE_ID = clave('palazo-dispositivo-v1')
+const CLAVE_DEMO = clave('palazo-dispositivos-demo-v1')
 
 export interface EstadoDispositivos {
   /** desconocido = aún sin comprobar o sin servidor con 0009: no se bloquea nunca */

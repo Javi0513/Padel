@@ -9,6 +9,7 @@ import {
 } from '../data/authStore'
 import { modoRemoto } from '../lib/supabase'
 import { validarCambioEmail, validarCambioPassword, validarCodigo } from '../lib/cuenta'
+import { DEMO_PUBLICA } from '../lib/entorno'
 
 type Hojas = null | 'password' | 'email'
 
@@ -29,7 +30,7 @@ export function Cuenta({ email, alta, creada }: { email: string; alta: string; c
     <Tarjeta titulo="Cuenta" tour="perfil-cuenta">
       <section className="cuenta-seccion" aria-label="Correo de tu cuenta" data-tour="perfil-correo">
         <h3>Correo de tu cuenta</h3>
-        <div className="fila-sep"><small>Te registraste con</small><strong>{email}</strong></div>
+        <div className="fila-sep"><small>Te registraste con</small><strong>{DEMO_PUBLICA ? 'cuenta de demostración' : email}</strong></div>
         {emailPendiente && (
           <div className="aviso" role="status">
             <strong>Pendiente de confirmar: {emailPendiente}</strong><br />
@@ -57,7 +58,7 @@ export function Cuenta({ email, alta, creada }: { email: string; alta: string; c
 
       <MisDispositivos embebido />
 
-      <button type="button" className="btn sec grande" onClick={() => { cerrarSesion() }}>Cerrar sesión</button>
+      {!DEMO_PUBLICA && <button type="button" className="btn sec grande" onClick={() => { cerrarSesion() }}>Cerrar sesión</button>}
 
       {hoja === 'password' && <HojaPassword onCerrar={() => setHoja(null)} onListo={() => { setHoja(null); setAviso('Contraseña actualizada.') }} />}
       {hoja === 'email' && <HojaEmail actual={email} onCerrar={() => setHoja(null)} />}

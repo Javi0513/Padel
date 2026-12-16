@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { HashRouter } from 'react-router-dom'
 import { App } from './App'
 import { AvisoVersion } from './components/AvisoVersion'
+import { FranjaDemo } from './components/FranjaDemo'
+import { DEMO_PUBLICA } from './lib/entorno'
 import { ToastProvider } from './components/Toast'
 import { iniciarSync } from './data/sync'
 import { iniciarNovedades } from './novedades'
@@ -27,8 +29,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <HashRouter>
       <ToastProvider>
+        {DEMO_PUBLICA && <FranjaDemo />}
         <App />
-        <AvisoVersion />
+        {!DEMO_PUBLICA && <AvisoVersion />}
       </ToastProvider>
     </HashRouter>
   </StrictMode>,
