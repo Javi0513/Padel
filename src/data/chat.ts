@@ -15,6 +15,7 @@ import { getSocial, suscribirSocial } from './socialEstado'
 import { getCoach, suscribirCoach } from './coach'
 import { sembrarChatCoachDemo } from './coachDemoChat'
 import { DEMO_ID } from './types'
+import { clave } from '../lib/entorno'
 
 export interface SalaEstado { mensajes: MensajeChat[]; cargada: boolean; error: boolean }
 export interface EstadoChat {
@@ -27,7 +28,7 @@ export interface EstadoChat {
 }
 
 const SALA_VACIA: SalaEstado = { mensajes: [], cargada: false, error: false }
-const CLAVE_OK = 'palazo-chat-ok'
+const CLAVE_OK = clave('palazo-chat-ok')
 const LIMITE_CARGA = 100
 
 let estado: EstadoChat = {
@@ -81,7 +82,7 @@ export function useSala(sala: Sala): SalaEstado {
 
 /* ---------- Demo (localStorage) ---------- */
 
-const CLAVE_DEMO = 'palazo-chat-demo-v1'
+const CLAVE_DEMO = clave('palazo-chat-demo-v1')
 interface DatosDemo { mensajes: Record<string, MensajeChat[]>; leido: Record<string, string>; respondido: Record<string, boolean>; social?: boolean; coach?: string[] }
 let demo: DatosDemo | null = null
 const FRASES_RESPUESTA = ['Genial, yo llevo bolas nuevas.', '¡Perfecto! Nos vemos allí.', 'Guay, ¿quedamos 10 min antes para calentar?']

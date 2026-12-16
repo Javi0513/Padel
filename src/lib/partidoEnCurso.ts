@@ -9,6 +9,7 @@ import { GOLPES } from './golpes'
 import {
   coherenteRed, validarMensaje, type DetalleRed, type EstadoDirecto,
 } from './directoMensajes'
+import { clave as claveAlmacen } from './entorno'
 
 export interface PartidoEstado {
   v: number
@@ -60,7 +61,7 @@ export function desdeEstadoDirecto(d: EstadoDirecto): PartidoEstado {
 
 /* ------------------------------ persistencia ------------------------------ */
 
-const clave = (id: string) => `palazo-partido-${id}`
+const clave = (id: string) => claveAlmacen(`palazo-partido-${id}`)
 const NOMBRES = ['a', 'b', 'c', 'd']
 
 export function cargarPartido(id: string): PartidoEstado {

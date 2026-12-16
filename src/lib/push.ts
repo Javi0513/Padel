@@ -4,6 +4,7 @@
  * Si el servidor aún no tiene la función `push` o las tablas de 0004, todo queda «no disponible» sin errores.
  */
 import { modoRemoto, supabase } from './supabase'
+import { clave } from './entorno'
 
 /* ---------- Lógica pura ---------- */
 
@@ -97,7 +98,7 @@ export const esIOSActual = () => esIOS(entornoActual())
 
 /* ---------- Modo demo (sin servidor): todo simulado en localStorage ---------- */
 
-const CLAVE_DEMO = 'palazo-avisos-demo'
+const CLAVE_DEMO = clave('palazo-avisos-demo')
 interface EstadoDemo { activo: boolean; prefs: PreferenciasAvisos }
 
 function leerDemo(): EstadoDemo {
@@ -121,8 +122,8 @@ async function notificacionDeEjemplo() {
 
 /* ---------- Servidor ---------- */
 
-const CLAVE_CACHE_VAPID = 'palazo-push-vapid'
-const CLAVE_NO_DISPONIBLE = 'palazo-push-no-disponible'
+const CLAVE_CACHE_VAPID = clave('palazo-push-vapid')
+const CLAVE_NO_DISPONIBLE = clave('palazo-push-no-disponible')
 const urlFuncion = () => urlFuncionPush(import.meta.env.VITE_SUPABASE_URL as string | undefined)
 
 /** Clave pública VAPID de la función `push` (se cachea). Devuelve null si la función aún no está desplegada. */

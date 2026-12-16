@@ -252,6 +252,7 @@ export const VERSIONES: Tutorial[] = [
  * versión con entrada en novedades.ts desde la 0.10.
  */
 export const SIN_TUTORIAL: Record<string, string> = {
+  '0.25.0': 'Solo añade el botón «Ver la demo sin registrarme» en las pantallas de acceso (no se pueden enseñar con la sesión iniciada) y publica la demo aparte; la app con sesión no cambia.',
   '0.18.1': 'Solo corrige el reparto del calendario cuando un jugador está en dos categorías; no añade pantallas ni funciones nuevas.',
   '0.13.1': 'Solo añade el ojo para ver la contraseña en las pantallas de acceso (entrar, registro, nueva contraseña), que no se pueden enseñar con la sesión iniciada.',
 }

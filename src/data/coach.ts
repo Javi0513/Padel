@@ -17,6 +17,7 @@ import { getClubes, type Res } from './clubes'
 import { mostrarLimite } from './limites'
 import { DEMO_ID } from './types'
 import { sembrarCoachDemo, sembrarEjemploCoach, type DatosCoach } from './coachDemo'
+import { clave } from '../lib/entorno'
 
 export type { Res }
 const bien = <T,>(valor: T): Res<T> => ({ ok: true, valor })
@@ -46,8 +47,8 @@ export interface EstadoCoach {
   vista: VistaCoach
 }
 
-const CLAVE_OK = 'palazo-coach-ok'
-const CLAVE_DEMO = 'palazo-coach-demo-v1'
+const CLAVE_OK = clave('palazo-coach-ok')
+const CLAVE_DEMO = clave('palazo-coach-demo-v1')
 
 const vacio = (): EstadoCoach => ({
   disponible: modoRemoto ? (() => { try { return localStorage.getItem(CLAVE_OK) === '1' ? true : null } catch { return null } })() : true,

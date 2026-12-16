@@ -1091,3 +1091,27 @@ body:has(.emision) .toasts { bottom: auto; top: calc(70px + env(safe-area-inset-
 .cuenta-seccion .fila-botones .btn { flex: 1 1 160px; min-height: 48px; }
 .aviso.ok { background: rgba(166, 248, 0, 0.08); color: var(--text); border-color: rgba(166, 248, 0, 0.35); }
 @media (prefers-color-scheme: light) { .aviso.ok { background: #EEF8D6; border-color: #A6CF4A; } }
+
+/* Demo pública: franja fija arriba. Se reserva su altura en el body y las cabeceras fijas bajan debajo. */
+:root { --franja-demo: 0px; }
+body.demo-publica { --franja-demo: calc(38px + env(safe-area-inset-top)); padding-top: var(--franja-demo); }
+body.demo-publica .cabecera { top: var(--franja-demo); }
+body.demo-publica .directo-layout > .video-caja { top: calc(76px + var(--franja-demo)); }
+.franja-demo {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 26; height: var(--franja-demo, 38px);
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  padding: env(safe-area-inset-top) 10px 0; background: #11140f; border-bottom: 1px solid var(--neon-glow, rgba(166, 248, 0, 0.35));
+  font-size: 12px; line-height: 1.2; color: var(--chrome-2, #B8BEC4);
+}
+.franja-demo-texto { min-width: 0; text-align: center; }
+.franja-demo-texto strong { color: var(--neon, #A6F800); text-transform: uppercase; letter-spacing: 0.04em; }
+.franja-demo .franja-demo-cta { flex: none; white-space: nowrap; font-size: 12px; line-height: 1.2; padding: 4px 10px; min-height: 0; height: auto; border-radius: 999px; }
+@media (max-width: 420px) { .franja-demo { font-size: 11px; gap: 6px; padding-inline: 8px; } .franja-demo .franja-demo-cta { padding: 4px 8px; font-size: 11px; } }
+body.demo-publica .app { min-height: calc(100dvh - var(--franja-demo)); }
+@media (min-width: 768px), (orientation: landscape) and (max-height: 500px) {
+  body.demo-publica .bottom-nav { top: var(--franja-demo); padding-top: 0; }
+  body.demo-publica .nav-marca { padding-top: 22px; }
+}
+@media (min-width: 900px) {
+  body.demo-publica .auth-aside, body.demo-publica .auth-split.bienv .auth-aside { top: var(--franja-demo); height: calc(100dvh - var(--franja-demo)); }
+}

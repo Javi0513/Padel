@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { AuthSplit } from '../components/AuthSplit'
 import { FirmaAutor } from '../components/FirmaAutor'
+import { ENLACE_DEMO } from '../lib/entorno'
 
 export function Bienvenida() {
   return (
@@ -12,6 +13,7 @@ export function Bienvenida() {
       <div className="auth-botones">
         <Link className="btn block grande" to="/registro">Crear cuenta</Link>
         <Link className="btn sec block grande" to="/entrar">Ya tengo cuenta</Link>
+        <a className="btn sec block grande" href={ENLACE_DEMO} data-tour="ver-demo">Ver la demo sin registrarme</a>
       </div>
       <FirmaAutor />
     </AuthSplit>

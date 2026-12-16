@@ -5,6 +5,7 @@
  * Todo lo que toca el navegador (`localStorage`, DOM) está aislado en las funciones marcadas como tal; el resto es puro.
  */
 import { compararVersiones, parseVersion, esRutaSinNovedades } from './novedades'
+import { clave } from './entorno'
 
 // ---------------------------------------------------------------------------------------------
 // Tipos
@@ -303,8 +304,8 @@ export function calcularPosicion(e: EntradaPosicion): Colocacion {
 // Persistencia (navegador)
 // ---------------------------------------------------------------------------------------------
 
-export const CLAVE_PROGRESO = 'palazo.tutorial.v1.'
-export const CLAVE_ARRANQUE = 'palazo.tutorial.arranque'
+export const CLAVE_PROGRESO = clave('palazo.tutorial.v1.')
+export const CLAVE_ARRANQUE = clave('palazo.tutorial.arranque')
 
 function ls(): Storage | undefined { try { return globalThis.localStorage } catch { return undefined } }
 

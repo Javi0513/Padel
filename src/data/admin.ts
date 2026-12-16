@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { cuentaActual, DEMO_EMAIL, useAuth } from './authStore'
 import { modoRemoto, supabase } from '../lib/supabase'
+import { DEMO_PUBLICA } from '../lib/entorno'
 import {
   clubesAdminDemo, coachesAdminDemo, conPlanClubDado, conPlanCoachDado, filtrarCoaches, sinPlanCoach, conPlanDado, filtrarClubes, filtrarUsuarios, resumenDe, semanasDe, sinPlan, sinPlanClub, usuariosDemo,
   type ClubAdmin, type CoachAdmin, type FiltroCoachAdmin, type FiltroAdmin, type FiltroClubAdmin, type ResumenAdmin, type SemanaAdmin, type UsuarioAdmin,
@@ -39,7 +40,7 @@ export function useEsAdmin(): boolean {
   const id = cuenta?.id ?? null
   const [v, setV] = useState<boolean>(() => (id ? cacheAdmin.get(id) ?? false : false))
   useEffect(() => {
-    if (!id || !cuenta) { setV(false); return }
+    if (!id || !cuenta || DEMO_PUBLICA) { setV(false); return } // la demo pública nunca muestra la administración
     if (!modoRemoto || !supabase) { setV(cuenta.email === DEMO_EMAIL); return }
     if (cacheAdmin.has(id)) { setV(cacheAdmin.get(id)!); return }
     let vivo = true

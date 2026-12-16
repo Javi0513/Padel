@@ -22,6 +22,7 @@ import { getState, setState } from './store'
 import { getSocial, ponerSocial, recordarDisponible, recordarRetosDisponible, socialVacio, type EstadoSocial } from './socialEstado'
 import { programarRefresco } from './sync'
 import { DEMO_ID, type Match, type OpenMatch } from './types'
+import { clave } from '../lib/entorno'
 
 export type Res<T = void> = { ok: true; valor: T } | { ok: false; error: string }
 export const ok = <T,>(valor: T): Res<T> => ({ ok: true, valor })
@@ -58,7 +59,7 @@ type DatosDemo = Pick<EstadoSocial, 'amigos' | 'recibidas' | 'enviadas' | 'bloqu
   /** Códigos de invitación creados: código -> id de peña */
   codigos: Record<string, string>
 }
-const CLAVE_DEMO = 'palazo-social-demo-v2'
+const CLAVE_DEMO = clave('palazo-social-demo-v2')
 export const DEMO_PENA_ID = 'pena-jueves'
 export const DEMO_CODIGO_PENA = 'GETAFE26'
 let demoTodos: Record<string, DatosDemo> | null = null

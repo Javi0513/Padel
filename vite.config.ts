@@ -17,7 +17,10 @@ function hashGit(): string {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  // Demo pública (/Padel/demo/): sin service worker ni manifest (ver README: no compite con la app real, mismo origen).
+  const demoPublica = mode === 'demo-publica'
+  return {
   base: './',
   define: { __APP_VERSION__: JSON.stringify(`${version} · ${hashGit()}`) },
   plugins: [
@@ -28,10 +31,14 @@ export default defineConfig({
         html.replaceAll('%APP_NAME%', APP_NAME).replaceAll('%APP_DESCRIPTION%', APP_DESCRIPTION),
     },
     VitePWA({
+      disable: demoPublica,
       registerType: 'prompt',
       includeAssets: ['brand/icon-180.png', 'brand/favicon.svg'],
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,svg,webp}'],
+        // La demo pública se publica en dist/demo/: ni se precachea ni este SW responde a sus navegaciones.
+        globIgnores: ['demo/**'],
+        navigateFallbackDenylist: [/\/demo\//],
         cleanupOutdatedCaches: true,
         // Avisos push: el manejo de 'push' y 'notificationclick' vive en public/sw-push.js
         importScripts: ['sw-push.js'],
@@ -39,7 +46,7 @@ export default defineConfig({
         navigateFallback: null,
         runtimeCaching: [
           {
-            urlPattern: ({ request }) => request.mode === 'navigate',
+            urlPattern: ({ request, url }) => request.mode === 'navigate' && !/\/demo(\/|$)/.test(url.pathname),
             handler: 'NetworkFirst',
             options: { cacheName: 'palazo-paginas', networkTimeoutSeconds: 3 },
           },
@@ -65,4 +72,5 @@ export default defineConfig({
     }),
   ],
   test: { include: ['src/**/*.test.ts'], alias: { 'npm:@supabase/supabase-js@2': '@supabase/supabase-js' } },
+  }
 })

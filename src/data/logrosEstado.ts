@@ -15,6 +15,7 @@ import {
 import { useSocial } from './socialEstado'
 import { getClubes, useClubes } from './clubes'
 import { useStore } from './store'
+import { clave } from '../lib/entorno'
 
 /* ------------------------------ Datos ------------------------------ */
 
@@ -36,7 +37,7 @@ export function useEstadoLogros(): EstadoLogro[] {
 
 /* ------------------------------ Lo ya visto y las fechas (localStorage) ------------------------------ */
 
-const CLAVE = 'palazo-logros-v1'
+const CLAVE = clave('palazo-logros-v1')
 interface Guardado { visto: string[]; fechas: Record<string, string> }
 type Todo = Record<string, Guardado>
 

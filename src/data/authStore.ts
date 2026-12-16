@@ -9,8 +9,9 @@ import { liberarEsteDispositivo, olvidarDispositivo } from './dispositivos'
 import { getState, setState } from './store'
 import type { Mano, Player, Posicion } from './types'
 import { DEMO_ID } from './types'
+import { clave, DEMO_PUBLICA } from '../lib/entorno'
 
-export const AUTH_KEY = 'padel-auth-v1'
+export const AUTH_KEY = clave('padel-auth-v1')
 export const DEMO_EMAIL = 'demo@palazo.app'
 export const DEMO_PASSWORD = 'Padel2026'
 
@@ -75,7 +76,9 @@ function guardar(s: AuthState) {
   }
 }
 
-let auth: AuthState = cargar()
+/** Demo pública: entra directamente como el usuario demo, sin pantalla de login. */
+const conSesionDemo = (a: AuthState): AuthState => (DEMO_PUBLICA ? { ...a, sesion: { cuentaId: authSeed().cuentas[0].id } } : a)
+let auth: AuthState = conSesionDemo(cargar())
 const listeners = new Set<() => void>()
 const getAuth = () => auth
 function setAuth(a: AuthState) {
@@ -278,6 +281,7 @@ export async function reenviarCambioEmail(nuevo: string): Promise<ResultadoCuent
 }
 
 export function cerrarSesion() {
+  if (DEMO_PUBLICA) return // la demo pública siempre está dentro
   if (modoRemoto) {
     marcarRemoto({ recuperando: false })
     // Primero se libera la plaza de este dispositivo (necesita la sesión) y después se cierra

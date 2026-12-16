@@ -8,13 +8,14 @@ import {
   LIMITES, SIN_PLAN, conPrueba, diasRestantes, esProAhora, planDe, puedeEmpezarPrueba, textoPlanActual,
   type IdPlan, type InfoPlan, type LimitesPlan,
 } from '../lib/planes'
+import { clave } from '../lib/entorno'
 
 /**
  * Plan del usuario actual. Con servidor viene del perfil (columnas de 0009_planes.sql, que el cliente no puede escribir);
  * sin servidor o sin la migración todos son Gratis y la demo guarda aquí (localStorage) la prueba y el «Pro simulado».
  */
 
-const CLAVE = 'palazo-plan-v1'
+const CLAVE = clave('palazo-plan-v1')
 
 interface Guardado { info: InfoPlan; avisoPago: boolean }
 type Mapa = Record<string, Guardado>

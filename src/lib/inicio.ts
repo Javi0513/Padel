@@ -2,10 +2,11 @@
  * Lógica de la animación de inicio (splash): cuándo se muestra y qué ajustes del usuario aplican.
  * Todo lo que toca el navegador está aislado en `decidirInicio` / `leerAjustes`; el resto es puro y testeable.
  */
+import { clave } from './entorno'
 
-export const CLAVE_ANIMACION = 'palazo.inicio.animacion'
-export const CLAVE_SONIDO = 'palazo.inicio.sonido'
-export const CLAVE_VISTO = 'palazo.inicio.visto'
+export const CLAVE_ANIMACION = clave('palazo.inicio.animacion')
+export const CLAVE_SONIDO = clave('palazo.inicio.sonido')
+export const CLAVE_VISTO = clave('palazo.inicio.visto')
 
 /** Rutas públicas de enlaces de directo: no se retrasa a familia ni al anotador. */
 export const RUTAS_SIN_SPLASH = ['#/directo/ver', '#/directo/equipo', '#/directo/anotar', '#/directo/resultado'] as const

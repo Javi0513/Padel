@@ -2,13 +2,14 @@
   "name": "palazo",
   "private": true,
   "license": "UNLICENSED",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "test": "vitest run",
+    "build:demo": "vite build --mode demo-publica --base /Padel/demo/ --outDir dist/demo --emptyOutDir",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

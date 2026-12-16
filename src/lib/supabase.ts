@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { DEMO_PUBLICA } from './entorno'
 
 export interface EntornoSupabase {
   VITE_SUPABASE_URL?: string
@@ -12,7 +13,8 @@ export function configSupabase(env: EntornoSupabase): { url: string; key: string
   return url && key ? { url, key } : null
 }
 
-const cfg = configSupabase(import.meta.env)
+// La demo pública no tiene servidor: aunque el entorno de compilación traiga variables, nunca se usan.
+const cfg = DEMO_PUBLICA ? null : configSupabase(import.meta.env)
 
 /** Cliente de Supabase, o null si la app se compiló sin variables (modo local con datos demo). */
 export const supabase: SupabaseClient | null = cfg

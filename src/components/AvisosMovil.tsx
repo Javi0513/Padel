@@ -12,6 +12,7 @@ import { porConfirmar } from '../lib/confirmacion'
 import {
   activarAvisos, cargarEstadoAvisos, desactivarAvisos, guardarPreferencias, type EstadoAvisos, type PreferenciasAvisos,
 } from '../lib/push'
+import { clave as claveAlmacen } from '../lib/entorno'
 
 function useAvisos() {
   const [estado, setEstado] = useState<EstadoAvisos>({ tipo: 'cargando' })
@@ -89,7 +90,7 @@ export function AvisosMovil() {
   return <Tarjeta titulo="Avisos en el móvil" className="avisos-movil" tour="perfil-avisos">{cuerpo}</Tarjeta>
 }
 
-const clave = (id: string) => `palazo-avisos-invitacion-${id}`
+const clave = (id: string) => claveAlmacen(`palazo-avisos-invitacion-${id}`)
 
 /** Tarjeta discreta de Inicio: invita a activar avisos cuando hay resultados por confirmar. Se puede cerrar. */
 export function InvitarAvisos() {

@@ -16,6 +16,7 @@ import type { OrigenPlan, PlanClub } from '../lib/planes'
 import { CLUBES_DEMO } from './clubesDemo'
 import { getState } from './store'
 import { DEMO_ID } from './types'
+import { clave } from '../lib/entorno'
 
 export type Res<T = void> = { ok: true; valor: T } | { ok: false; error: string }
 const bien = <T,>(valor: T): Res<T> => ({ ok: true, valor })
@@ -33,8 +34,8 @@ export interface EstadoClubes {
   pruebaClubUsada: boolean
 }
 
-const CLAVE_OK = 'palazo-clubes-ok'
-const CLAVE_DEMO = 'palazo-clubes-demo-v1'
+const CLAVE_OK = clave('palazo-clubes-ok')
+const CLAVE_DEMO = clave('palazo-clubes-demo-v1')
 
 const vacio = (): EstadoClubes => ({
   disponible: modoRemoto ? (() => { try { return localStorage.getItem(CLAVE_OK) === '1' ? true : null } catch { return null } })() : true,

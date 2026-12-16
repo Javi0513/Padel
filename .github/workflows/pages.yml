@@ -25,6 +25,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Compilar la demo pública (dist/demo, sin servidor)
+        run: npm run build:demo
       - name: Subir dist a la rama gh-pages
         run: |
           cd dist

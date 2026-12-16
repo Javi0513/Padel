@@ -8,6 +8,7 @@ import type { Conversacion } from '../lib/conversaciones'
 import type { InvitacionPena, Pena } from '../lib/penas'
 import { retosPendientesDeMi, type Reto } from '../lib/retos'
 import { modoRemoto } from '../lib/supabase'
+import { clave } from '../lib/entorno'
 
 export interface EstadoSocial {
   /** null = aún sin saber (con servidor). false = la migración 0006 no está aplicada: las secciones sociales se ocultan. */
@@ -30,8 +31,8 @@ export interface EstadoSocial {
   retosDisponible: boolean | null
 }
 
-const CLAVE_OK = 'palazo-social-ok'
-const CLAVE_RETOS_OK = 'palazo-retos-ok'
+const CLAVE_OK = clave('palazo-social-ok')
+const CLAVE_RETOS_OK = clave('palazo-retos-ok')
 
 export const socialVacio = (): EstadoSocial => ({
   disponible: modoRemoto ? (() => { try { return localStorage.getItem(CLAVE_OK) === '1' ? true : null } catch { return null } })() : true,

@@ -3,9 +3,10 @@ import { generarSeed } from './seed'
 import { migrarEstado } from './migracion'
 import { modoRemoto } from '../lib/supabase'
 import { VERSION_ESQUEMA, type AppState } from './types'
+import { clave } from '../lib/entorno'
 
 /** Con servidor se usa otra clave: así los datos demo de una versión local anterior no se mezclan. */
-export const STORAGE_KEY = modoRemoto ? 'padel-remoto-v1' : 'padel-v1'
+export const STORAGE_KEY = clave(modoRemoto ? 'padel-remoto-v1' : 'padel-v1')
 
 /** Estado sin datos (modo con servidor: nada de datos demo). */
 export const estadoVacio = (): AppState => ({
