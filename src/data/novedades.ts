@@ -13,6 +13,15 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    version: '0.28.0',
+    fecha: '2026-12-17',
+    titulo: 'Descargar mis datos',
+    puntos: [
+      'Nuevo botón «Descargar mis datos» en Perfil: te llevas un archivo con tu perfil, partidos, torneos, amigos, chats que has escrito, logros y más.',
+      'También puedes bajarte tus partidos en CSV para abrirlos en Excel. De los demás jugadores solo aparece su nombre.',
+    ],
+  },
+  {
     version: '0.27.0',
     fecha: '2026-12-17',
     titulo: 'Imprimir el torneo y garantía de torneo',

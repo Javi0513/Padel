@@ -188,6 +188,7 @@ const lista: PasoTutorial[] = [
   { id: 'imprimir.abrir', ruta: '/torneos', accion: abrirPrimerTorneo, posicion: 'centro', icono: 'torneos', titulo: 'Imprime tu torneo', texto: 'Abrimos un torneo para enseñarte el botón de imprimir: la hoja con el cuadro y los horarios que te sirve de plan B en papel.', opcional: true },
   { id: 'imprimir.boton', objetivo: sel('torneo-imprimir'), icono: 'lista', titulo: 'Imprimir cuadro y horarios', texto: 'Genera una hoja A4 con parejas, cuadro o grupos y el calendario por turno y pista, con casillas para anotar a mano los resultados. Imprímela la víspera.', opcional: true },
   { id: 'planes.garantia', ruta: '/planes', objetivo: sel('planes-garantia'), icono: 'estrella', titulo: 'Garantía de torneo', texto: 'Plan B en papel, contacto directo el día del torneo, sin permanencia y tu primer torneo dentro de la prueba gratuita. Toca para desplegarla.' },
+  { id: 'perfil.exportar', ruta: '/perfil', objetivo: sel('perfil-exportar'), icono: 'perfil', titulo: 'Descargar mis datos', texto: 'Pulsa el botón para bajarte un archivo con todo lo tuyo: perfil, partidos, torneos, chats que has escrito y más. También hay CSV de partidos.' },
   { id: 'perfil.quien', ruta: '/perfil', objetivo: sel('perfil-quien'), icono: 'perfil', titulo: 'Quién hay detrás', texto: 'Una página corta con quién hace Palazo, cómo trabaja, qué pasa con tus datos y la garantía de torneo.' },
   { id: 'planes.club-estado', ruta: '/clubes', posicion: 'centro', icono: 'estrella', titulo: 'El plan de tu club', texto: 'En la página de tu club ves su plan, desde cuándo y hasta cuándo, y los días que quedan. Con 3 días o menos te avisamos y aparece «Contratar»; también lo ves en Perfil → Cuenta.', requiere: (c) => c.clubes },
 
@@ -238,7 +239,7 @@ export const GUIAS: Tutorial[] = [
   guia('guia-retos', 'Retos y logros', 'Reta a tus amigos y colecciona medallas.', ['retos.retar', 'retos.lista', 'retos.flujo', 'logros.rejilla', 'logros.filtros'], (c) => c.social),
   guia('guia-clubes', 'Clubes', 'Catálogo con mapa, favoritos y cómo proponer el tuyo.', ['clubes.buscar', 'clubes.filtros', 'clubes.vista', 'clubes.seguir', 'clubes.proponer', 'clubes.perfil', 'planes.club-estado', 'patro.club'], (c) => c.clubes),
   guia('guia-coach', 'Coach', 'Ficha de coach, alumnos, grupos, agenda y plan Coach; y la vista de alumno.', ['coach.activar', 'coach.invitar', 'coach.alumnos', 'coach.grupos', 'coach.agenda', 'coach.mi-coach', 'coach.jugada-enlace', 'coach.planes'], (c) => c.coach),
-  guia('guia-cuenta', 'Tu cuenta', 'Correo, contraseña, cambio de correo y dispositivos.', ['cuenta.privacidad', 'cuenta.correo', 'planes.tu-plan', 'cuenta.seguridad', 'cuenta.dispositivos']),
+  guia('guia-cuenta', 'Tu cuenta', 'Correo, contraseña, cambio de correo, dispositivos y descarga de tus datos.', ['cuenta.privacidad', 'cuenta.correo', 'planes.tu-plan', 'cuenta.seguridad', 'cuenta.dispositivos', 'perfil.exportar']),
   guia('guia-planes', 'Planes Gratis y Pro', 'Qué incluye cada plan, las pruebas gratis (7 días Pro, 14 días club) y los límites.', ['planes.cabecera', 'planes.perfil', 'planes.tarjetas', 'planes.club-pro', 'planes.prueba-club', 'planes.garantia', 'planes.tabla', 'planes.tu-plan']),
   guia('guia-chat', 'Chat del partido', 'Habla con los jugadores de tu partido o torneo.', ['chat.abiertos', 'chat.rapidas', 'chat.contador', 'perfil.avisos']),
   guia('guia-avisos', 'Avisos en el móvil', 'Actívalos (también en iPhone) y elige cuáles recibir.', ['perfil.avisos', 'avisos.tipos', 'avisos.activar', 'avisos.iphone1', 'avisos.iphone2', 'avisos.iphone3', 'avisos.invitacion']),
@@ -247,6 +248,7 @@ export const GUIAS: Tutorial[] = [
 
 /** Tutoriales de novedades, de la más nueva a la más antigua. */
 export const VERSIONES: Tutorial[] = [
+  version('0.28.0', 'Descargar mis datos', 'Llévate una copia de tus datos desde Perfil.', ['perfil.exportar']),
   version('0.27.0', 'Imprimir el torneo y garantía', 'Imprime cuadro y horarios, y conoce la garantía de torneo y quién hay detrás.', ['imprimir.abrir', 'imprimir.boton', 'planes.garantia', 'perfil.quien']),
   version('0.26.0', 'Jugadas por enlace', 'Comparte una jugada con tu coach pegando el enlace de tu vídeo.', ['coach.jugada-enlace'], (c) => c.coach),
   version('0.24.0', 'Coach', 'Ficha de coach, alumnos, grupos, clases y plan Coach con 14 días gratis.', ['coach.activar', 'coach.plan', 'coach.invitar', 'coach.alumnos', 'coach.grupos', 'coach.agenda', 'coach.mi-coach', 'coach.planes', 'coach.club'], (c) => c.coach),

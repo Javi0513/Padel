@@ -32,7 +32,7 @@ export function QuienHayDetras() {
           <p>{modoRemoto
             ? 'Tu cuenta, tu perfil, tus partidos, inscripciones y torneos se guardan en Supabase, en servidores de la Unión Europea.'
             : 'En esta versión de prueba tus datos se guardan solo en este dispositivo y no se envían a ningún servidor.'} <Link to="/privacidad">Leer la privacidad</Link>.</p>
-          <p>Si algún día Palazo cierra, avisaré con al menos 30 días y podrás llevarte tus datos.</p>
+          <p>Si algún día Palazo cierra, avisaré con al menos 30 días y podrás llevarte tus datos. De hecho, ya puedes: <Link to="/perfil">Perfil → Descargar mis datos</Link>.</p>
         </section>
 
         <section className="tarjeta" data-tour="quien-garantia">
