@@ -128,6 +128,11 @@ function MiPerfil() {
         <Link className="btn sec peq" to="/guia">Abrir la guía de uso</Link>
       </Tarjeta>
 
+      <Tarjeta titulo="Quién hay detrás" tour="perfil-quien">
+        <small>Quién hace Palazo, cómo trabaja, qué pasa con tus datos y la garantía de torneo.</small>
+        <Link className="btn sec peq" to="/quien-hay-detras">Conocer a quién hay detrás</Link>
+      </Tarjeta>
+
       <Tarjeta titulo="Mis datos">
         <label className="campo"><span>Nombre</span><input value={yo.nombre} onChange={(e) => setNombre(e.target.value)} /></label>
         <label className="campo"><span>Ciudad</span><input list="municipios" value={yo.ciudad} onChange={(e) => actualizarPerfil({ ciudad: e.target.value })} /></label>
@@ -262,7 +267,7 @@ function MiPerfil() {
       <Tarjeta titulo="Acerca de Palazo">
         <FirmaAutor variante="completa" />
         <div className="fila-sep"><small>Versión</small><small>{__APP_VERSION__}</small></div>
-        <div className="fila-sep enlaces-legales"><Link to="/terminos">Términos de uso</Link><Link to="/privacidad">Privacidad</Link></div>
+        <div className="fila-sep enlaces-legales"><Link to="/terminos">Términos de uso</Link><Link to="/privacidad">Privacidad</Link><Link to="/quien-hay-detras">Quién hay detrás</Link></div>
       </Tarjeta>
     </>
   )

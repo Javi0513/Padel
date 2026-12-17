@@ -11,7 +11,7 @@ Genera `Dossier-Palazo.pdf`: documento comercial **corto y visual** (A4, 9 pági
 6. **Comunidad y coaches**: amigos con QR, peñas, chats, avisos, historias para Instagram y bloque «Para coaches» (NUEVO 0.24) con 2 capturas (panel de coach y «Mi coach»).
 7. **Todo lo que incluye**: lista compacta en 3 columnas con TODAS las funciones por apartado + «Tecnología y seguridad».
 8. **Por qué Palazo**: comparativa resumida (criterio prudente y nota orientativa), «Lo que solo reúne Palazo» y «Lo que viene».
-9. **Planes y precios**: Gratis, Pro (recomendado), Club y Club Pro, franja del plan Coach, comparación de precios y llamada a la acción con contacto.
+9. **Planes y precios**: Gratis, Pro (recomendado), Club y Club Pro, franja del plan Coach, banda de Coach con la «Garantía de torneo» (v0.27), comparación de precios y llamada a la acción con contacto.
 
 ## Archivos
 - `plantilla.html` + `estilos-corto.css`: el documento (una `<section class="pagina">` por página; iconos como `<symbol>` SVG al principio). Variables: `{{FECHA}}`, `{{MES}}`, `{{VERSION}}`; `{{CAB}}` y `{{PIE}}` insertan cabecera y pie con numeración.

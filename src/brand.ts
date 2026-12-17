@@ -10,6 +10,8 @@ export const AUTOR = 'JaviAI'
 export const TITULAR = 'Francisco Javier Casado García'
 export const CONTACTO = 'javiai322026@gmail.com'
 export const AUTOR_LOGO = 'brand/javiai-256.webp'
+/** Foto del autor (ruta dentro de `public/`, p. ej. 'brand/autor.webp'). `null` = no se muestra ninguna: hueco preparado para el futuro. */
+export const FOTO_AUTOR: string | null = null
 export const ANIO_COPYRIGHT = 2026
 export const FIRMA = 'by JaviAI'
 

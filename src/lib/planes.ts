@@ -5,6 +5,8 @@
  * Todo es lógica pura (sin React ni red) para poder probarla.
  */
 
+import { CONTACTO } from '../brand'
+
 export type IdPlan = 'gratis' | 'pro'
 export type OrigenPlan = 'prueba' | 'pago' | 'regalo'
 export type Periodo = 'mensual' | 'anual'
@@ -293,3 +295,22 @@ export const FILAS_COMPARATIVA_COACH: FilaComparativaCoach[] = [
 ]
 
 export const NOTA_COACH = `El plan Coach cuesta ${euros(PRECIOS.coachMes)}/mes o ${euros(PRECIOS.coachAnio)}/año (ahorras ${ahorroAnualEuros('coach')}). Pruébalo ${PRUEBA_COACH_DIAS} días gratis, una vez por usuario. Los coaches que da el gestor de un club con plan Club o Club Pro en vigor lo tienen incluido.`
+
+/* ---------- Garantía de torneo (texto único: pantalla de planes, «Quién hay detrás» y prueba de club) ---------- */
+
+export interface PuntoGarantia { destacado: string; texto: string }
+
+/** Sin ninguna compensación económica: son compromisos de servicio, no descuentos ni meses gratis. */
+export const GARANTIA_TORNEO: { titulo: string; puntos: PuntoGarantia[]; resumen: string } = {
+  titulo: 'Garantía de torneo',
+  resumen: 'Plan B en papel, contacto directo el día del torneo y sin permanencia.',
+  puntos: [
+    { destacado: 'Plan B en papel', texto: 'imprime el cuadro y los horarios desde la app la víspera. Si algo falla, el torneo sigue en papel y luego se pasan los resultados.' },
+    { destacado: 'Contacto directo el día del torneo', texto: 'avísame con 48 h y ese día me tienes por WhatsApp durante el horario del torneo.' },
+    { destacado: 'Sin permanencia', texto: 'si no te convence, lo dejas cuando quieras y no pagas el mes siguiente.' },
+    { destacado: 'Tu primer torneo, dentro de la prueba', texto: `hazlo en los ${PRUEBA_CLUB_DIAS} días gratis, antes de pagar nada.` },
+  ],
+}
+
+/** Aviso del torneo con 48 h: mismo canal de contacto que «Contratar» (correo de la app, sin números de teléfono). */
+export const ENLACE_AVISO_GARANTIA = `mailto:${CONTACTO}?subject=${encodeURIComponent('Garantía de torneo: aviso de mi torneo')}&body=${encodeURIComponent('Hola, quiero avisarte de mi torneo.\n\nNombre del torneo:\nClub:\nFecha y horario:\n')}`

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { modoRemoto } from '../lib/supabase'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { NombreClub } from '../components/NombreClub'
 import { Cabecera, Hoja, HojaConfirmar, Vacio } from '../components/Comunes'
 import { CuadroSimetrico } from '../components/CuadroSimetrico'
@@ -128,6 +128,7 @@ function TorneoVista({ id }: { id?: string }) {
     <>
       <Cabecera titulo={tFull.nombre} atras="/torneos" />
       <div className="pagina detalle">
+        <Link className="btn sec" to={`/torneos/${tFull.id}/imprimir`} data-tour="torneo-imprimir">Imprimir cuadro y horarios</Link>
         {tFull.creador === yo.id && <PatrocinadoresTorneo t={tFull} />}
         {multi && (
           <>

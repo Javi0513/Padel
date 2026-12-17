@@ -3,7 +3,7 @@ nombre: Palazo
 publicable: no
 cliente: no
 estado: en desarrollo
-actualizado: 2026-12-16
+actualizado: 2026-12-17
 ---
 ## Qué es
 Palazo es una app web de pádel (PWA) para encontrar partido, organizar torneos y emitir los partidos en directo desde el móvil.
@@ -34,10 +34,11 @@ Para jugadores de pádel, organizadores y familias. Hoy un partido o un american
 - **Coach** (v0.24.0): perfil de coach con página pública y enlace/QR; alumnos con nivel y evolución; grupos de clase con chat y avisos; agenda con clases recurrentes, «Voy/No voy» y pase de lista; notas, puntos a mejorar, ejercicios y comentarios a vídeos de jugadas; americano, torneo o liga con un grupo y vista «Mi coach» del alumno. Plan Coach 9,99 €/mes o 99 €/año con 14 días de prueba, Gratis hasta 5 alumnos, incluido para coaches de clubes con plan Club o Club Pro.
 - **Demo pública sin registro** (v0.25.0): «Ver la demo sin registrarme» en Bienvenida y Entrar abre una demo con datos de ejemplo en javi0513.github.io/Padel/demo/, con franja «Demo con datos de ejemplo · nada se guarda»; el almacenamiento está aislado en el navegador, se reinicia desde Perfil y «Crear mi cuenta gratis» lleva al registro.
 - **Jugadas por enlace** (v0.26.0): en Coach, el alumno comparte la jugada pegando un enlace a su propio vídeo (YouTube oculto, Google Drive, iCloud…); Palazo no guarda vídeos, solo el enlace y los comentarios del coach con el minuto.
+- **Imprimir el torneo, garantía y quién hay detrás** (v0.27.0): botón «Imprimir cuadro y horarios» en cada torneo, con una hoja A4 (cuadro, grupos o clasificación según el formato, varias categorías y calendario por turno y pista con casillas para anotar resultados a mano) como plan B en papel; «Garantía de torneo» en Planes (plan B en papel, contacto el día del torneo, sin permanencia, primer torneo dentro de la prueba; sin compensaciones económicas); y la página «Quién hay detrás de Palazo» (un desarrollador independiente, cómo trabaja y qué pasa con tus datos).
 - **Funciona en móvil, tableta y ordenador sin instalar nada**: se abre desde el navegador.
 
 ## Resultado o dato real
-27 versiones publicadas en una semana (0.1 a 0.26.0), 804 tests automáticos, 9 páginas de dossier de producto y servidor activo desde el 7 de diciembre de 2026 (cuentas reales y datos compartidos entre dispositivos). Usuarios reales: pendiente. Los datos de las capturas y vídeos son de una cuenta de demostración, no de jugadores reales.
+28 versiones publicadas en una semana (0.1 a 0.27.0), 811 tests automáticos, 9 páginas de dossier de producto y servidor activo desde el 7 de diciembre de 2026 (cuentas reales y datos compartidos entre dispositivos). Usuarios reales: pendiente. Los datos de las capturas y vídeos son de una cuenta de demostración, no de jugadores reales.
 
 ## Tecnologías
 React 19, TypeScript, Vite, PWA, WebRTC (PeerJS), MediaRecorder/canvas, Supabase (preparado), GitHub Pages/Actions, Vitest, Playwright.
@@ -89,4 +90,4 @@ React 19, TypeScript, Vite, PWA, WebRTC (PeerJS), MediaRecorder/canvas, Supabase
 - **Carrusel (4 láminas): "Encuentra partido, sube de nivel"**. Ángulo: portada, nivel Elo, torneos y llamada a probarla. Usa `carrusel-01` a `carrusel-04`.
 - **Reel corto: "Una app, cualquier pantalla"** (antes/después de PC: el mismo torneo en móvil, tableta y ordenador). Usa `app-movil-tableta-ordenador`.
 - **Post/story: "Pruébala sin registrarte"**. Ángulo: un enlace y ya estás dentro de una demo con datos de ejemplo, sin cuenta; nada se guarda fuera de tu navegador. Enlace: javi0513.github.io/Padel/demo/ (sin captura nueva; usa las de la app en demo).
-- **Post: "Construida con IA por JaviAI"**. Ángulo: proceso y cifras reales (27 versiones, 804 tests), honesto sobre que aún no hay usuarios.
+- **Post: "Construida con IA por JaviAI"**. Ángulo: proceso y cifras reales (28 versiones, 811 tests), honesto sobre que aún no hay usuarios.

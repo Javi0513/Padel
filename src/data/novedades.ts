@@ -13,6 +13,16 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    version: '0.27.0',
+    fecha: '2026-12-17',
+    titulo: 'Imprimir el torneo y garantía de torneo',
+    puntos: [
+      'Nuevo botón «Imprimir cuadro y horarios» en cada torneo: una hoja A4 con las parejas, el cuadro o los grupos y el calendario por turno y pista, con casillas para anotar a mano los resultados. Tu plan B en papel.',
+      'Garantía de torneo: plan B en papel, contacto directo el día del torneo, sin permanencia y tu primer torneo dentro de la prueba. La ves en Planes.',
+      'Nueva página «Quién hay detrás de Palazo», desde Perfil y Planes: quién hace la app, cómo trabaja y qué pasa con tus datos.',
+    ],
+  },
+  {
     version: '0.26.0',
     fecha: '2026-12-16',
     titulo: 'Jugadas por enlace',
