@@ -352,6 +352,16 @@ Desde la v0.26 el alumno comparte una jugada pegando el **enlace** a su propio v
 
 **Si vuelves a ejecutar 0015 después de 0016**, se recrean la política de insert con `ruta` y la de subida a Storage: **ejecuta 0016 otra vez**.
 
+## Descargar mis datos (0017)
+
+Desde la v0.28 cada usuario puede descargar sus datos (portabilidad RGPD) en **Perfil → Descargar mis datos**: un archivo `palazo-mis-datos-AAAA-MM-DD.json` y, aparte, un CSV de sus partidos.
+
+1. **SQL**: SQL Editor → pega `supabase/migrations/0017_exportar_datos.sql` → **Run**. Es idempotente y solo añade funciones (no toca tablas ni datos). Funciona con cualquier subconjunto de 0001-0016: si falta una tabla o columna, esa sección sale vacía.
+2. **RPC `exportar_mis_datos()`**: `security definer`, solo `authenticated` (revoke de `public` y `anon`), sin parámetros: siempre exporta a `auth.uid()`. Devuelve un `jsonb` con `exportado_en`, `version_esquema` (1), `usuario_id` y las secciones: `cuenta` (tu correo), `perfil`, `plan`, `historial_nivel`, `dispositivos`, `avisos`, `partidos`, `confirmaciones_disputas`, `partidos_abiertos`, `invitaciones_partido`, `torneos`, `torneos_rondas`, `torneos_de_mis_clubes`, `mensajes_chat` (solo los que has escrito), `conversaciones_directas` (solo con quién), `amigos`, `solicitudes_amistad`, `bloqueados`, `penas`, `invitaciones_penas`, `retos`, `logros`, `clubes_propuestos` (con patrocinadores), `clubes_seguidos`, `directos_emitidos` y, si eres coach o alumno, `coach_ficha`, `coach_clubes`, `coach_alumnos`, `mis_coaches`, `coach_grupos`, `coach_clases`, `coach_asistencia`, `coach_notas` (las tuyas y las visibles para ti), `coach_ejercicios`, `coach_jugadas` (enlaces) y `coach_comentarios`.
+3. **Privacidad**: de los demás solo sale su nombre visible; nunca correos, apellidos, ubicación, plan ni ids (los uuid de jugadores dentro de cuadros de torneo se sustituyen por su nombre). No salen tokens push, códigos de invitación, sesiones de directo, ni nada del panel admin. Las funciones auxiliares `exportar_nombre`, `exportar_sin_ids` y `exportar_seccion` no son ejecutables por usuarios.
+4. **Sin ejecutar 0017**: la app muestra «La descarga de datos aún no está en el servidor» (PostgREST responde `PGRST202`) y no se rompe nada más.
+5. Los partidos del JSON vienen en `partidos` con `pareja_a`, `pareja_b`, `sets`, `ganador` y `tu_lado`: de ahí sale el CSV. Para un archivo grande el límite es el de PostgREST (respuesta de la RPC); un usuario normal queda muy por debajo.
+
 ## Plantillas de correo
 
 Las plantillas en español de Supabase Auth (confirmar registro, restablecer contraseña, enlace mágico, cambio de correo y reautenticación) están en `supabase/correos/`; ver su `README.md` para el asunto de cada una y dónde pegarlas.

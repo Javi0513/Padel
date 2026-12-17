@@ -27,9 +27,9 @@ export function Privacidad() {
           <p>Nombre, email, ciudad, nivel y preferencias de juego que introduces. La contraseña no se guarda en claro. La ubicación solo se usa si lo autorizas, para mostrar jugadores cercanos.</p>
           <h2>4. Tus derechos</h2>
           {modoRemoto ? (
-            <p>Puedes editar tus datos desde el perfil y borrar tu cuenta en cualquier momento desde «Borrar mi cuenta». Se eliminan tu perfil, tus inscripciones, los partidos abiertos que creaste y los torneos que organizas. Los partidos ya jugados se conservan para los demás jugadores con tu identidad anonimizada («Jugador eliminado»). Los demás jugadores ven tu nombre, ciudad, nivel y estadísticas, pero nunca tu email.</p>
+            <p>Puedes editar tus datos desde el perfil y borrar tu cuenta en cualquier momento desde «Borrar mi cuenta». Se eliminan tu perfil, tus inscripciones, los partidos abiertos que creaste y los torneos que organizas. Los partidos ya jugados se conservan para los demás jugadores con tu identidad anonimizada («Jugador eliminado»). Los demás jugadores ven tu nombre, ciudad, nivel y estadísticas, pero nunca tu email. Puedes descargar una copia de tus datos desde Perfil → Descargar mis datos.</p>
           ) : (
-            <p>Puedes editar tus datos desde el perfil y restablecerlos o borrarlos en cualquier momento eliminando los datos del sitio en tu navegador.</p>
+            <p>Puedes editar tus datos desde el perfil y restablecerlos o borrarlos en cualquier momento eliminando los datos del sitio en tu navegador. Puedes descargar una copia de tus datos desde Perfil → Descargar mis datos.</p>
           )}
           <h2>5. Cambios</h2>
           <p>Esta política cambiará antes del lanzamiento definitivo. Consulta también los <Link to="/terminos">términos de uso</Link>.</p>

@@ -37,6 +37,7 @@ import { usePlan, useUbicacion, useYo } from '../hooks'
 import { InsigniaPro } from '../components/InsigniaPro'
 import { EstadisticasPro } from '../components/EstadisticasPro'
 import { Cuenta } from '../components/Cuenta'
+import { DescargarDatos } from '../components/DescargarDatos'
 import { useEsAdmin } from '../data/admin'
 import { borrarDatosDemo, DEMO_PUBLICA } from '../lib/entorno'
 import { estadisticasGlobales } from '../lib/estadisticas'
@@ -163,6 +164,8 @@ function MiPerfil() {
           </div>
         )}
       </Tarjeta>
+
+      <DescargarDatos yoId={yo.id} />
 
       <Tarjeta titulo="Logros y retos" tour="perfil-logros">
         <FilaMedallas medallas={medallas} propio />
