@@ -16,6 +16,7 @@ import { Inicio } from './pages/Inicio'
 import { Jugar } from './pages/Jugar'
 import { Torneos } from './pages/Torneos'
 import { TorneoDetalle } from './pages/TorneoDetalle'
+import { ImprimirTorneo } from './pages/ImprimirTorneo'
 import { Liga } from './pages/Liga'
 import { Directo } from './pages/Directo'
 import { EmitirConfig, EmitirPartido } from './pages/Emitir'
@@ -49,6 +50,7 @@ import { GuiaUso } from './pages/GuiaUso'
 import { GestorTutorial } from './components/GestorTutorial'
 import { Planes } from './pages/Planes'
 import { Admin } from './pages/Admin'
+import { QuienHayDetras } from './pages/QuienHayDetras'
 import { GestorDispositivos } from './components/Dispositivos'
 import { GestorLimite } from './components/AvisoLimite'
 
@@ -88,6 +90,7 @@ export function App() {
             <Route path="/entrar" element={<Entrar />} />
             <Route path="/terminos" element={<Terminos />} />
             <Route path="/privacidad" element={<Privacidad />} />
+            <Route path="/quien-hay-detras" element={<QuienHayDetras />} />
             <Route path="/directo/ver/:id" element={<VerDirecto />} />
           <Route path="/directo/equipo/:id/:token" element={<VerEquipo />} />
           <Route path="/directo/anotar/:cfg" element={<Anotar />} />
@@ -112,9 +115,11 @@ export function App() {
           <Route path="/entrar" element={<Navigate to="/" replace />} />
           <Route path="/terminos" element={<Terminos />} />
           <Route path="/privacidad" element={<Privacidad />} />
+          <Route path="/quien-hay-detras" element={<QuienHayDetras />} />
           <Route path="/jugar" element={<Jugar />} />
           <Route path="/torneos" element={<Torneos />} />
           <Route path="/torneos/:id" element={<TorneoDetalle />} />
+          <Route path="/torneos/:id/imprimir" element={<ImprimirTorneo />} />
           <Route path="/liga/:id" element={<Liga />} />
           <Route path="/directo" element={<Directo />} />
           <Route path="/directo/emitir" element={<EmitirConfig />} />

@@ -16,6 +16,7 @@ export function Bienvenida() {
         <a className="btn sec block grande" href={ENLACE_DEMO} data-tour="ver-demo">Ver la demo sin registrarme</a>
       </div>
       <FirmaAutor />
+      <p className="auth-pie"><Link to="/quien-hay-detras">Quién hay detrás de Palazo</Link></p>
     </AuthSplit>
   )
 }

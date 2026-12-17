@@ -1,0 +1,63 @@
+/* Vista imprimible del torneo («Imprimir cuadro y horarios»): hoja blanca en pantalla y A4 vertical al imprimir. */
+.imp-pagina { gap: 12px; }
+.imp-barra { display: flex; flex-direction: column; gap: 8px; }
+.imp-hoja { background: #fff; color: #000; border-radius: 6px; padding: 14px 12px; font-size: 12px; line-height: 1.35; overflow-x: auto; }
+.imp-hoja h1 { font-size: 22px; margin: 0 0 2px; color: #000; text-transform: none; font-style: normal; }
+.imp-hoja h2 { font-size: 16px; margin: 18px 0 6px; padding-bottom: 3px; border-bottom: 2px solid #000; color: #000; }
+.imp-hoja h3 { font-size: 13px; margin: 10px 0 4px; color: #000; }
+.imp-hoja h4 { font-size: 11px; margin: 0 0 4px; text-transform: uppercase; letter-spacing: 0.04em; color: #000; }
+.imp-hoja p { margin: 0 0 4px; color: #000; }
+.imp-hoja small, .imp-hoja em { color: #333; }
+.imp-resumen, .imp-nota { color: #333; font-size: 11px; }
+.imp-campeon { font-size: 13px; }
+.imp-parejas ol { margin: 0; padding-left: 22px; columns: 2; column-gap: 20px; }
+.imp-parejas li { break-inside: avoid; padding: 1px 0; }
+.imp-cuadro { display: flex; gap: 10px; align-items: stretch; min-width: 540px; }
+.imp-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.imp-col-partidos { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 6px; }
+.imp-caja { border: 1px solid #000; border-radius: 3px; padding: 3px 5px; display: flex; flex-direction: column; gap: 1px; break-inside: avoid; page-break-inside: avoid; background: #fff; }
+.imp-caja .imp-eq { border-bottom: 1px dotted #888; min-height: 15px; overflow-wrap: anywhere; }
+.imp-caja .imp-eq:nth-child(2) { border-bottom: 0; }
+.imp-caja .imp-res { align-self: flex-end; font-size: 11px; }
+.imp-caja.jugado { background: #f2f2f2; }
+.imp-rondas { columns: 2; column-gap: 14px; }
+/* Un grupo corto no se parte entre páginas; uno largo (liguilla grande) sí, pero sin partir un partido */
+.imp-ronda.corta { break-inside: avoid; page-break-inside: avoid; }
+.imp-ronda { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.imp-tablas { columns: 2; column-gap: 14px; margin-top: 8px; }
+.imp-tabla { break-inside: avoid; page-break-inside: avoid; margin-bottom: 8px; }
+.imp-tabla table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.imp-tabla th, .imp-tabla td { border: 1px solid #000; padding: 2px 4px; text-align: left; color: #000; background: #fff; }
+.imp-tabla th { background: #e8e8e8; }
+.imp-bloque { margin-top: 6px; }
+.imp-turno { margin-bottom: 6px; }
+.imp-turno.corta { break-inside: avoid; page-break-inside: avoid; }
+.imp-turno h3 { background: #e8e8e8; padding: 2px 6px; margin: 8px 0 0; border: 1px solid #000; }
+.imp-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border: 1px solid #000; border-top: 0; padding: 3px 6px; break-inside: avoid; page-break-inside: avoid; }
+.imp-pista { flex: none; width: 52px; font-weight: 700; }
+.imp-vs { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.imp-vs small { font-size: 10px; }
+.imp-casillas { flex: none; display: inline-flex; gap: 6px; }
+.imp-set { display: inline-flex; align-items: center; gap: 2px; }
+.imp-set i { display: inline-block; width: 22px; height: 18px; border: 1px solid #000; background: #fff; }
+.imp-set b { font-weight: 400; color: #000; }
+.imp-res { flex: none; font-size: 11px; color: #000; }
+.imp-res.vacio { color: #555; font-style: italic; }
+.imp-pie { margin-top: 16px; padding-top: 6px; border-top: 1px solid #000; text-align: center; font-size: 10px; color: #333; }
+
+@page { size: A4 portrait; margin: 12mm; }
+@media print {
+  html, body { background: #fff !important; color: #000 !important; padding: 0 !important; margin: 0 !important; }
+  body::before, .franja-demo, .bottom-nav, .cabecera, .imp-barra, .toasts, .aviso-version, .app > :not(main), body > :not(#root) { display: none !important; }
+  #root > :not(.app) { display: none !important; }
+  .app { background: #fff !important; box-shadow: none !important; border: 0 !important; max-width: none !important; width: auto !important; margin: 0 !important; padding: 0 !important; min-height: 0 !important; }
+  .app > main { max-width: none !important; margin: 0 !important; }
+  .imp-pagina { padding: 0 !important; }
+  .imp-hoja { border-radius: 0; padding: 0; overflow: visible; font-size: 11px; }
+  .imp-hoja button, .imp-hoja a { display: none !important; }
+  .imp-hoja * { -webkit-print-color-adjust: economy; print-color-adjust: economy; }
+  .imp-cal { break-before: page; page-break-before: always; }
+  .imp-cuadro { break-inside: avoid; page-break-inside: avoid; }
+  .imp-hoja h2, .imp-hoja h3, .imp-hoja h4 { break-after: avoid; page-break-after: avoid; }
+  .imp-pie { position: static; }
+}

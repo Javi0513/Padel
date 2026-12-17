@@ -42,3 +42,12 @@
 .pagina.planes > * { grid-column: 1 / -1; }
 .pagina.planes { max-width: 1100px; }
 .plan-boton { display: flex; flex-direction: column; }
+
+/* Garantía de torneo (plegable en Planes) y página «Quién hay detrás» */
+.garantia > summary { cursor: pointer; text-align: left; align-items: flex-start; display: flex; flex-direction: column; gap: 2px; list-style-position: inside; }
+.garantia[open] > summary { margin-bottom: 8px; }
+.garantia-lista { margin: 0 0 10px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.quien .quien-h { font-size: 16px; margin: 0 0 6px; }
+.quien p { margin: 0 0 8px; }
+.quien-fotos { display: flex; gap: 10px; margin-bottom: 8px; }
+.quien-fotos img { border-radius: 14px; object-fit: cover; }

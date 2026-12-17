@@ -5,6 +5,7 @@ import { cuentaActual, useAuth } from '../data/authStore'
 import { Interruptor } from '../components/ControlesEmision'
 import { Tarjeta } from '../components/Tarjeta'
 import { PruebaClub } from '../components/PruebaClub'
+import { GarantiaTorneo } from '../components/GarantiaTorneo'
 import { PruebaCoach } from '../components/PruebaCoach'
 import { reiniciarPlanCoachDemo, simularPlanCoach, useCoach } from '../data/coach'
 import { puedeEmpezarPruebaCoach } from '../lib/coach'
@@ -164,6 +165,8 @@ export function Planes() {
             </section>
           )}
         </div>
+
+        <GarantiaTorneo />
 
         <Tarjeta titulo="Qué incluye el plan Coach" tour="planes-tabla-coach">
           <div className="tabla-planes" role="table" aria-label="Comparativa del plan Coach">

@@ -8,6 +8,7 @@ import { useYo } from '../hooks'
 import { clubesGestionados, finPruebaClub, precioPlanClub, puedeProbarClub, solicitudContratar } from '../lib/pruebaClub'
 import { NOMBRE_PLAN_CLUB, PRUEBA_CLUB_DIAS, euros, type Periodo, type PlanClub } from '../lib/planes'
 import { fechaConAnio } from '../lib/miPlan'
+import { GARANTIA_TORNEO } from '../lib/planes'
 
 /**
  * Hoja de «Probar 14 días gratis» y de «Contratar» para un plan de club. Pide un club propio (clubes.creado_por = yo), confirma y
@@ -102,6 +103,7 @@ export function PruebaClub({ plan, periodo: periodoInicial, modo, clubInicial, o
             <div className="fila-sep"><small>Precio</small><strong>{sol.precio}</strong></div>
           </div>
         ) : <p>Elige el club para ver el resumen.</p>}
+        <small className="suave">{GARANTIA_TORNEO.titulo}: {GARANTIA_TORNEO.resumen} <Link to="/planes" onClick={onCerrar}>Ver garantía</Link></small>
         <small className="suave">El pago con tarjeta llega muy pronto. De momento se contrata por correo: te respondemos con los pasos.</small>
         {sol
           ? <a className="btn block" href={sol.href} onClick={() => toast('Se abre tu correo con la solicitud lista')}>Enviar solicitud</a>
@@ -130,6 +132,7 @@ export function PruebaClub({ plan, periodo: periodoInicial, modo, clubInicial, o
         </p>
       )}
       <button className="btn block" disabled={!club || ocupado || !!motivo(club.id)} onClick={() => void activar()} data-testid="prueba-club-activar">Activar prueba</button>
+      <small className="suave">{GARANTIA_TORNEO.titulo}: {GARANTIA_TORNEO.resumen} <Link to="/planes" onClick={onCerrar}>Ver garantía</Link></small>
       <small className="suave">Una sola prueba por club y por usuario. {nombrePlan} cuesta {euros(precioPlanClub(plan, periodo))}{periodo === 'anual' ? '/año' : '/mes'} cuando quieras contratarlo.</small>
     </Hoja>
   )
