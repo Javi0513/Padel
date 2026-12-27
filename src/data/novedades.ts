@@ -13,6 +13,16 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    version: '0.29.0',
+    fecha: '2026-12-27',
+    titulo: 'Reservas de pista',
+    puntos: [
+      'Reserva pista desde la página del club: elige día, duración y hora, con el precio a la vista, y cancela desde «Mis reservas» dentro del plazo.',
+      'Pagas directamente al club (en recepción, Bizum, transferencia o su enlace de pago). Palazo no cobra ni guarda tu dinero.',
+      'Si gestionas un club: configura pistas, horario, tarifas y formas de pago, y lleva el cuadrante del día con cobros y bloqueos (planes Club y Club Pro).',
+    ],
+  },
+  {
     version: '0.28.0',
     fecha: '2026-12-17',
     titulo: 'Descargar mis datos',

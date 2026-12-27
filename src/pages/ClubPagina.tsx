@@ -11,6 +11,8 @@ import { useToast } from '../components/Toast'
 import { TituloSeccion } from '../components/TituloSeccion'
 import { apuntarse } from '../data/acciones'
 import { CoachesDelClub } from '../components/TarjetaCoach'
+import { infoReservas, useCarga } from '../data/reservas'
+import { AVISO_PAGO } from '../lib/reservas'
 import { alternarSeguir, fijarPatrocinadoresClub, rankingLocal, useClubes, useRankingClub } from '../data/clubes'
 import { useStore } from '../data/store'
 import { useSocial } from '../data/socialEstado'
@@ -42,6 +44,7 @@ export function ClubPagina() {
   const misPenas = idsPenasDe(social.penas, yo.id)
   const local = useMemo(() => (club ? rankingLocal(club.id) : []), [club, matches, clubes])
   const resumen = useRankingClub(id, local)
+  const reservas = useCarga(() => infoReservas(id), `${id}|${yo.id}|${club?.clubPlan ?? ''}`)
   if (disponible === false) return <Navigate to="/" replace />
   if (disponible === null) return <><Cabecera titulo="Club" atras="/clubes" /><div className="pagina"><p className="aviso" role="status">Cargando…</p></div></>
   if (!club) return <><Cabecera titulo="Club" atras="/clubes" /><div className="pagina"><EstadoVacio titulo="Este club ya no existe" accion={<Link className="btn" to="/clubes">Ver clubes</Link>} /></div></>
@@ -82,6 +85,12 @@ export function ClubPagina() {
               {club.servicios.map((s) => <span key={s} className="etiqueta">{nombreServicio(s)}</span>)}
             </div>
           )}
+          {reservas.datos?.activo && (
+            <>
+              <Link className="btn block grande" to={`/clubes/${club.id}/reservar`} data-tour="club-reservar">Reservar pista</Link>
+              <small className="suave">{AVISO_PAGO}</small>
+            </>
+          )}
           <div className="fila-botones">
             <button className={`btn${sigue ? ' sec' : ''}`} aria-pressed={sigue} onClick={async () => { const r = await alternarSeguir(club.id); toast(r.ok ? (r.valor ? 'Sigues este club: te avisaremos de partidos y torneos nuevos' : 'Has dejado de seguir el club') : r.error) }}>
               <Icono n="estrella" size={18} /> {sigue ? 'Siguiendo' : 'Seguir club'}
@@ -97,6 +106,13 @@ export function ClubPagina() {
           <Mapa etiqueta={`Mapa de ${club.nombre}`} centro={club} zoom={15} marcadores={[{ id: club.id, lat: club.lat, lng: club.lng, titulo: club.nombre }]} interactivo={false} alto={180} />
         </section>
 
+        {esGestorClub(club, yo.id) && (
+          <section className="tarjeta" aria-label="Reservas del club" data-tour="club-reservas">
+            <TituloSeccion className="peq">Reservas</TituloSeccion>
+            <small>Cuadrante del día, cobros y configuración de tus pistas, horarios, tarifas y formas de pago.</small>
+            <Link className="btn" to={`/clubes/${club.id}/reservas`} data-tour="club-reservas-boton">Gestionar reservas</Link>
+          </section>
+        )}
         <CoachesDelClub club={club} gestor={esGestorClub(club, yo.id)} />
         {esGestorClub(club, yo.id) && <PlanDelClub club={club} />}
         {esGestorClub(club, yo.id) && <PatrocinadoresClub club={club} />}

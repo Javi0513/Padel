@@ -1,5 +1,6 @@
 import { APP_NAME, AUTOR, TITULAR } from '../brand'
 import { Cabecera } from '../components/Comunes'
+import { AVISO_PAGO } from '../lib/reservas'
 
 export function Terminos() {
   return (
@@ -16,7 +17,9 @@ export function Terminos() {
           <p>Te comprometes a usar la aplicación con respeto hacia el resto de jugadores y a facilitar información veraz sobre tu nivel de juego.</p>
           <h2>4. Responsabilidad</h2>
           <p>La práctica deportiva es responsabilidad de cada jugador. El servicio se ofrece «tal cual», sin garantías, mientras sea un prototipo.</p>
-          <h2>5. Cambios</h2>
+          <h2>5. Reservas de pista</h2>
+          <p>{AVISO_PAGO} El precio, el plazo de cancelación, las devoluciones y el uso de las pistas los fija cada club, que es quien presta el servicio; cualquier reclamación sobre una reserva o su pago se hace al club. Palazo solo registra la reserva y el estado que el club marca.</p>
+          <h2>6. Cambios</h2>
           <p>Estos términos pueden cambiar antes del lanzamiento definitivo.</p>
         </section>
       </div>

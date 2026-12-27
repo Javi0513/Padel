@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { APP_NAME, AUTOR, TITULAR, CONTACTO } from '../brand'
 import { Cabecera } from '../components/Comunes'
 import { modoRemoto } from '../lib/supabase'
+import { AVISO_PAGO } from '../lib/reservas'
 
 export function Privacidad() {
   return (
@@ -25,13 +26,15 @@ export function Privacidad() {
           )}
           <h2>3. Qué datos se tratan</h2>
           <p>Nombre, email, ciudad, nivel y preferencias de juego que introduces. La contraseña no se guarda en claro. La ubicación solo se usa si lo autorizas, para mostrar jugadores cercanos.</p>
-          <h2>4. Tus derechos</h2>
+          <h2>4. Reservas de pista</h2>
+          <p>{AVISO_PAGO} Al reservar se guardan la pista, el día y la hora, el precio, la forma de pago elegida, el código de la reserva y su estado{modoRemoto ? '' : ' (en esta versión, solo en este dispositivo)'}. El gestor del club ve tu nombre visible y esos datos; los demás jugadores solo ven qué horas están ocupadas. No se guardan tarjetas ni datos bancarios tuyos. El número de Bizum, el IBAN o el enlace de pago los publica cada club y solo se muestran a quien reserva. Si borras tu cuenta, tus reservas futuras se cancelan y las pasadas quedan sin tu nombre.</p>
+          <h2>5. Tus derechos</h2>
           {modoRemoto ? (
             <p>Puedes editar tus datos desde el perfil y borrar tu cuenta en cualquier momento desde «Borrar mi cuenta». Se eliminan tu perfil, tus inscripciones, los partidos abiertos que creaste y los torneos que organizas. Los partidos ya jugados se conservan para los demás jugadores con tu identidad anonimizada («Jugador eliminado»). Los demás jugadores ven tu nombre, ciudad, nivel y estadísticas, pero nunca tu email. Puedes descargar una copia de tus datos desde Perfil → Descargar mis datos.</p>
           ) : (
             <p>Puedes editar tus datos desde el perfil y restablecerlos o borrarlos en cualquier momento eliminando los datos del sitio en tu navegador. Puedes descargar una copia de tus datos desde Perfil → Descargar mis datos.</p>
           )}
-          <h2>5. Cambios</h2>
+          <h2>6. Cambios</h2>
           <p>Esta política cambiará antes del lanzamiento definitivo. Consulta también los <Link to="/terminos">términos de uso</Link>.</p>
         </section>
       </div>

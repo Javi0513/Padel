@@ -132,6 +132,7 @@ export function Inicio() {
             <Link className="btn sec" to="/jugar" state={{ tab: 'emparejar' }}>Emparejar</Link>
             <Link className="btn sec" to="/torneos">Torneos</Link>
             {clubesOk && <Link className="btn sec" to="/clubes">Clubes</Link>}
+            {clubesOk && <Link className="btn sec" to="/reservas" data-tour="inicio-reservas">Mis reservas</Link>}
             <Link className="btn sec" to="/directo/emitir">Emitir partido</Link>
           </div>
         </Tarjeta>

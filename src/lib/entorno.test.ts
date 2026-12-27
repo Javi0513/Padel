@@ -97,6 +97,8 @@ const CLAVES_REALES_V0_24_0 = [
   'palazo-avisos-demo', 'palazo-avisos-invitacion-', 'palazo-chat-demo-v1', 'palazo-chat-ok', 'palazo-clubes-demo-v1', 'palazo-clubes-ok',
   'palazo-coach-demo-v1', 'palazo-coach-ok', 'palazo-dispositivo-v1', 'palazo-dispositivos-demo-v1', 'palazo-jugadas-v1', 'palazo-logros-v1',
   'palazo-partido-', 'palazo-patro-directo-v1', 'palazo-plan-v1', 'palazo-programados-v1', 'palazo-push-no-disponible', 'palazo-push-vapid',
+  // v0.29: reservas simuladas sin servidor
+  'palazo-reservas-demo-v1',
   'palazo-retos-ok', 'palazo-social-demo-v2', 'palazo-social-ok',
   'palazo.inicio.animacion', 'palazo.inicio.sonido', 'palazo.inicio.visto', 'palazo.novedades.mostrar',
   'palazo.tutorial.arranque', 'palazo.tutorial.v1.', 'palazo.version.vista',

@@ -17,7 +17,7 @@ import { usePlan } from '../hooks'
 import { modoRemoto } from '../lib/supabase'
 import { modoBotonClub } from '../lib/pruebaClub'
 import {
-  COMPARATIVA, FILAS_COMPARATIVA, FILAS_COMPARATIVA_COACH, LIMITES, NOTA_CLUB, NOTA_COACH, PRECIOS, PRUEBA_CLUB_DIAS, PRUEBA_COACH_DIAS, ahorroAnualEuros, PRUEBA_DIAS, TEXTO_DIRECTO_CLUB_PRO, ahorroAnualPct, MAX_ALUMNOS_GRATIS, diaCorto, equivalenteMensualAnual, euros, parejasPorTorneo, precioDe,
+  COMPARATIVA, FILAS_COMPARATIVA, FILAS_COMPARATIVA_COACH, LIMITES, NOTA_CLUB, NOTA_COACH, PRECIOS, PRUEBA_CLUB_DIAS, PRUEBA_COACH_DIAS, ahorroAnualEuros, PRUEBA_DIAS, TEXTO_DIRECTO_CLUB_PRO, TEXTO_RESERVAS_CLUB, ahorroAnualPct, MAX_ALUMNOS_GRATIS, diaCorto, equivalenteMensualAnual, euros, parejasPorTorneo, precioDe,
   type Periodo, type PlanClub,
 } from '../lib/planes'
 
@@ -128,6 +128,7 @@ export function Planes() {
             <small className="plan-nota">{periodo === 'mensual' ? 'Cancelas cuando quieras.' : `${equivalenteMensualAnual('club')} al mes · ahorras un ${ahorroAnualPct('club')} %`}</small>
             <ul>
               <li>Los torneos de tu club verificado, sin límite de torneos ni de parejas</li>
+              <li>{TEXTO_RESERVAS_CLUB}</li>
               <li>Logos de patrocinadores en el directo de tu club y sus torneos</li>
               <li>Pruébalo {PRUEBA_CLUB_DIAS} días gratis</li>
             </ul>

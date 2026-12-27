@@ -38,7 +38,7 @@ export function useListaClubes(f: FiltrosClubes, q: string) {
 }
 
 export function Clubes() {
-  const { disponible, seguidos } = useClubes()
+  const { disponible, seguidos, yo } = useClubes()
   const nav = useNavigate()
   const toast = useToast()
   const [vista, setVista] = useState<Vista>('lista')
@@ -106,7 +106,7 @@ export function Clubes() {
         {vista === 'lista' && (
           <div className="lista">
             {lista.map((x, i) => (
-              <FilaClub key={x.club.id} x={x} primero={i === 0} abiertos={porClub.get(x.club.id) ?? 0} sigue={sigue(x.club.id)} onSeguir={() => void alternar(x.club.id)} onAbrir={() => nav(`/clubes/${x.club.id}`)} />
+              <FilaClub key={x.club.id} x={x} primero={i === 0} mio={x.club.creadoPor === yo} abiertos={porClub.get(x.club.id) ?? 0} sigue={sigue(x.club.id)} onSeguir={() => void alternar(x.club.id)} onAbrir={() => nav(`/clubes/${x.club.id}`)} />
             ))}
           </div>
         )}
@@ -115,11 +115,11 @@ export function Clubes() {
   )
 }
 
-function FilaClub({ x, abiertos, sigue, onSeguir, onAbrir, primero }: { x: ClubDist; abiertos: number; sigue: boolean; onSeguir: () => void; onAbrir: () => void; primero?: boolean }) {
+function FilaClub({ x, abiertos, sigue, onSeguir, onAbrir, primero, mio }: { x: ClubDist; abiertos: number; sigue: boolean; onSeguir: () => void; onAbrir: () => void; primero?: boolean; mio?: boolean }) {
   const { club, km: d } = x
   return (
     <article className="tarjeta club-fila" aria-label={club.nombre}>
-      <button type="button" className="club-fila-main" onClick={onAbrir} aria-label={`Abrir ${club.nombre}`}>
+      <button type="button" className="club-fila-main" onClick={onAbrir} aria-label={`Abrir ${club.nombre}`} data-tour={mio ? 'clubes-mio' : undefined}>
         <InicialClub club={club} size={44} />
         <span className="fila-texto">
           <strong>{club.nombre}</strong>
