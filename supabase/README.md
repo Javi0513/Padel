@@ -362,6 +362,18 @@ Desde la v0.28 cada usuario puede descargar sus datos (portabilidad RGPD) en **P
 4. **Sin ejecutar 0017**: la app muestra «La descarga de datos aún no está en el servidor» (PostgREST responde `PGRST202`) y no se rompe nada más.
 5. Los partidos del JSON vienen en `partidos` con `pareja_a`, `pareja_b`, `sets`, `ganador` y `tu_lado`: de ahí sale el CSV. Para un archivo grande el límite es el de PostgREST (respuesta de la RPC); un usuario normal queda muy por debajo.
 
+## Reservas de pista (0018)
+
+Desde la v0.29 los clubes con plan **Club o Club Pro** (o su prueba de 14 días) pueden recibir reservas de pista desde la app. **El dinero no pasa por Palazo**: cada club configura cómo se le paga (en el club, Bizum, transferencia o su enlace de pago) y marca las reservas como pagadas.
+
+1. **SQL**: SQL Editor → pega `supabase/migrations/0018_reservas.sql` → **Run**. Necesita 0001-0017 y es idempotente. Activa la extensión `btree_gist` (para impedir solapes).
+2. **Qué crea**: tablas `club_reservas_config`, `club_pistas` y `reservas`; funciones `reservas_info`, `disponibilidad`, `reservar`, `cancelar_reserva`, `mis_reservas`, `club_reservas_config_ver`, `club_guardar_reservas`, `club_marcar_pagada`, `club_desmarcar_pagada`, `club_bloquear`, `club_desbloquear` y `club_reservas_dia`; preferencia de avisos `reservas`; y redefine `push_encolar` y `exportar_mis_datos` conservando todo lo anterior. No hay que desplegar funciones Edge ni cambiar secretos.
+3. **Quién ve qué**: cada jugador, sus reservas; el gestor (quien creó el club), las de su club. Los datos de cobro solo los ve el gestor y quien tiene una reserva pendiente con esa forma de pago. Las tablas no se escriben directamente.
+4. **Probar**: con dos cuentas. La A (gestora de un club con plan o prueba) → página del club → *Gestionar reservas* → Configuración → activa y guarda. La B → página del club → *Reservar pista*. La A la ve en el cuadrante y la marca pagada.
+5. **Ojo**: la prueba de club funciona sin verificar el club (0014), así que un club no verificado puede publicar datos de cobro durante la prueba. Revisa los clubes en prueba desde `/admin`.
+
+**Si vuelves a ejecutar 0004-0008 o 0015 después de 0018**, `push_encolar` pierde la preferencia `reservas`; **si repites 0017**, la exportación pierde la sección `reservas`: en ambos casos **ejecuta 0018 otra vez**.
+
 ## Plantillas de correo
 
 Las plantillas en español de Supabase Auth (confirmar registro, restablecer contraseña, enlace mágico, cambio de correo y reautenticación) están en `supabase/correos/`; ver su `README.md` para el asunto de cada una y dónde pegarlas.
