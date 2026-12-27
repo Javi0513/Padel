@@ -157,7 +157,7 @@ class Reel:
         im = im.rotate(rot, resample=Image.BICUBIC, expand=True)
         if u < 0.35:
             al = im.getchannel('A').point(lambda v: int(v * min(1, u / 0.35))); im.putalpha(al)
-        img.alpha_composite(im, (int(CAP_X - im.width / 2), int(CAP_BASE - im.height)))
+        img.alpha_composite(im, (int(CAP_X - im.width / 2), int(s.get('cap_base', CAP_BASE) - im.height)))
 
     def cierre(self, s, tau, img):
         carta = self.cierres[s['fuente']]

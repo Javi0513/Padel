@@ -1,0 +1,201 @@
+{
+ "bpm": 128,
+ "beats": 85,
+ "fps": 30,
+ "nota": "Guion del reel tutorial de reservas de pista. Mismo formato que reel_coach_guion.json; escenas en lib/reel_reservas_escenas.mjs. cap_base (opcional): base del rótulo en px, para subirlo cuando la app muestra una hoja inferior.",
+ "drop_beat": 12,
+ "riser_final": [
+  71,
+  75
+ ],
+ "cta_beat": 80,
+ "crash_extra": [],
+ "shots": [
+  {
+   "beat": 0,
+   "len": 5,
+   "tipo": "escena",
+   "fuente": "club",
+   "desde": 0.0,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "giro": -2.3,
+   "foco": [
+    195,
+    300
+   ],
+   "texto": "Reserva pista<br>desde el móvil,<br><b>sin llamar al club</b>",
+   "grande": true
+  },
+  {
+   "beat": 5,
+   "len": 7,
+   "tipo": "escena",
+   "fuente": "club",
+   "desde": 2.34,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "giro": 2.3,
+   "foco": [
+    195,
+    420
+   ],
+   "texto": "En la página del club,<br><b>Reservar pista</b>"
+  },
+  {
+   "beat": 12,
+   "len": 8,
+   "tipo": "escena",
+   "fuente": "huecos",
+   "desde": 0.3,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "giro": -2.3,
+   "foco": [
+    195,
+    300
+   ],
+   "texto": "Elige <b>día</b><br>y <b>duración</b>"
+  },
+  {
+   "beat": 20,
+   "len": 6,
+   "tipo": "escena",
+   "fuente": "huecos",
+   "desde": 4.0,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "giro": 2.3,
+   "foco": [
+    195,
+    420
+   ],
+   "texto": "Huecos por pista<br><b>con precio</b>"
+  },
+  {
+   "beat": 26,
+   "len": 7,
+   "tipo": "escena",
+   "fuente": "pagar",
+   "desde": 0.1,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "giro": -2.3,
+   "foco": [
+    195,
+    560
+   ],
+   "texto": "Elige la <b>forma<br>de pago</b>",
+   "cap_base": 520
+  },
+  {
+   "beat": 33,
+   "len": 10,
+   "tipo": "escena",
+   "fuente": "pagar",
+   "desde": 3.38,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "giro": 2.3,
+   "foco": [
+    195,
+    380
+   ],
+   "texto": "<b>El pago va<br>directo al club</b>"
+  },
+  {
+   "beat": 43,
+   "len": 8,
+   "tipo": "escena",
+   "fuente": "mis",
+   "desde": 1.2,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "giro": -2.3,
+   "foco": [
+    195,
+    400
+   ],
+   "texto": "<b>Mis reservas</b>: cancela<br>dentro del plazo",
+   "cap_base": 1220
+  },
+  {
+   "beat": 51,
+   "len": 8,
+   "tipo": "escena",
+   "fuente": "cuadrante",
+   "desde": 1.4,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "giro": 2.3,
+   "foco": [
+    195,
+    420
+   ],
+   "texto": "<b>Club:</b> el cuadrante<br>del día"
+  },
+  {
+   "beat": 59,
+   "len": 6,
+   "tipo": "escena",
+   "fuente": "cobrar",
+   "desde": 0.3,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "giro": -2.3,
+   "foco": [
+    195,
+    500
+   ],
+   "texto": "Abre la reserva<br>y <b>marcar pagada</b>",
+   "cap_base": 520
+  },
+  {
+   "beat": 65,
+   "len": 10,
+   "tipo": "escena",
+   "fuente": "config",
+   "desde": 0.9,
+   "zoom": [
+    1.0,
+    1.07
+   ],
+   "giro": 2.3,
+   "foco": [
+    195,
+    400
+   ],
+   "texto": "Pistas, horario,<br>precios y<br><b>formas de pago</b>"
+  },
+  {
+   "beat": 75,
+   "len": 5,
+   "tipo": "cierre",
+   "fuente": "cierre-a"
+  },
+  {
+   "beat": 80,
+   "len": 5,
+   "tipo": "cierre",
+   "fuente": "cierre-b"
+  }
+ ]
+}
