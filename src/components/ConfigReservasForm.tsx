@@ -8,7 +8,7 @@ import { guardarReservas, type ConfigGestor, type PistaEdit } from '../data/rese
 import type { Club } from '../lib/clubes'
 import { AVISO_PRUEBA_PISTAS, PISTAS_INCLUIDAS } from '../lib/planes'
 import {
-  AVISO_PAGO, DIAS_SEMANA, DURACIONES, PASOS_INICIO, configInicial, textoDuracion, pistasQueCuentan, validarConfig, type ConfigReservas, type Tarifa,
+  AVISO_PAGO, DIAS_SEMANA, DURACIONES, PASOS_INICIO, configInicial, textoDuracion, pistasQueCuentan, superaMaximoPistas, validarConfig, type ConfigReservas, type Tarifa,
 } from '../lib/reservas'
 
 const HORAS = Array.from({ length: 49 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
@@ -53,6 +53,9 @@ export function ConfigReservasForm({ club, datos, onGuardado }: { club: Club; da
   const pasado = activas > incluidas
   const conLimite = !!datos.plan_vigente && !datos.en_prueba
   const cuentan = new Set(pistasQueCuentan(pistas, incluidas))
+  const noSeGuarda = conLimite && superaMaximoPistas({
+    activo: c.activo, activas, max: incluidas, antesActivo: !!datos.config?.activo, antesActivas: datos.pistas.filter((p) => p.activa).length,
+  })
 
   const guardar = async (e: FormEvent) => {
     e.preventDefault()
@@ -91,7 +94,9 @@ export function ConfigReservasForm({ club, datos, onGuardado }: { club: Club; da
           {pasado && (
             <>
               <p className="aviso" role="status">
-                {conLimite
+                {noSeGuarda
+                  ? `Con ${activas} pistas activas no se puede guardar: tu plan incluye ${incluidas}. Desactiva alguna o contrata pistas extra.`
+                  : conLimite
                   ? `Solo admiten reservas nuevas las ${incluidas} primeras pistas activas. Cambia el orden para elegir cuáles. Las reservas ya hechas se mantienen.`
                   : `Tienes ${activas} pistas activas y el plan incluye ${incluidas}. Ordénalas: cuentan las primeras.`}
               </p>
