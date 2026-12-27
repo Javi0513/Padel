@@ -282,7 +282,7 @@ export const FILAS_COMPARATIVA: FilaComparativa[] = [
 
 export const TEXTO_RESERVAS_CLUB = 'Reservas de pista con las formas de pago de tu club'
 
-export const NOTA_CLUB = `Los planes Club y Club Pro (para clubes) incluyen las reservas de pista (el jugador paga directamente al club) y quitan el límite de torneos y de parejas a los torneos de un club con plan en vigor, sea cual sea el plan de quien los organiza. Club Pro añade además el directo para muchos espectadores: hasta ${CUPOS_DIRECTO_CF.espectadoresPorDirecto} por directo y ${CUPOS_DIRECTO_CF.horasMes} horas de espectador al mes, para los directos que emite el gestor del club. Los clubes con plan Club o Club Pro también pueden poner los logos de sus patrocinadores en el directo de sus torneos. Puedes probarlos ${PRUEBA_CLUB_DIAS} días gratis con un club tuyo (una vez por club y por usuario); después se contratan por contacto.`
+export const NOTA_CLUB = `Los planes Club y Club Pro (para clubes) incluyen las reservas de pista (con el club verificado; el jugador paga directamente al club) y quitan el límite de torneos y de parejas a los torneos de un club con plan en vigor, sea cual sea el plan de quien los organiza. Club Pro añade además el directo para muchos espectadores: hasta ${CUPOS_DIRECTO_CF.espectadoresPorDirecto} por directo y ${CUPOS_DIRECTO_CF.horasMes} horas de espectador al mes, para los directos que emite el gestor del club. Los clubes con plan Club o Club Pro también pueden poner los logos de sus patrocinadores en el directo de sus torneos. Puedes probarlos ${PRUEBA_CLUB_DIAS} días gratis con un club tuyo (una vez por club y por usuario); después se contratan por contacto.`
 
 export interface FilaComparativaCoach { etiqueta: string; gratis: string; coach: string }
 

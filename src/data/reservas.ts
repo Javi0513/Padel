@@ -100,7 +100,7 @@ const clubDe = (id: string) => getClubes().clubes.find((c) => c.id === id)
 const esGestor = (clubId: string) => clubDe(clubId)?.creadoPor === yo()
 const activas = (clubId: string) => {
   const c = clubDe(clubId)
-  return !!leer().configs[clubId]?.config.activo && !!c?.creadoPor && !!clubPlanVigente(c)
+  return !!leer().configs[clubId]?.config.activo && !!c?.creadoPor && !!c.verificado && !!clubPlanVigente(c)
 }
 const nombreDe = (id: string | null) => getState().players.find((p) => p.id === id)?.nombre ?? 'Jugador eliminado'
 const nuevoCodigo = () => Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('')
@@ -210,6 +210,7 @@ export async function guardarReservas(clubId: string, config: ConfigReservas, pi
   if (Object.keys(validarConfig(limpia, lista)).length) return malCodigo('reservas_config_invalida')
   if (remoto()) return rpc('club_guardar_reservas', { p_club: clubId, p_config: limpia, p_pistas: lista })
   if (!esGestor(clubId)) return malCodigo('club_no_editable')
+  if (limpia.activo && !clubDe(clubId)?.verificado) return malCodigo('club_sin_verificar')
   const d = leer()
   const nuevas: Pista[] = lista.map((p) => ({ ...p, id: p.id ?? `pista-${nuevoCodigo()}` }))
   const fuera = (d.configs[clubId]?.pistas ?? []).filter((p) => !nuevas.some((n) => n.id === p.id) && d.reservas.some((r) => r.pista_id === p.id))

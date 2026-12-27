@@ -10,7 +10,7 @@ import { bloquear, cancelarReserva, configGestor, desbloquear, marcarPagada, res
 import { esGestorClub } from '../lib/clubes'
 import { euros } from '../lib/planes'
 import {
-  NOMBRE_ESTADO, NOMBRE_FORMA, NOMBRE_MOTIVO, cuadrante, estadoCelda, fechaCortaDia, fechaMadrid, horaMadrid, madridAMs, sumarDias,
+  AVISO_SIN_VERIFICAR, ENLACE_VERIFICAR_CLUB, NOMBRE_ESTADO, NOMBRE_FORMA, NOMBRE_MOTIVO, cuadrante, estadoCelda, fechaCortaDia, fechaMadrid, horaMadrid, madridAMs, sumarDias,
   type MotivoBloqueo, type Pista,
 } from '../lib/reservas'
 
@@ -42,6 +42,7 @@ export function GestorReservas() {
         <div data-tour="reservas-tabs"><Tabs tabs={[{ id: 'cuadrante', label: 'Cuadrante', tour: 'reservas-tab-cuadrante' }, { id: 'config', label: 'Configuración', tour: 'reservas-tab-config' }]} value={pestana} onChange={setPestana} /></div>
         {conf.error && <p className="aviso error" role="alert">{conf.error}</p>}
         {!d && !conf.error && <p className="aviso" role="status">Cargando…</p>}
+        {d && !club.verificado && <p className="aviso" role="status">{AVISO_SIN_VERIFICAR} <a href={ENLACE_VERIFICAR_CLUB}>Escribir</a></p>}
         {d && !d.plan_vigente && <p className="aviso" role="status">Para que los jugadores puedan reservar, el club necesita un plan Club o Club Pro en vigor (o su prueba gratis). <Link to="/planes">Ver planes</Link></p>}
         {d && pestana === 'config' && <ConfigReservasForm club={club} datos={d} onGuardado={conf.recargar} />}
         {d && pestana === 'cuadrante' && (

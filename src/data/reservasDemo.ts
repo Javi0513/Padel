@@ -38,7 +38,8 @@ export const CONFIG_DEMO: ConfigReservas = {
   ],
   pago_club: true,
   pago_bizum: '600000000',
-  pago_iban: 'ES9121000418450200051332',
+  // Claramente falso (no pasa la validación): la demo no publica un IBAN que pudiera ser de alguien.
+  pago_iban: 'ES0000000000000000000000',
   pago_titular: 'Club de ejemplo (demo)',
   pago_enlace: 'https://pago.example.com/club-de-ejemplo',
   instrucciones: 'Pon el código de la reserva en el concepto.',

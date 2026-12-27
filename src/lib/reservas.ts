@@ -3,6 +3,11 @@
  * almacenamiento. Refleja las reglas de supabase/migrations/0018_reservas.sql; el precio que manda es el del servidor.
  * Fase 1: el dinero NO pasa por Palazo, el club cobra por su cuenta y marca las reservas como pagadas.
  */
+import { CONTACTO } from '../brand'
+
+export const AVISO_SIN_VERIFICAR = 'Para activar las reservas, el club tiene que estar verificado. Escríbenos y lo verificamos.'
+/** Mismo canal que «Contratar»: correo de la app. */
+export const ENLACE_VERIFICAR_CLUB = `mailto:${CONTACTO}?subject=${encodeURIComponent('Palazo: verificar mi club')}`
 
 export const AVISO_PAGO = 'El pago de la reserva se hace directamente al club. Palazo no cobra ni guarda tu dinero.'
 
@@ -287,6 +292,7 @@ const MENSAJES = {
   reserva_no_existe: 'Esa reserva o pista ya no existe.',
   reservas_config_invalida: 'Revisa la configuración: hay algún dato no válido.',
   reserva_estado: 'La reserva ya no está en un estado que permita esa acción.',
+  club_sin_verificar: AVISO_SIN_VERIFICAR,
   club_no_editable: 'Solo el gestor del club puede hacer esto.',
 }
 export type CodigoReserva = keyof typeof MENSAJES

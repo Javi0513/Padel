@@ -138,6 +138,7 @@ describe('validación de la configuración', () => {
   })
   it('traduce los errores del servidor', () => {
     expect(traducirErrorReserva('reserva_solapada', 'PL036')).toContain('ocupada')
+    expect(traducirErrorReserva('club_sin_verificar', 'PL043')).toContain('tiene que estar verificado')
     expect(traducirErrorReserva('Could not find the function public.reservar', 'PGRST202')).toContain('aún no están activas')
   })
 })

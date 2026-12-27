@@ -22,7 +22,7 @@
 --   reservas_no_activas (PL030) · reserva_fuera_horario (PL031) · reserva_antelacion (PL032) · reserva_pasada (PL033)
 --   reserva_duracion (PL034) · reserva_maximo (PL035) · reserva_solapada (PL036) · reserva_forma_pago (PL037)
 --   reserva_fuera_plazo (PL038) · reserva_sin_tarifa (PL039) · reserva_no_existe (PL040) · reservas_config_invalida (PL041)
---   reserva_estado (PL042) · club_no_editable (42501)
+--   reserva_estado (PL042) · club_sin_verificar (PL043) · club_no_editable (42501)
 -- ============================================================================
 
 create extension if not exists btree_gist;
@@ -220,11 +220,11 @@ create trigger reservas_baja before delete on public.profiles for each row execu
 -- 3. Funciones internas
 -- ============================================================================
 
--- ¿Acepta reservas AHORA? Activadas, con gestor y con plan Club / Club Pro / prueba en vigor.
+-- ¿Acepta reservas AHORA? Activadas, con gestor, club verificado (también durante la prueba) y plan Club / Club Pro / prueba en vigor.
 create or replace function public.reservas_activas(p_club uuid)
 returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.club_reservas_config r join public.clubes c on c.id = r.club_id
-                  where r.club_id = p_club and r.activo and c.creado_por is not null and public.club_plan_vigente(c.id) is not null);
+                  where r.club_id = p_club and r.activo and c.creado_por is not null and c.verificado and public.club_plan_vigente(c.id) is not null);
 $$;
 
 -- Lanza si no hay sesión o no eres el gestor del club.
@@ -473,6 +473,10 @@ begin
   if p_config is null or jsonb_typeof(p_config) <> 'object' or p_pistas is null or jsonb_typeof(p_pistas) <> 'array'
      or jsonb_array_length(p_pistas) > 60 then
     raise exception 'reservas_config_invalida' using errcode = 'PL041';
+  end if;
+  -- Para activar (publicar datos de cobro y recibir reservas) el club tiene que estar verificado.
+  if p_config ->> 'activo' = 'true' and not exists (select 1 from public.clubes where id = p_club and verificado) then
+    raise exception 'club_sin_verificar' using errcode = 'PL043';
   end if;
   begin
     for j, n in select x, o from jsonb_array_elements(p_pistas) with ordinality as q(x, o) loop
