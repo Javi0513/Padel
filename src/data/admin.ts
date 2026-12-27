@@ -138,13 +138,13 @@ export async function quitarPlan(usuario: string): Promise<ResAdmin> {
 interface FilaClubAdmin {
   id: string; nombre: string; municipio: string | null; verificado: boolean; gestor: string | null; gestor_correo: string | null; gestor_nombre: string | null
   club_plan: string | null; plan_origen: string | null; plan_desde: string | null; plan_hasta: string | null; dias_restantes: number
-  vigente: boolean; prueba_usada: boolean; total: number | string
+  vigente: boolean; prueba_usada: boolean; total: number | string; pistas_extra?: number | null
 }
 
 export const filaAClub = (f: FilaClubAdmin): ClubAdmin => ({
   id: f.id, nombre: f.nombre, municipio: f.municipio ?? '', verificado: !!f.verificado, gestorId: f.gestor, gestorCorreo: f.gestor_correo ?? '', gestorNombre: f.gestor_nombre ?? '',
   plan: (f.club_plan as PlanClub | null) ?? null, origen: (f.plan_origen as OrigenPlan | null) ?? null, desde: f.plan_desde, hasta: f.plan_hasta,
-  diasRestantes: Number(f.dias_restantes) || 0, vigente: !!f.vigente, pruebaUsada: !!f.prueba_usada,
+  diasRestantes: Number(f.dias_restantes) || 0, vigente: !!f.vigente, pruebaUsada: !!f.prueba_usada, pistasExtra: Number(f.pistas_extra) || 0,
 })
 
 export async function cargarClubes(o: { busqueda: string; filtro: FiltroClubAdmin; limite: number; offset: number }): Promise<ResAdmin<{ filas: ClubAdmin[]; total: number }>> {
@@ -175,6 +175,16 @@ export async function quitarPlanClub(club: string): Promise<ResAdmin> {
   }
   const { error } = await supabase.rpc('admin_quitar_plan_club', { p_club: club })
   return error ? { ok: false, error: mensajeError(error, '0014_prueba_club.sql') } : { ok: true, datos: undefined }
+}
+
+/** Fija las pistas reservables extra contratadas por un club (0019). */
+export async function fijarPistasExtra(club: string, extra: number): Promise<ResAdmin> {
+  if (!modoRemoto || !supabase) {
+    demoClubes = clubesDemoLista().map((c) => (c.id === club ? { ...c, pistasExtra: extra } : c))
+    return { ok: true, datos: undefined }
+  }
+  const { error } = await supabase.rpc('admin_pistas_extra_club', { p_club: club, p_extra: extra })
+  return error ? { ok: false, error: mensajeError(error, '0019_pistas_extra.sql') } : { ok: true, datos: undefined }
 }
 
 /* ---------- Coaches (0015) ---------- */

@@ -1,4 +1,4 @@
-import { clubPlanVigente, esProAhora, type IdPlan, type OrigenPlan, type Periodo, type PlanClub, PRECIOS } from './planes'
+import { clubPlanVigente, esProAhora, type IdPlan, type OrigenPlan, type Periodo, type PlanClub, PRECIOS, PRECIO_PISTA_EXTRA_MES, cuotaClub, euros } from './planes'
 
 /**
  * Panel del administrador (/admin): tipos, filtros, resumen, semanas, CSV y datos de ejemplo del modo demo.
@@ -250,6 +250,8 @@ export const FILTROS_CLUB_ADMIN: { id: FiltroClubAdmin; etiqueta: string }[] = [
 ]
 
 export interface ClubAdmin {
+  /** Pistas reservables extra contratadas (0019) */
+  pistasExtra: number
   id: string
   nombre: string
   municipio: string
@@ -318,11 +320,19 @@ export function conPlanClubDado(c: ClubAdmin, plan: PlanClub, dias: number, orig
 /** Aplica «quitar plan de club» como `admin_quitar_plan_club` (se conserva que ya usó la prueba). */
 export const sinPlanClub = (c: ClubAdmin): ClubAdmin => ({ ...c, plan: null, origen: null, desde: null, hasta: null, diasRestantes: 0, vigente: false })
 
+/** Importe mensual de un club según su plan y sus pistas extra («29 € + 2 × 5 € = 39 €/mes»). null sin plan. */
+export function importeClub(c: Pick<ClubAdmin, 'plan'>, pistasExtra: number): string | null {
+  if (!c.plan) return null
+  const base = cuotaClub(c.plan, 'mensual')
+  const detalle = pistasExtra > 0 ? `${euros(base)} + ${pistasExtra} × ${euros(PRECIO_PISTA_EXTRA_MES)} = ` : ''
+  return `${detalle}${euros(cuotaClub(c.plan, 'mensual', pistasExtra))}/mes (anual: ${euros(cuotaClub(c.plan, 'anual', pistasExtra))}/año)`
+}
+
 /** Clubes inventados para el panel de la demo (correos @ejemplo.com). */
 export function clubesAdminDemo(ahora: number = Date.now()): ClubAdmin[] {
   const base = (i: number, nombre: string, municipio: string, verificado: boolean): ClubAdmin => ({
     id: `demo-c${i}`, nombre, municipio, verificado, gestorId: `demo-u${String(i + 2).padStart(2, '0')}`,
-    gestorCorreo: `gestor${i}@ejemplo.com`, gestorNombre: `Gestor ${i}`, plan: null, origen: null, desde: null, hasta: null, diasRestantes: 0, vigente: false, pruebaUsada: false,
+    gestorCorreo: `gestor${i}@ejemplo.com`, gestorNombre: `Gestor ${i}`, plan: null, origen: null, desde: null, hasta: null, diasRestantes: 0, vigente: false, pruebaUsada: false, pistasExtra: 0,
   })
   const con = (c: ClubAdmin, plan: PlanClub, origen: OrigenPlan, desdeDias: number, restan: number): ClubAdmin => {
     const hasta = new Date(ahora + restan * DIA).toISOString()

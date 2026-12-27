@@ -13,6 +13,16 @@ export interface Novedad {
 
 export const NOVEDADES: Novedad[] = [
   {
+    version: '0.30.0',
+    fecha: '2026-12-27',
+    titulo: 'Precio por pista en las reservas',
+    puntos: [
+      'Club y Club Pro incluyen reservas en hasta 4 pistas; cada pista extra cuesta +5 €/mes o +50 €/año.',
+      'Durante la prueba de 14 días puedes activar las reservas en todas tus pistas.',
+      'En la configuración de reservas ves tu contador, eliges qué pistas cuentan y puedes contratar más.',
+    ],
+  },
+  {
     version: '0.29.0',
     fecha: '2026-12-27',
     titulo: 'Reservas de pista',

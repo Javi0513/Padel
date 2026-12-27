@@ -1,7 +1,7 @@
 import { CONTACTO } from '../brand'
 import { diasHasta, fechaConAnio, sinFechaDeFin, textoDias } from './miPlan'
 import {
-  NOMBRE_PLAN_CLUB, PRUEBA_CLUB_DIAS, clubPlanVigente, euros, precioDe, type InfoPlanClub, type Periodo, type PlanClub,
+  NOMBRE_PLAN_CLUB, PISTAS_INCLUIDAS, PRUEBA_CLUB_DIAS, clubPlanVigente, cuotaClub, euros, type InfoPlanClub, type Periodo, type PlanClub,
 } from './planes'
 
 /**
@@ -106,21 +106,24 @@ export interface DatosSolicitud {
   periodo: Periodo
   /** Nombre o correo de quien lo pide (no se incluye el teléfono) */
   usuario: string
+  /** Pistas reservables extra que se quieren contratar */
+  pistasExtra?: number
 }
 
 /** Precio del plan de club elegido en el periodo (para el resumen y el correo). */
-export const precioPlanClub = (plan: PlanClub, periodo: Periodo): number => precioDe(plan === 'club_pro' ? 'clubPro' : 'club', periodo)
+export const precioPlanClub = (plan: PlanClub, periodo: Periodo, pistasExtra = 0): number => cuotaClub(plan, periodo, pistasExtra)
 
 /** Resumen de la solicitud de «Contratar»: asunto, cuerpo y enlace mailto al contacto de la app. */
 export function solicitudContratar(d: DatosSolicitud): { asunto: string; cuerpo: string; href: string; precio: string } {
   const nombre = NOMBRE_PLAN_CLUB[d.plan]
-  const precio = `${euros(precioPlanClub(d.plan, d.periodo))}${d.periodo === 'anual' ? '/año' : '/mes'}`
+  const precio = `${euros(precioPlanClub(d.plan, d.periodo, d.pistasExtra))}${d.periodo === 'anual' ? '/año' : '/mes'}`
   const asunto = `Palazo ${nombre}: contratar para ${d.club.nombre}`
   const cuerpo = [
     'Hola, quiero contratar un plan de club en Palazo.',
     '',
     `Club: ${d.club.nombre}${d.club.municipio ? ` (${d.club.municipio})` : ''}`,
     `Plan: ${nombre}`,
+    ...(d.pistasExtra ? [`Pistas reservables: ${PISTAS_INCLUIDAS + d.pistasExtra} (${PISTAS_INCLUIDAS} incluidas + ${d.pistasExtra} extra)`] : []),
     `Periodo: ${d.periodo === 'anual' ? 'anual' : 'mensual'}`,
     `Precio: ${precio}`,
     `Usuario: ${d.usuario}`,

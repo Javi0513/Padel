@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { Campo } from './Campo'
 import { Interruptor } from './ControlesEmision'
+import { PruebaClub } from './PruebaClub'
 import { TituloSeccion } from './TituloSeccion'
 import { useToast } from './Toast'
 import { guardarReservas, type ConfigGestor, type PistaEdit } from '../data/reservas'
 import type { Club } from '../lib/clubes'
+import { AVISO_PRUEBA_PISTAS, PISTAS_INCLUIDAS } from '../lib/planes'
 import {
-  AVISO_PAGO, DIAS_SEMANA, DURACIONES, PASOS_INICIO, configInicial, textoDuracion, validarConfig, type ConfigReservas, type Tarifa,
+  AVISO_PAGO, DIAS_SEMANA, DURACIONES, PASOS_INICIO, configInicial, textoDuracion, pistasQueCuentan, validarConfig, type ConfigReservas, type Tarifa,
 } from '../lib/reservas'
 
 const HORAS = Array.from({ length: 49 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
@@ -35,9 +37,22 @@ export function ConfigReservasForm({ club, datos, onGuardado }: { club: Club; da
   const [tarifas, setTarifas] = useState<TarifaForm[]>(() => c.tarifas.map(aForm))
   const [errores, setErrores] = useState<Record<string, string>>({})
   const [guardando, setGuardando] = useState(false)
+  const [contratar, setContratar] = useState(false)
   const cambia = (x: Partial<ConfigReservas>) => setC((v) => ({ ...v, ...x }))
   const pista = (i: number, x: Partial<PistaEdit>) => setPistas((l) => l.map((p, n) => (n === i ? { ...p, ...x } : p)))
   const tarifa = (i: number, x: Partial<TarifaForm>) => setTarifas((l) => l.map((t, n) => (n === i ? { ...t, ...x } : t)))
+  const mover = (i: number, paso: -1 | 1) => setPistas((l) => {
+    const n = [...l]
+    ;[n[i], n[i + paso]] = [n[i + paso], n[i]]
+    return n
+  })
+
+  // Límite de pistas reservables (0019). Sin plan o en la prueba se enseña lo que incluye el plan.
+  const activas = pistas.filter((p) => p.activa).length
+  const incluidas = PISTAS_INCLUIDAS + (datos.pistas_extra ?? 0)
+  const pasado = activas > incluidas
+  const conLimite = !!datos.plan_vigente && !datos.en_prueba
+  const cuentan = new Set(pistasQueCuentan(pistas, incluidas))
 
   const guardar = async (e: FormEvent) => {
     e.preventDefault()
@@ -61,6 +76,7 @@ export function ConfigReservasForm({ club, datos, onGuardado }: { club: Club; da
   const error = (k: string) => errores[k] && <small className="error-campo" role="alert">{errores[k]}</small>
 
   return (
+    <>
     <form className="config-reservas" onSubmit={(e) => void guardar(e)} noValidate style={{ display: 'contents' }}>
       <section className="tarjeta config-reservas" aria-label="Activar reservas" data-tour="reservas-config">
         <Interruptor titulo="Reservas activas" ayuda="Los jugadores ven «Reservar pista» en la página de tu club." valor={c.activo} onChange={(v) => cambia({ activo: v })} />
@@ -69,12 +85,33 @@ export function ConfigReservasForm({ club, datos, onGuardado }: { club: Club; da
 
       <section className="tarjeta config-reservas" aria-label="Pistas">
         <TituloSeccion className="peq">Pistas</TituloSeccion>
+        <div className="pistas-limite" data-tour="reservas-limite">
+          <strong>Pistas reservables: {activas} de {incluidas} incluidas</strong>
+          {datos.en_prueba && <p className="aviso" role="status">{AVISO_PRUEBA_PISTAS}</p>}
+          {pasado && (
+            <>
+              <p className="aviso" role="status">
+                {conLimite
+                  ? `Solo admiten reservas nuevas las ${incluidas} primeras pistas activas. Cambia el orden para elegir cuáles. Las reservas ya hechas se mantienen.`
+                  : `Tienes ${activas} pistas activas y el plan incluye ${incluidas}. Ordénalas: cuentan las primeras.`}
+              </p>
+              <button type="button" className="btn peq" onClick={() => setContratar(true)}>Contratar más pistas</button>
+            </>
+          )}
+        </div>
         {pistas.map((p, i) => (
           <div key={p.id ?? i} className="fila-pista">
             <input type="text" aria-label={`Nombre de la pista ${i + 1}`} maxLength={40} value={p.nombre} onChange={(e) => pista(i, { nombre: e.target.value })} />
             <label className="marca"><input type="checkbox" checked={p.cubierta} onChange={(e) => pista(i, { cubierta: e.target.checked })} /> Cubierta</label>
             <label className="marca"><input type="checkbox" checked={p.activa} onChange={(e) => pista(i, { activa: e.target.checked })} /> Activa</label>
             <button type="button" className="icono-btn" aria-label={`Quitar ${p.nombre}`} onClick={() => setPistas((l) => l.filter((_, n) => n !== i))}>✕</button>
+            {pasado && (
+              <div className="orden-pista">
+                <small className={cuentan.has(p) ? 'suave' : 'no-admite'}>{!p.activa ? 'Desactivada' : cuentan.has(p) ? 'Cuenta' : conLimite ? 'No admite reservas nuevas' : 'Fuera de las incluidas'}</small>
+                <button type="button" className="icono-btn" aria-label={`Subir ${p.nombre}`} disabled={i === 0} onClick={() => mover(i, -1)}>↑</button>
+                <button type="button" className="icono-btn" aria-label={`Bajar ${p.nombre}`} disabled={i === pistas.length - 1} onClick={() => mover(i, 1)}>↓</button>
+              </div>
+            )}
           </div>
         ))}
         <button type="button" className="btn sec peq" onClick={() => setPistas((l) => [...l, { nombre: `Pista ${l.length + 1}`, cubierta: false, activa: true }])}>Añadir pista</button>
@@ -164,5 +201,8 @@ export function ConfigReservasForm({ club, datos, onGuardado }: { club: Club; da
 
       <button type="submit" className="btn block grande" disabled={guardando}>Guardar configuración</button>
     </form>
+    {/* Fuera del formulario: los botones de la hoja no deben enviarlo */}
+    {contratar && <PruebaClub plan={club.clubPlan ?? 'club'} periodo="mensual" modo="contratar" clubInicial={club.id} pistasExtra={Math.max(0, activas - PISTAS_INCLUIDAS)} onCerrar={() => setContratar(false)} />}
+    </>
   )
 }

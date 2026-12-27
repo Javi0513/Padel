@@ -5,13 +5,14 @@ import { GraficoSemanas } from '../components/GraficoSemanas'
 import { Tarjeta } from '../components/Tarjeta'
 import { useToast } from '../components/Toast'
 import {
-  cargarClubes, cargarCoaches, darPlanCoach, quitarPlanCoach, cargarResumen, cargarSemanas, cargarTodos, cargarUsuarios, darPlan, darPlanClub, enviarmeInforme, quitarPlan, quitarPlanClub, useEsAdmin,
+  cargarClubes, cargarCoaches, darPlanCoach, quitarPlanCoach, cargarResumen, cargarSemanas, cargarTodos, cargarUsuarios, darPlan, darPlanClub, enviarmeInforme, fijarPistasExtra, quitarPlan, quitarPlanClub, useEsAdmin,
 } from '../data/admin'
 import {
+  importeClub,
   FILTROS_ADMIN, FILTROS_CLUB_ADMIN, FILTROS_COACH_ADMIN, etiquetaPlanCoach, coachConPlan, aCsv, diasHastaFecha, etiquetaPlan, etiquetaPlanClub, clubConPlan,
   type ClubAdmin, type CoachAdmin, type FiltroCoachAdmin, type FiltroAdmin, type FiltroClubAdmin, type ResumenAdmin, type SemanaAdmin, type UsuarioAdmin,
 } from '../lib/admin'
-import { NOMBRE_PLAN_CLUB, euros, type OrigenPlan, type PlanClub } from '../lib/planes'
+import { NOMBRE_PLAN_CLUB, PISTAS_INCLUIDAS, euros, type OrigenPlan, type PlanClub } from '../lib/planes'
 import { fechaConAnio, sinFechaDeFin, textoDias } from '../lib/miPlan'
 
 const PAGINA = 50
@@ -346,6 +347,17 @@ function FichaClub({ c, onCerrar, onCambio }: { c: ClubAdmin; onCerrar: () => vo
   const [accion, setAccion] = useState<AccionClub>(null)
   const [ocupado, setOcupado] = useState(false)
   const nombre = NOMBRE_PLAN_CLUB[plan]
+  const [extra, setExtra] = useState(String(c.pistasExtra))
+  const nExtra = Number(extra)
+  const extraValida = extra.trim() !== '' && Number.isInteger(nExtra) && nExtra >= 0 && nExtra <= 50
+  const importe = importeClub(c, extraValida ? nExtra : c.pistasExtra)
+  const guardarExtra = async () => {
+    setOcupado(true)
+    const r = await fijarPistasExtra(c.id, nExtra)
+    setOcupado(false)
+    if (!r.ok) { toast(r.error); return }
+    await onCambio(`Pistas extra de ${c.nombre}: ${nExtra}`)
+  }
 
   const confirmar = async () => {
     if (!accion) return
@@ -374,6 +386,13 @@ function FichaClub({ c, onCerrar, onCambio }: { c: ClubAdmin; onCerrar: () => vo
 
       {!accion ? (
         <>
+          <h3 className="admin-sub">Pistas extra</h3>
+          <div className="fila-botones">
+            <input type="number" inputMode="numeric" min={0} max={50} aria-label="Pistas reservables extra" value={extra} onChange={(e) => setExtra(e.target.value)} />
+            <button className="btn" disabled={ocupado || !extraValida || nExtra === c.pistasExtra} onClick={() => void guardarExtra()}>Guardar</button>
+          </div>
+          <small className="suave">{PISTAS_INCLUIDAS} pistas incluidas en el plan. {importe ? `Importe: ${importe}.` : 'Sin plan: no admite reservas.'}</small>
+
           <h3 className="admin-sub">Plan</h3>
           <div className="filtros" role="group" aria-label="Plan de club">
             {(['club', 'club_pro'] as const).map((p) => <button key={p} className={`chip${plan === p ? ' activa' : ''}`} aria-pressed={plan === p} onClick={() => setPlan(p)}>{NOMBRE_PLAN_CLUB[p]}</button>)}

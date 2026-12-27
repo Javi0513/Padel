@@ -280,9 +280,35 @@ export const FILAS_COMPARATIVA: FilaComparativa[] = [
   { etiqueta: 'Insignia PRO junto a tu nombre', gratis: '—', pro: SI },
 ]
 
-export const TEXTO_RESERVAS_CLUB = 'Reservas de pista con las formas de pago de tu club'
+/* ---------- Precio por pista en las reservas (0019_pistas_extra.sql repite las 4 incluidas y los importes) ---------- */
 
-export const NOTA_CLUB = `Los planes Club y Club Pro (para clubes) incluyen las reservas de pista (con el club verificado; el jugador paga directamente al club) y quitan el límite de torneos y de parejas a los torneos de un club con plan en vigor, sea cual sea el plan de quien los organiza. Club Pro añade además el directo para muchos espectadores: hasta ${CUPOS_DIRECTO_CF.espectadoresPorDirecto} por directo y ${CUPOS_DIRECTO_CF.horasMes} horas de espectador al mes, para los directos que emite el gestor del club. Los clubes con plan Club o Club Pro también pueden poner los logos de sus patrocinadores en el directo de sus torneos. Puedes probarlos ${PRUEBA_CLUB_DIAS} días gratis con un club tuyo (una vez por club y por usuario); después se contratan por contacto.`
+/** Pistas reservables incluidas en Club y Club Pro. */
+export const PISTAS_INCLUIDAS = 4
+export const PRECIO_PISTA_EXTRA_MES = 5
+export const PRECIO_PISTA_EXTRA_ANO = 50
+
+const precioPistaExtra = (periodo: Periodo) => (periodo === 'anual' ? PRECIO_PISTA_EXTRA_ANO : PRECIO_PISTA_EXTRA_MES)
+
+/** «Reservas hasta 4 pistas · +5 €/mes por pista extra» */
+export const textoPistasClub = (periodo: Periodo = 'mensual') =>
+  `Reservas hasta ${PISTAS_INCLUIDAS} pistas · +${euros(precioPistaExtra(periodo))}${periodo === 'anual' ? '/año' : '/mes'} por pista extra`
+
+export const AVISO_PRUEBA_PISTAS = `Tras la prueba: ${PISTAS_INCLUIDAS} pistas incluidas y +${euros(PRECIO_PISTA_EXTRA_MES)}/mes por cada pista extra`
+
+/** Cuota de un plan de club con sus pistas extra, en el periodo elegido. */
+export const cuotaClub = (plan: PlanClub, periodo: Periodo, pistasExtra = 0): number =>
+  precioDe(plan === 'club_pro' ? 'clubPro' : 'club', periodo) + pistasExtra * precioPistaExtra(periodo)
+
+/**
+ * Pistas reservables que permite el plan (igual que `club_pistas_reservables_max`): null = sin límite (prueba en curso),
+ * 4 + extra con plan vigente, 0 sin plan.
+ */
+export function pistasReservablesMax(c: InfoPlanClub | null | undefined, pistasExtra = 0, ahora: number = Date.now()): number | null {
+  if (!clubPlanVigente(c, ahora)) return 0
+  return c!.planOrigen === 'prueba' ? null : PISTAS_INCLUIDAS + pistasExtra
+}
+
+export const NOTA_CLUB = `Los planes Club y Club Pro (para clubes) incluyen las reservas de pista (hasta ${PISTAS_INCLUIDAS} pistas, y +${PRECIO_PISTA_EXTRA_MES} €/mes o +${PRECIO_PISTA_EXTRA_ANO} €/año por cada pista extra; durante la prueba, todas; con el club verificado; el jugador paga directamente al club) y quitan el límite de torneos y de parejas a los torneos de un club con plan en vigor, sea cual sea el plan de quien los organiza. Club Pro añade además el directo para muchos espectadores: hasta ${CUPOS_DIRECTO_CF.espectadoresPorDirecto} por directo y ${CUPOS_DIRECTO_CF.horasMes} horas de espectador al mes, para los directos que emite el gestor del club. Los clubes con plan Club o Club Pro también pueden poner los logos de sus patrocinadores en el directo de sus torneos. Puedes probarlos ${PRUEBA_CLUB_DIAS} días gratis con un club tuyo (una vez por club y por usuario); después se contratan por contacto.`
 
 export interface FilaComparativaCoach { etiqueta: string; gratis: string; coach: string }
 

@@ -158,3 +158,16 @@ describe('protección de la función', () => {
     expect(await autorizar(post({ 'x-informe-secreto': 'SECRETO-BUENO' }), mundo().cfg)).toEqual({ modo: 'todos' })
   })
 })
+
+describe('informe: ingresos de clubes (0019)', () => {
+  const clubes_planes = [{ nombre: 'Club <X>', plan: 'club', origen: 'pago', pistas_extra: 2, ingresos_mes: 39 }]
+  it('salen si el servidor los da, escapados', () => {
+    const d = { ...DATOS, totales: { ...DATOS.totales, clubes_ingresos_mes: 39 }, clubes_planes }
+    expect(htmlInforme(d)).toContain('Ingresos de clubes: 39,00 € al mes')
+    expect(htmlInforme(d)).toContain('Club &lt;X&gt;')
+    expect(textoInforme(d)).toContain('2 pistas extra')
+  })
+  it('sin 0019 no aparece la sección', () => {
+    expect(htmlInforme(DATOS)).not.toContain('Ingresos de clubes')
+  })
+})

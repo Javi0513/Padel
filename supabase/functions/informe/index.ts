@@ -21,7 +21,7 @@ export interface DatosInforme {
   generado: string
   desde: string
   dias: number
-  totales: { usuarios: number; confirmados: number; nuevos: number; pro_pago: number; en_prueba: number; regalo: number; caducan_7_dias: number; ingresos_mes: number }
+  totales: { usuarios: number; confirmados: number; nuevos: number; pro_pago: number; en_prueba: number; regalo: number; caducan_7_dias: number; ingresos_mes: number; clubes_ingresos_mes?: number }
   nuevos: Persona[]
   pruebas: Persona[]
   caducan: Persona[]
@@ -31,6 +31,8 @@ export interface DatosInforme {
   /** 0015: pruebas de coach en curso y planes de coach que caducan en 7 días; ausentes en servidores sin 0015 */
   coaches_prueba?: Persona[]
   coaches_caducan?: Persona[]
+  /** 0019: clubes con plan en curso, sus pistas extra y la cuota mensual estimada; ausente en servidores sin 0019 */
+  clubes_planes?: { nombre: string; plan: string; origen: string; pistas_extra: number; ingresos_mes: number }[]
   semanas: { semana: string; registros: number }[]
   admins: string[]
 }
@@ -77,6 +79,19 @@ export function graficoSemanas(semanas: { semana: string; registros: number }[])
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" aria-label="Registros por semana">${filas}</table>`
 }
 
+type ClubPlan = NonNullable<DatosInforme['clubes_planes']>[number]
+const origenPlan = (o: string | null | undefined) => (o === 'pago' ? 'Pago' : o === 'regalo' ? 'Regalo' : 'Prueba')
+const detalleClub = (c: ClubPlan) =>
+  `${c.plan === 'club_pro' ? 'Club Pro' : 'Club'} · ${origenPlan(c.origen)} · ${c.pistas_extra} ${c.pistas_extra === 1 ? 'pista extra' : 'pistas extra'} · ${euros(c.ingresos_mes)}/mes`
+
+/** Sección de ingresos de clubes (vacía en servidores sin 0019). */
+function seccionClubes(d: DatosInforme): string {
+  if (!d.clubes_planes) return ''
+  const filas = d.clubes_planes.map((c) => ({ nombre: c.nombre, correo: detalleClub(c) }))
+  return `${titulo(`Ingresos de clubes: ${euros(d.totales.clubes_ingresos_mes ?? 0)} al mes (estimados)`)}
+          ${lista(filas, 'Ningún club tiene plan en curso.', () => '')}`
+}
+
 /** Plantilla HTML del informe (mismo estilo que supabase/correos/). Todo lo que viene de usuarios va escapado. */
 export function htmlInforme(d: DatosInforme): string {
   const t = d.totales
@@ -118,6 +133,7 @@ export function htmlInforme(d: DatosInforme): string {
           ${lista(d.clubes_prueba ?? [], 'No hay clubes en prueba.', (p) => `${p.origen === 'club_pro' ? 'Club Pro' : 'Club'} · hasta el ${p.hasta ? corta(p.hasta) : ''}`)}
           ${titulo(`Planes de club que caducan en 7 días (${(d.clubes_caducan ?? []).length})`)}
           ${lista(d.clubes_caducan ?? [], 'No caduca ningún plan de club esta semana.', (p) => `${p.origen === 'pago' ? 'Pago' : p.origen === 'regalo' ? 'Regalo' : 'Prueba'} · ${p.hasta ? corta(p.hasta) : ''}`)}
+          ${seccionClubes(d)}
           ${titulo(`Coaches en prueba (${(d.coaches_prueba ?? []).length})`)}
           ${lista(d.coaches_prueba ?? [], 'No hay coaches en prueba.', (p) => `hasta el ${p.hasta ? corta(p.hasta) : ''}`)}
           ${titulo(`Planes de coach que caducan en 7 días (${(d.coaches_caducan ?? []).length})`)}
@@ -144,6 +160,7 @@ export function textoInforme(d: DatosInforme): string {
     `Ingresos estimados al mes: ${euros(t.ingresos_mes)}`,
     `Clubes en prueba: ${(d.clubes_prueba ?? []).length} · Planes de club que caducan en 7 días: ${(d.clubes_caducan ?? []).length}`,
     `Coaches en prueba: ${(d.coaches_prueba ?? []).length} · Planes de coach que caducan en 7 días: ${(d.coaches_caducan ?? []).length}`,
+    ...(d.clubes_planes ? [`Ingresos de clubes al mes (estimados): ${euros(d.totales.clubes_ingresos_mes ?? 0)}`, ...d.clubes_planes.map((c) => `- ${c.nombre}: ${detalleClub(c)}`)] : []),
     '', 'Nuevos:', ...d.nuevos.slice(0, 30).map((p) => `- ${p.nombre} <${p.correo ?? ''}>`),
   ].join('\n')
 }

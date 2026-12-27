@@ -227,6 +227,7 @@ const lista: PasoTutorial[] = [
   { id: 'reservas.mis', ruta: '/', objetivo: sel('inicio-reservas'), icono: 'lista', titulo: 'Mis reservas', texto: 'Aquí tienes tus reservas, cómo pagarlas y su código. Puedes cancelarlas dentro del plazo que marca el club.', requiere: (c) => c.clubes },
   { id: 'reservas.gestor', accion: abrirMiClub('club'), objetivo: sel('club-reservas'), opcional: true, icono: 'ajustes', titulo: 'Si gestionas un club', texto: 'En la página de tu club tienes el apartado Reservas. Para activarlas, el club tiene que estar verificado y tener plan Club o Club Pro, o su prueba gratis.', requiere: (c) => c.clubes },
   { id: 'reservas.cuadrante', accion: abrirMiClub('cuadrante'), objetivo: sel('reservas-cuadrante'), opcional: true, icono: 'torneos', titulo: 'El cuadrante del día', texto: 'Ves cada pista por horas: toca una reserva para marcarla pagada o cancelarla. Toca una hora libre para bloquearla por clase, torneo o mantenimiento.', requiere: (c) => c.clubes },
+  { id: 'reservas.limite', accion: abrirMiClub('config'), objetivo: sel('reservas-limite'), opcional: true, icono: 'torneos', titulo: 'Cuántas pistas puedes activar', texto: 'El contador «Pistas reservables» muestra las de tu plan: 4, más +5 €/mes o +50 €/año por pista extra (en la prueba, todas). Si te pasas, elige con las flechas cuáles cuentan o pulsa «Contratar más pistas».', requiere: (c) => c.clubes },
   { id: 'reservas.config', accion: abrirMiClub('config'), objetivo: sel('reservas-config'), opcional: true, icono: 'ajustes', titulo: 'Configura tus reservas', texto: 'En «Configuración» pones pistas, horario, duraciones, tarifas y cómo te pagan. Actívalas cuando esté todo listo.', requiere: (c) => c.clubes },
 
   // ---------- Nueva guía (0.16) ----------
@@ -265,7 +266,7 @@ export const GUIAS: Tutorial[] = [
   guia('guia-amigos', 'Amigos, mensajes y peñas', 'Añade amigos, escribe mensajes y crea tu peña.', ['amigos.qr', 'amigos.tabs', 'amigos.mensajes', 'amigos.invitar', 'penas.crear', 'penas.codigo'], (c) => c.social),
   guia('guia-retos', 'Retos y logros', 'Reta a tus amigos y colecciona medallas.', ['retos.retar', 'retos.lista', 'retos.flujo', 'logros.rejilla', 'logros.filtros'], (c) => c.social),
   guia('guia-clubes', 'Clubes', 'Catálogo con mapa, favoritos y cómo proponer el tuyo.', ['clubes.buscar', 'clubes.filtros', 'clubes.vista', 'clubes.seguir', 'clubes.proponer', 'clubes.perfil', 'planes.club-estado', 'patro.club'], (c) => c.clubes),
-  guia('guia-reservas', 'Reservas de pista', 'Reservar pista y, si gestionas un club, el cuadrante y la configuración.', ['reservas.jugador', 'reservas.mis', 'reservas.gestor', 'reservas.cuadrante', 'reservas.config'], (c) => c.clubes),
+  guia('guia-reservas', 'Reservas de pista', 'Reservar pista y, si gestionas un club, el cuadrante y la configuración.', ['reservas.jugador', 'reservas.mis', 'reservas.gestor', 'reservas.cuadrante', 'reservas.config', 'reservas.limite'], (c) => c.clubes),
   guia('guia-coach', 'Coach', 'Ficha de coach, alumnos, grupos, agenda y plan Coach; y la vista de alumno.', ['coach.activar', 'coach.invitar', 'coach.alumnos', 'coach.grupos', 'coach.agenda', 'coach.mi-coach', 'coach.jugada-enlace', 'coach.planes'], (c) => c.coach),
   guia('guia-cuenta', 'Tu cuenta', 'Correo, contraseña, cambio de correo, dispositivos y descarga de tus datos.', ['cuenta.privacidad', 'cuenta.correo', 'planes.tu-plan', 'cuenta.seguridad', 'cuenta.dispositivos', 'perfil.exportar']),
   guia('guia-planes', 'Planes Gratis y Pro', 'Qué incluye cada plan, las pruebas gratis (7 días Pro, 14 días club) y los límites.', ['planes.cabecera', 'planes.perfil', 'planes.tarjetas', 'planes.club-pro', 'planes.prueba-club', 'planes.garantia', 'planes.tabla', 'planes.tu-plan']),
@@ -276,6 +277,7 @@ export const GUIAS: Tutorial[] = [
 
 /** Tutoriales de novedades, de la más nueva a la más antigua. */
 export const VERSIONES: Tutorial[] = [
+  version('0.30.0', 'Precio por pista', 'Cuántas pistas reservables incluye tu plan y cómo contratar más.', ['reservas.limite'], (c) => c.clubes),
   version('0.29.0', 'Reservas de pista', 'Reserva pista desde el club y, si lo gestionas, lleva el cuadrante y los cobros.', ['reservas.jugador', 'reservas.mis', 'reservas.gestor', 'reservas.cuadrante', 'reservas.config'], (c) => c.clubes),
   version('0.28.0', 'Descargar mis datos', 'Llévate una copia de tus datos desde Perfil.', ['perfil.exportar']),
   version('0.27.0', 'Imprimir el torneo y garantía', 'Imprime cuadro y horarios, y conoce la garantía de torneo y quién hay detrás.', ['imprimir.abrir', 'imprimir.boton', 'planes.garantia', 'perfil.quien']),

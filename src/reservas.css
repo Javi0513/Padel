@@ -57,3 +57,10 @@
 .bloque-tarifa .filtros { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .bloque-tarifa .filtros .chip { padding-inline: 0; min-width: 0; }
 .opciones input { width: 20px; height: 20px; min-height: 0; flex: none; accent-color: var(--accent); margin: 0; }
+
+/* Límite de pistas reservables (0.30) */
+.pistas-limite { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.pistas-limite .aviso { margin: 0; }
+.orden-pista { display: flex; align-items: center; gap: 6px; flex-basis: 100%; }
+.orden-pista small { flex: 1; }
+.orden-pista small.no-admite { color: var(--warn); font-weight: 700; }

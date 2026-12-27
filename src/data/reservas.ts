@@ -4,9 +4,10 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { clave } from '../lib/entorno'
-import { clubPlanVigente } from '../lib/planes'
+import { clubPlanVigente, pistasReservablesMax } from '../lib/planes'
 import {
   calcularDisponibilidad, comprobarReserva, formasDe, limpiarConfig, traducirErrorReserva, validarConfig,
+  pistasQueCuentan, superaMaximoPistas,
   type CodigoReserva, type ConfigReservas, type DatosPago, type Disponibilidad, type EstadoReserva, type FormaPago, type MotivoBloqueo, type Pista,
 } from '../lib/reservas'
 import { modoRemoto, supabase } from '../lib/supabase'
@@ -57,7 +58,15 @@ export interface ReservaDia {
   nombre: string | null
 }
 export interface PistaEdit extends Omit<Pista, 'id'> { id?: string }
-export interface ConfigGestor { config: ConfigReservas | null; pistas: Pista[]; plan_vigente: string | null }
+export interface ConfigGestor {
+  config: ConfigReservas | null
+  pistas: Pista[]
+  plan_vigente: string | null
+  /** 0019: máximo de pistas reservables (null = sin límite, en la prueba). Ausente si el servidor no tiene 0019. */
+  pistas_max?: number | null
+  pistas_extra?: number
+  en_prueba?: boolean
+}
 
 const bien = <T,>(valor: T): Res<T> => ({ ok: true, valor })
 const mal = (error: string): Res<never> => ({ ok: false, error })
@@ -102,6 +111,8 @@ const activas = (clubId: string) => {
   const c = clubDe(clubId)
   return !!leer().configs[clubId]?.config.activo && !!c?.creadoPor && !!c.verificado && !!clubPlanVigente(c)
 }
+// En la demo ningún club tiene pistas extra contratadas.
+const maxPistas = (clubId: string) => pistasReservablesMax(clubDe(clubId))
 const nombreDe = (id: string | null) => getState().players.find((p) => p.id === id)?.nombre ?? 'Jugador eliminado'
 const nuevoCodigo = () => Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('')
 
@@ -126,7 +137,9 @@ function comoMia(r: ReservaLocal): MiReserva {
 async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<Res<T>> {
   try {
     const r = await supabase!.rpc(fn, args)
-    return r.error ? mal(traducirErrorReserva(r.error.message ?? '', r.error.code)) : bien(r.data as T)
+    if (!r.error) return bien(r.data as T)
+    // El límite de pistas (PL044) trae el detalle con los números
+    return mal((r.error.code === 'PL044' && r.error.details) || traducirErrorReserva(r.error.message ?? '', r.error.code))
   } catch (e) {
     return mal(traducirErrorReserva(String((e as Error)?.message ?? e)))
   }
@@ -146,7 +159,7 @@ export async function disponibilidadDia(clubId: string, fecha: string): Promise<
   if (remoto()) return rpc('disponibilidad', { p_club: clubId, p_fecha: fecha })
   if (!activas(clubId)) return malCodigo('reservas_no_activas')
   const { config, pistas } = leer().configs[clubId]
-  return bien(calcularDisponibilidad(config, pistas, leer().reservas.filter((r) => r.club_id === clubId), fecha))
+  return bien(calcularDisponibilidad(config, pistasQueCuentan(pistas, maxPistas(clubId)), leer().reservas.filter((r) => r.club_id === clubId), fecha))
 }
 
 export async function reservar(o: { clubId: string; pistaId: string; inicio: string; duracion: number; forma: FormaPago }): Promise<Res<MiReserva>> {
@@ -156,6 +169,7 @@ export async function reservar(o: { clubId: string; pistaId: string; inicio: str
   const { config, pistas } = d.configs[o.clubId]
   const pista = pistas.find((p) => p.id === o.pistaId)
   if (!pista) return malCodigo('reserva_no_existe')
+  if (pista.activa && !pistasQueCuentan(pistas, maxPistas(o.clubId)).includes(pista)) return malCodigo('reserva_pista_no_admite')
   const jugador = yo()
   const inicio = Date.parse(o.inicio)
   const c = comprobarReserva({
@@ -201,7 +215,10 @@ export async function configGestor(clubId: string): Promise<Res<ConfigGestor>> {
   if (!esGestor(clubId)) return malCodigo('club_no_editable')
   const d = leer().configs[clubId]
   const c = clubDe(clubId)
-  return bien({ config: d?.config ?? null, pistas: d?.pistas ?? [], plan_vigente: c ? clubPlanVigente(c) : null })
+  return bien({
+    config: d?.config ?? null, pistas: d?.pistas ?? [], plan_vigente: c ? clubPlanVigente(c) : null,
+    pistas_max: maxPistas(clubId), pistas_extra: 0, en_prueba: !!clubPlanVigente(c) && c?.planOrigen === 'prueba',
+  })
 }
 
 export async function guardarReservas(clubId: string, config: ConfigReservas, pistas: PistaEdit[]): Promise<Res<unknown>> {
@@ -212,6 +229,11 @@ export async function guardarReservas(clubId: string, config: ConfigReservas, pi
   if (!esGestor(clubId)) return malCodigo('club_no_editable')
   if (limpia.activo && !clubDe(clubId)?.verificado) return malCodigo('club_sin_verificar')
   const d = leer()
+  const antes = d.configs[clubId]
+  if (superaMaximoPistas({
+    activo: limpia.activo, activas: lista.filter((p) => p.activa).length, max: maxPistas(clubId),
+    antesActivo: !!antes?.config.activo, antesActivas: antes?.pistas.filter((p) => p.activa).length ?? 0,
+  })) return malCodigo('pistas_limite')
   const nuevas: Pista[] = lista.map((p) => ({ ...p, id: p.id ?? `pista-${nuevoCodigo()}` }))
   const fuera = (d.configs[clubId]?.pistas ?? []).filter((p) => !nuevas.some((n) => n.id === p.id) && d.reservas.some((r) => r.pista_id === p.id))
   d.configs[clubId] = { config: limpia, pistas: [...nuevas, ...fuera.map((p) => ({ ...p, activa: false }))] }
