@@ -9,7 +9,9 @@ const DIRECCION_DEMO = 'Dirección de ejemplo (demo)'
 
 export const CLUBES_DEMO: Club[] = [
   { id: 'club-1', nombre: 'Club Pádel Chamartín', direccion: DIRECCION_DEMO, municipio: 'Madrid', lat: 40.46, lng: -3.68, pistas: 8, tipo: 'mixto',
-    superficie: 'Césped artificial', servicios: ['vestuarios', 'duchas', 'parking', 'cafeteria', 'tienda', 'alquiler_palas'], creadoPor: null, verificado: true },
+    superficie: 'Césped artificial', servicios: ['vestuarios', 'duchas', 'parking', 'cafeteria', 'tienda', 'alquiler_palas'], creadoPor: 'me', verificado: true,
+    // Club de ejemplo de las reservas (v0.29): lo gestiona la cuenta demo y tiene plan Club
+    clubPlan: 'club', planOrigen: 'pago', planDesde: '2026-12-01T00:00:00.000Z' },
   { id: 'club-2', nombre: 'Madrid Padel Indoor', direccion: DIRECCION_DEMO, municipio: 'Madrid', lat: 40.4, lng: -3.72, pistas: 6, tipo: 'indoor',
     superficie: 'Moqueta', servicios: ['vestuarios', 'duchas', 'cafeteria', 'iluminacion'], creadoPor: null, verificado: true },
   { id: 'club-3', nombre: 'Real Club Somosaguas', direccion: DIRECCION_DEMO, municipio: 'Pozuelo de Alarcón', lat: 40.43, lng: -3.8, pistas: 10, tipo: 'outdoor',

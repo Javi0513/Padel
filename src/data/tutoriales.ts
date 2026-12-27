@@ -64,6 +64,26 @@ const abrirPrimerTorneo: AccionPaso = {
   cerrar: () => {},
 }
 
+/**
+ * Abre la página del club que gestionas (si hay) y, según el destino, su cuadrante o su configuración de reservas. Los pasos
+ * no llevan `ruta`: se navega desde donde se esté, en varios tiempos.
+ */
+const abrirMiClub = (destino: 'club' | 'cuadrante' | 'config'): AccionPaso => ({
+  clave: `reservas-${destino}`,
+  abrir: () => {
+    const hay = (n: string) => !!document.querySelector(sel(n))
+    if (hay(destino === 'club' ? 'club-reservas' : destino === 'cuadrante' ? 'reservas-cuadrante' : 'reservas-config')) return true
+    if (destino === 'config' && hay('reservas-tab-config')) { pulsar('reservas-tab-config'); return false }
+    if (destino === 'cuadrante' && hay('reservas-tab-cuadrante')) { pulsar('reservas-tab-cuadrante'); return false }
+    if (destino !== 'club' && hay('club-reservas')) { pulsar('club-reservas-boton'); return false }
+    if (pulsar('clubes-mio')) return false
+    if (hay('clubes-seguir')) return true // la lista está pintada y no gestionas ningún club: el paso se enseña centrado
+    window.location.hash = '#/clubes'
+    return false
+  },
+  cerrar: () => {},
+})
+
 const lista: PasoTutorial[] = [
   // ---------- Inicio y navegación ----------
   { id: 'nav', ruta: '/', objetivo: sel('nav'), icono: 'inicio', titulo: 'Cinco pestañas', texto: 'Inicio, Jugar, Torneos, Directo y Perfil: desde aquí llegas a todo lo de Palazo.' },
@@ -202,6 +222,13 @@ const lista: PasoTutorial[] = [
   { id: 'patro.emitir', ruta: '/directo/emitir', objetivo: sel('emitir-patro'), icono: 'patro', titulo: 'Logos de este directo', texto: 'Elige los del club, los de un torneo tuyo o sube logos solo para este directo, y enciende o apaga «Mostrar patrocinadores». También está en Ajustes durante el partido.' },
   { id: 'patro.ver', ruta: '/directo', objetivo: sel('directo-enlace'), icono: 'directo', titulo: 'Así lo ve el público', texto: 'Quien abre el enlace ve los logos en una franja «Patrocinado por» que rota cada pocos segundos, también en pantalla completa y en la tele. Si graban con marcador, sale en la esquina.' },
 
+  // ---------- Reservas de pista (0.29) ----------
+  { id: 'reservas.jugador', accion: abrirMiClub('club'), objetivo: sel('club-reservar'), opcional: true, icono: 'pin', titulo: 'Reserva pista', texto: 'En la página de un club con reservas activas, pulsa «Reservar pista» y elige día, duración y hora con su precio. Pagas directamente al club: Palazo no cobra ni guarda tu dinero.', requiere: (c) => c.clubes },
+  { id: 'reservas.mis', ruta: '/', objetivo: sel('inicio-reservas'), icono: 'lista', titulo: 'Mis reservas', texto: 'Aquí tienes tus reservas, cómo pagarlas y su código. Puedes cancelarlas dentro del plazo que marca el club.', requiere: (c) => c.clubes },
+  { id: 'reservas.gestor', accion: abrirMiClub('club'), objetivo: sel('club-reservas'), opcional: true, icono: 'ajustes', titulo: 'Si gestionas un club', texto: 'En la página de tu club tienes el apartado Reservas. Para activarlas, el club tiene que estar verificado y tener plan Club o Club Pro, o su prueba gratis.', requiere: (c) => c.clubes },
+  { id: 'reservas.cuadrante', accion: abrirMiClub('cuadrante'), objetivo: sel('reservas-cuadrante'), opcional: true, icono: 'torneos', titulo: 'El cuadrante del día', texto: 'Ves cada pista por horas: toca una reserva para marcarla pagada o cancelarla. Toca una hora libre para bloquearla por clase, torneo o mantenimiento.', requiere: (c) => c.clubes },
+  { id: 'reservas.config', accion: abrirMiClub('config'), objetivo: sel('reservas-config'), opcional: true, icono: 'ajustes', titulo: 'Configura tus reservas', texto: 'En «Configuración» pones pistas, horario, duraciones, tarifas y cómo te pagan. Actívalas cuando esté todo listo.', requiere: (c) => c.clubes },
+
   // ---------- Nueva guía (0.16) ----------
   { id: 'guia.novedad', ruta: '/', posicion: 'centro', icono: 'lista', titulo: 'Nueva guía de uso', texto: 'Ahora cada apartado tiene su tutorial paso a paso, y cada novedad que llegue traerá el suyo.' },
   { id: 'guia.ayuda', ruta: '/', objetivo: sel('inicio-ayuda'), icono: 'lista', titulo: 'El botón «?»', texto: 'Desde Inicio, este botón abre la Guía de uso en cualquier momento.' },
@@ -238,6 +265,7 @@ export const GUIAS: Tutorial[] = [
   guia('guia-amigos', 'Amigos, mensajes y peñas', 'Añade amigos, escribe mensajes y crea tu peña.', ['amigos.qr', 'amigos.tabs', 'amigos.mensajes', 'amigos.invitar', 'penas.crear', 'penas.codigo'], (c) => c.social),
   guia('guia-retos', 'Retos y logros', 'Reta a tus amigos y colecciona medallas.', ['retos.retar', 'retos.lista', 'retos.flujo', 'logros.rejilla', 'logros.filtros'], (c) => c.social),
   guia('guia-clubes', 'Clubes', 'Catálogo con mapa, favoritos y cómo proponer el tuyo.', ['clubes.buscar', 'clubes.filtros', 'clubes.vista', 'clubes.seguir', 'clubes.proponer', 'clubes.perfil', 'planes.club-estado', 'patro.club'], (c) => c.clubes),
+  guia('guia-reservas', 'Reservas de pista', 'Reservar pista y, si gestionas un club, el cuadrante y la configuración.', ['reservas.jugador', 'reservas.mis', 'reservas.gestor', 'reservas.cuadrante', 'reservas.config'], (c) => c.clubes),
   guia('guia-coach', 'Coach', 'Ficha de coach, alumnos, grupos, agenda y plan Coach; y la vista de alumno.', ['coach.activar', 'coach.invitar', 'coach.alumnos', 'coach.grupos', 'coach.agenda', 'coach.mi-coach', 'coach.jugada-enlace', 'coach.planes'], (c) => c.coach),
   guia('guia-cuenta', 'Tu cuenta', 'Correo, contraseña, cambio de correo, dispositivos y descarga de tus datos.', ['cuenta.privacidad', 'cuenta.correo', 'planes.tu-plan', 'cuenta.seguridad', 'cuenta.dispositivos', 'perfil.exportar']),
   guia('guia-planes', 'Planes Gratis y Pro', 'Qué incluye cada plan, las pruebas gratis (7 días Pro, 14 días club) y los límites.', ['planes.cabecera', 'planes.perfil', 'planes.tarjetas', 'planes.club-pro', 'planes.prueba-club', 'planes.garantia', 'planes.tabla', 'planes.tu-plan']),
@@ -248,6 +276,7 @@ export const GUIAS: Tutorial[] = [
 
 /** Tutoriales de novedades, de la más nueva a la más antigua. */
 export const VERSIONES: Tutorial[] = [
+  version('0.29.0', 'Reservas de pista', 'Reserva pista desde el club y, si lo gestionas, lleva el cuadrante y los cobros.', ['reservas.jugador', 'reservas.mis', 'reservas.gestor', 'reservas.cuadrante', 'reservas.config'], (c) => c.clubes),
   version('0.28.0', 'Descargar mis datos', 'Llévate una copia de tus datos desde Perfil.', ['perfil.exportar']),
   version('0.27.0', 'Imprimir el torneo y garantía', 'Imprime cuadro y horarios, y conoce la garantía de torneo y quién hay detrás.', ['imprimir.abrir', 'imprimir.boton', 'planes.garantia', 'perfil.quien']),
   version('0.26.0', 'Jugadas por enlace', 'Comparte una jugada con tu coach pegando el enlace de tu vídeo.', ['coach.jugada-enlace'], (c) => c.coach),

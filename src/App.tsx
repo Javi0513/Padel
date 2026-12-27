@@ -46,6 +46,9 @@ import { MiCoach } from './pages/MiCoach'
 import { Clubes } from './pages/Clubes'
 import { ClubForm } from './pages/ClubForm'
 import { ClubPagina } from './pages/ClubPagina'
+import { ReservarPista } from './pages/ReservarPista'
+import { MisReservas } from './pages/MisReservas'
+import { GestorReservas } from './pages/GestorReservas'
 import { GuiaUso } from './pages/GuiaUso'
 import { GestorTutorial } from './components/GestorTutorial'
 import { Planes } from './pages/Planes'
@@ -147,6 +150,9 @@ export function App() {
           <Route path="/clubes/nuevo" element={<ClubForm />} />
           <Route path="/clubes/:id" element={<ClubPagina />} />
           <Route path="/clubes/:id/editar" element={<ClubForm />} />
+          <Route path="/clubes/:id/reservar" element={<ReservarPista />} />
+          <Route path="/clubes/:id/reservas" element={<GestorReservas />} />
+          <Route path="/reservas" element={<MisReservas />} />
           <Route path="/penas" element={<Penas />} />
           <Route path="/pena/unirse/:codigo" element={<PenaUnirse />} />
           <Route path="/pena/:id" element={<PenaPagina />} />

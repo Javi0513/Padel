@@ -1,0 +1,59 @@
+/* Reservas de pista (v0.29.0) */
+.tira { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.tira > * { flex: none; }
+.tira .chip { white-space: nowrap; }
+.huecos { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+.hueco { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 52px; justify-content: center; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--accent-soft); color: var(--text); font: inherit; cursor: pointer; }
+.hueco strong { font-size: 16px; }
+.hueco small { color: var(--accent-text); font-weight: 600; }
+.hueco:disabled { background: transparent; border-color: var(--border); border-style: dashed; cursor: default; opacity: 0.55; }
+.hueco:disabled small { color: var(--text-2); font-weight: 400; }
+.opciones { display: grid; gap: 8px; border: 0; padding: 0; margin: 0; }
+.opciones label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 12px; cursor: pointer; }
+.opciones label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.dato-pago { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.dato-pago span { display: flex; flex-direction: column; min-width: 0; }
+.dato-pago strong { overflow-wrap: anywhere; font-size: 16px; }
+
+/* Cuadrante del gestor */
+.cuadrante-caja { overflow-x: auto; margin: 0 -4px; }
+.cuadrante { border-collapse: separate; border-spacing: 3px; width: max-content; min-width: 100%; }
+.cuadrante th { font-size: 12.5px; font-weight: 700; color: var(--text-2); padding: 2px 4px; white-space: nowrap; }
+.cuadrante thead th { min-width: 104px; }
+.cuadrante tbody th, .cuadrante thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); min-width: 46px; text-align: right; }
+.cuadrante td { height: 40px; padding: 0; vertical-align: top; }
+.celda { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1px; width: 100%; height: 100%; min-height: 40px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; max-width: 140px; }
+.cuadrante td > .celda { position: relative; }
+.celda span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.celda.libre { border-style: dashed; color: var(--text-2); align-items: center; }
+.celda.pendiente, .leyenda .pendiente { background: rgba(255, 200, 61, 0.18); border-color: var(--warn); }
+.celda.pagada, .leyenda .pagada { background: var(--accent-soft); border-color: var(--accent); }
+.celda.bloqueo, .leyenda .bloqueo { background: repeating-linear-gradient(45deg, rgba(150, 150, 150, 0.22) 0 6px, transparent 6px 12px); border-color: var(--text-2); }
+.leyenda { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--text-2); }
+.leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.leyenda i { width: 14px; height: 14px; border-radius: 4px; border: 1px dashed var(--border-strong); }
+.leyenda i:not(.libre) { border-style: solid; }
+.nav-dia { display: flex; align-items: center; gap: 8px; }
+.nav-dia input { flex: 1; min-width: 0; }
+
+/* Configuración */
+.config-reservas select, .config-reservas textarea, .config-reservas input:not([type='checkbox']), .nav-dia input, .form-reservas select, .form-reservas input { min-height: 44px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; padding: 8px 10px; }
+.form-reservas { display: grid; gap: 10px; }
+.config-reservas textarea { width: 100%; resize: vertical; }
+.fila-pista, .fila-horario, .fila-franja { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fila-pista input[type='text'] { flex: 1 1 130px; min-width: 0; }
+.fila-horario > label:first-child { flex: 1 1 110px; }
+.config-reservas label.marca { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; }
+.bloque-tarifa { border: 1px solid var(--border); border-radius: 14px; padding: 10px; display: grid; gap: 8px; }
+.precios-tarifa { display: flex; flex-wrap: wrap; gap: 8px; }
+.precios-tarifa label { display: grid; gap: 2px; font-size: 12.5px; color: var(--text-2); }
+.precios-tarifa input { width: 90px; }
+.config-reservas .fila-pista input[type='text'] { flex-basis: 100%; width: 100%; }
+.fila-pista .icono-btn { margin-left: auto; }
+.config-reservas .fila-horario { flex-wrap: nowrap; }
+.config-reservas .fila-horario > label:first-child { flex: 0 0 112px; }
+.config-reservas .fila-horario select, .config-reservas .fila-franja select { flex: 1; width: auto; min-width: 0; }
+.config-reservas .fila-franja { flex-wrap: nowrap; }
+.bloque-tarifa .filtros { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.bloque-tarifa .filtros .chip { padding-inline: 0; min-width: 0; }
+.opciones input { width: 20px; height: 20px; min-height: 0; flex: none; accent-color: var(--accent); margin: 0; }

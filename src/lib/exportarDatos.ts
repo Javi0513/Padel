@@ -60,7 +60,8 @@ export function traducirErrorExportacion(e: unknown): string {
 // ---------------------------------------------------------------------------------------------------------------------
 
 /** Claves del almacenamiento que nunca se exportan: sesión, cola de sincronización y avisos push. */
-const EXCLUIDAS = /auth|outbox|push|vapid|dispositivo/i
+// Las reservas de la demo se exportan aparte (solo las tuyas y sin los datos de cobro de los clubes).
+const EXCLUIDAS = /auth|outbox|push|vapid|dispositivo|reservas-demo/i
 
 /** ¿Es una clave de datos de Palazo de esta compilación? (con `demo`, solo las de la demo pública; sin él, nunca las de la demo.) */
 export function esClaveExportable(k: string, demo: boolean): boolean {
@@ -101,6 +102,11 @@ export function exportarLocal(almacen: Pick<Storage, 'length' | 'key' | 'getItem
   }
   const estado = (crudos[claveEstado] ?? {}) as EstadoLocal
   delete crudos[claveEstado]
+  let reservas: unknown[] = []
+  try {
+    const r = JSON.parse(almacen.getItem((demo ? PREFIJO_DEMO : '') + 'palazo-reservas-demo-v1') ?? 'null') as { reservas?: Record<string, unknown>[] } | null
+    reservas = (r?.reservas ?? []).filter((x) => x.jugador === yoId).map(({ jugador: _j, cancelada_por: _c, ...x }) => x)
+  } catch { /* sin reservas */ }
   const jugadores = estado.players ?? []
   const nombre = (id: string) => (id === yoId ? 'tú' : jugadores.find((p) => p.id === id)?.nombre ?? 'Jugador eliminado')
   const mios = (estado.matches ?? []).filter((m) => [...m.parejaA, ...m.parejaB].includes(yoId))
@@ -117,6 +123,7 @@ export function exportarLocal(almacen: Pick<Storage, 'length' | 'key' | 'getItem
     partidos_abiertos: estado.abiertos ?? [],
     torneos: estado.torneos ?? [],
     ligas: estado.ligas ?? [],
+    reservas,
     datos_locales: crudos,
   }
 }
