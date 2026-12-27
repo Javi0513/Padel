@@ -14,11 +14,13 @@ import { GARANTIA_TORNEO } from '../lib/planes'
  * Hoja de «Probar 14 días gratis» y de «Contratar» para un plan de club. Pide un club propio (clubes.creado_por = yo), confirma y
  * activa la prueba; o muestra el resumen y abre el correo de solicitud al contacto de la app.
  */
-export function PruebaClub({ plan, periodo: periodoInicial, modo, clubInicial, onCerrar }: {
+export function PruebaClub({ plan, periodo: periodoInicial, modo, clubInicial, pistasExtra = 0, onCerrar }: {
   plan: PlanClub
   periodo: Periodo
   modo: 'probar' | 'contratar'
   clubInicial?: string
+  /** Pistas reservables extra que se incluyen en la solicitud de «Contratar» */
+  pistasExtra?: number
   onCerrar: () => void
 }) {
   const toast = useToast()
@@ -87,7 +89,7 @@ export function PruebaClub({ plan, periodo: periodoInicial, modo, clubInicial, o
   )
 
   if (modo === 'contratar') {
-    const sol = club ? solicitudContratar({ club, plan, periodo, usuario: `${yo?.nombre ?? ''} <${cuenta.email}>`.trim() }) : null
+    const sol = club ? solicitudContratar({ club, plan, periodo, pistasExtra, usuario: `${yo?.nombre ?? ''} <${cuenta.email}>`.trim() }) : null
     return (
       <Hoja titulo={titulo} onCerrar={onCerrar}>
         {mios.length > 1 && lista}
@@ -100,6 +102,7 @@ export function PruebaClub({ plan, periodo: periodoInicial, modo, clubInicial, o
             <div className="fila-sep"><small>Club</small><strong>{club.nombre}</strong></div>
             <div className="fila-sep"><small>Plan</small><strong>{nombrePlan}</strong></div>
             <div className="fila-sep"><small>Periodo</small><strong>{periodo === 'anual' ? 'Anual' : 'Mensual'}</strong></div>
+            {pistasExtra > 0 && <div className="fila-sep"><small>Pistas extra</small><strong>{pistasExtra}</strong></div>}
             <div className="fila-sep"><small>Precio</small><strong>{sol.precio}</strong></div>
           </div>
         ) : <p>Elige el club para ver el resumen.</p>}

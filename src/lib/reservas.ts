@@ -276,6 +276,22 @@ export function validarConfig(config: ConfigReservas, pistas: { nombre: string; 
   return e
 }
 
+/* ---------- Límite de pistas reservables (0019) ---------- */
+
+/** Las pistas que admiten reservas: las activas, en su orden, hasta el máximo (null = sin límite). */
+export function pistasQueCuentan<P extends { activa: boolean }>(pistas: readonly P[], max: number | null): P[] {
+  const activas = pistas.filter((p) => p.activa)
+  return max === null ? activas : activas.slice(0, max)
+}
+
+/**
+ * ¿Hay que rechazar el guardado? (igual que `club_guardar_reservas`): solo al activar las reservas o al añadir pistas activas
+ * por encima del máximo; quien ya está por encima puede seguir guardando, reordenando y desactivando.
+ */
+export function superaMaximoPistas(o: { activo: boolean; activas: number; max: number | null; antesActivo: boolean; antesActivas: number }): boolean {
+  return o.activo && o.max !== null && o.activas > o.max && (!o.antesActivo || o.activas > o.antesActivas)
+}
+
 /* ---------- Errores ---------- */
 
 const MENSAJES = {
@@ -291,6 +307,8 @@ const MENSAJES = {
   reserva_sin_tarifa: 'El club no tiene precio para esa hora.',
   reserva_no_existe: 'Esa reserva o pista ya no existe.',
   reservas_config_invalida: 'Revisa la configuración: hay algún dato no válido.',
+  pistas_limite: 'No puedes activar más pistas de las que incluye tu plan. Desactiva alguna o contrata pistas extra.',
+  reserva_pista_no_admite: 'Esta pista no admite reservas nuevas ahora mismo.',
   reserva_estado: 'La reserva ya no está en un estado que permita esa acción.',
   club_sin_verificar: AVISO_SIN_VERIFICAR,
   club_no_editable: 'Solo el gestor del club puede hacer esto.',

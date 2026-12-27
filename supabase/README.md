@@ -374,6 +374,16 @@ Desde la v0.29 los clubes con plan **Club o Club Pro** (o su prueba de 14 días)
 
 **Si vuelves a ejecutar 0004-0008 o 0015 después de 0018**, `push_encolar` pierde la preferencia `reservas`; **si repites 0017**, la exportación pierde la sección `reservas`: en ambos casos **ejecuta 0018 otra vez**.
 
+## Precio por pista en las reservas (0019)
+
+Desde la v0.30, Club y Club Pro incluyen reservas en **hasta 4 pistas**; cada pista extra cuesta **+5 €/mes o +50 €/año**. Durante la prueba de 14 días, todas.
+
+1. **SQL**: SQL Editor → pega `supabase/migrations/0019_pistas_extra.sql` → **Run**. Necesita 0001-0018 y es idempotente.
+2. **Función Edge `informe`**: vuelve a desplegarla con el `index.ts` actual para que el informe semanal muestre los ingresos de clubes (sin redesplegar, sigue funcionando como antes).
+3. **Pistas extra**: al contratar, fíjalas en `/admin` → Clubes → ficha del club. Si un club tiene más pistas activas que las que le corresponden, solo admiten reservas nuevas las primeras según su orden; las reservas ya hechas se mantienen.
+
+**Si repites 0018 después de 0019**, las reservas pierden el límite, y **si repites 0015**, el informe pierde los datos de clubes: ejecuta 0019 otra vez. **Antes de repetir 0014** ejecuta `drop function public.admin_clubes(text, text, integer, integer);` (si no, falla con «cannot change return type») y después 0015 y 0019.
+
 ## Plantillas de correo
 
 Las plantillas en español de Supabase Auth (confirmar registro, restablecer contraseña, enlace mágico, cambio de correo y reautenticación) están en `supabase/correos/`; ver su `README.md` para el asunto de cada una y dónde pegarlas.
