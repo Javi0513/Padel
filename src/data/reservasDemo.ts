@@ -38,9 +38,9 @@ export const CONFIG_DEMO: ConfigReservas = {
   ],
   pago_club: true,
   pago_bizum: '600000000',
-  // Claramente falso (no pasa la validación): la demo no publica un IBAN que pudiera ser de alguien.
-  pago_iban: 'ES0000000000000000000000',
-  pago_titular: 'Club de ejemplo (demo)',
+  // Sin transferencia en la demo: no se publica ningún IBAN que pudiera ser de alguien.
+  pago_iban: null,
+  pago_titular: null,
   pago_enlace: 'https://pago.example.com/club-de-ejemplo',
   instrucciones: 'Pon el código de la reserva en el concepto.',
 }
@@ -54,7 +54,7 @@ const SEMILLAS: Semilla[] = [
   [0, 4, '09:00', 120, 'mantenimiento', false, 'club'],
   [0, 3, '17:00', 120, 'clase', false, 'club'],
   [0, 1, '17:00', 90, 'p2', false, 'bizum'],
-  [0, 2, '18:30', 90, 'p3', true, 'transferencia'],
+  [0, 2, '18:30', 90, 'p3', true, 'bizum'],
   [0, 4, '19:00', 60, 'p4', false, 'club'],
   [0, 2, '20:00', 60, 'p6', false, 'enlace'],
   [1, 1, '18:00', 90, 'p3', true, 'bizum'],
