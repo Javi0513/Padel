@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#050605"/><g transform="translate(256 256) scale(0.92) translate(-256 -256)">
+  <defs>
+    <linearGradient id="crf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.55" stop-color="#DDE2E6"/><stop offset="1" stop-color="#8F969C"/></linearGradient>
+    <linearGradient id="nef" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C6FF4A"/><stop offset="1" stop-color="#A6F800"/></linearGradient>
+  </defs>
+  <g transform="translate(15 -14)">  <g transform="translate(282 322) rotate(35) scale(0.88)">
+    <path fill-rule="evenodd" fill="url(#nef)" d="M0 -205 C92 -205 128 -145 128 -75 C128 0 76 52 26 92 L-26 92 C-76 52 -128 0 -128 -75 C-128 -145 -92 -205 0 -205 ZM-34 -120 a20 20 0 1 0 0.01 0 Z M34 -120 a20 20 0 1 0 0.01 0 Z M0 -50 a22 22 0 1 0 0.01 0 Z"/>
+    <path fill="#6CC000" d="M-17 88 L17 88 L19 118 L-19 118 Z"/>
+    <rect x="-20" y="114" width="40" height="112" rx="14" fill="#A6F800"/>
+    <path d="M-20 148 L20 134 M-20 176 L20 162 M-20 204 L20 190" stroke="#050605" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  
+  <g transform="translate(100 104)">
+    <circle r="57" fill="url(#crf)" stroke="#050605" stroke-width="10"/>
+    <path d="M-52 -14 C-24 -30 -8 4 -22 34 M52 14 C24 30 8 -4 22 -34" fill="none" stroke="#59616A" stroke-width="10" stroke-linecap="round" transform="rotate(-25)"/>
+  </g>
+  </g></g></svg>
